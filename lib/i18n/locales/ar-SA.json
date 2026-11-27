@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "طي الشريط",
       "expand": "توسيع الشريط",
-      "resize": "تغيير ارتفاع الشريط"
+      "resize": "تغيير ارتفاع الشريط",
+      "previousScene": "المشهد السابق",
+      "nextScene": "المشهد التالي",
+      "play": "تشغيل",
+      "pause": "إيقاف مؤقت",
+      "moreControls": "عناصر تحكم أخرى",
+      "hideMoreControls": "إخفاء عناصر التحكم"
     },
     "chatPanel": {
       "expand": "إظهار لوحة المحادثة",

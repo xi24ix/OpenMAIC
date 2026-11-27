@@ -357,7 +357,7 @@ export function CanvasToolbar({
                 ctrlBtn,
                 'w-6 h-6 text-gray-500 dark:text-gray-400 disabled:opacity-20 disabled:pointer-events-none',
               )}
-              aria-label="Previous scene"
+              aria-label={t('stage.dock.previousScene')}
             >
               <PreviousIcon className="w-3.5 h-3.5" />
             </button>
@@ -417,7 +417,7 @@ export function CanvasToolbar({
                   ? 'text-violet-600 dark:text-violet-400'
                   : 'text-gray-500 dark:text-gray-400',
               )}
-              aria-label={engineState === 'playing' ? 'Pause' : 'Play'}
+              aria-label={t(engineState === 'playing' ? 'stage.dock.pause' : 'stage.dock.play')}
             >
               {engineState === 'playing' ? (
                 <Pause className="w-3.5 h-3.5" />
@@ -437,7 +437,7 @@ export function CanvasToolbar({
                 ctrlBtn,
                 'w-6 h-6 text-gray-500 dark:text-gray-400 disabled:opacity-20 disabled:pointer-events-none',
               )}
-              aria-label="Next scene"
+              aria-label={t('stage.dock.nextScene')}
             >
               <NextIcon className="w-3.5 h-3.5" />
             </button>
@@ -605,7 +605,7 @@ export function CanvasToolbar({
                 ? 'text-violet-600 dark:text-violet-400'
                 : 'text-gray-500 dark:text-gray-400',
             )}
-            aria-label={trayOpen ? 'Hide more controls' : 'More controls'}
+            aria-label={t(trayOpen ? 'stage.dock.hideMoreControls' : 'stage.dock.moreControls')}
             aria-expanded={trayOpen}
           >
             {trayOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}

@@ -1391,6 +1391,18 @@ html.voxel-style .voxel-page .aurora-brand {
   }
 }
 
+/* The smallest phones (360px): a little less padding keeps the second row of
+   chips side by side. */
+@media (max-width: 380px) {
+  .w3-composer {
+    padding-inline: 14px;
+  }
+  .w3-chips .w3-chip-slot > button {
+    padding: 0 7px 3px;
+    gap: 5px;
+  }
+}
+
 /* Inside the workspace shell the world stays the background plate: the
    shell's own canvas gradient steps aside while the Alostad home is the home
    surface, and the rail floats over the world as glass. */

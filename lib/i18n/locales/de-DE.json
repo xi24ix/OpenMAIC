@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "Leiste einklappen",
       "expand": "Leiste ausklappen",
-      "resize": "Leistenhöhe ändern"
+      "resize": "Leistenhöhe ändern",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "Gesprächsbereich einblenden",

@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "收合底欄",
       "expand": "展開底欄",
-      "resize": "調整底欄高度"
+      "resize": "調整底欄高度",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "展開會話區",

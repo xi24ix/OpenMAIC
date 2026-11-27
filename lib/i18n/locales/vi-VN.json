@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "Thu gọn thanh dưới",
       "expand": "Mở rộng thanh dưới",
-      "resize": "Đổi chiều cao thanh dưới"
+      "resize": "Đổi chiều cao thanh dưới",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "Hiện bảng hội thoại",

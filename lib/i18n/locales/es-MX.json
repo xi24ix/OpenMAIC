@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "Contraer la barra",
       "expand": "Expandir la barra",
-      "resize": "Cambiar la altura de la barra"
+      "resize": "Cambiar la altura de la barra",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "Mostrar panel de conversación",

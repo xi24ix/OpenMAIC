@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 
 const DESIGN_W = 1672;
 const DESIGN_H = 941;
+/** Width of the hero's own column (methods bar 992px + breathing room). */
+const CONTENT_W = 1080;
 
 export function VoxelHero({
   requirement,
@@ -89,7 +91,11 @@ export function VoxelHero({
       }
       const width = hero?.clientWidth || innerWidth;
       const height = hero?.clientHeight || innerHeight;
-      ui.style.setProperty('--s', String(Math.min(width / DESIGN_W, height / DESIGN_H)));
+      // Fit the composition, not the art: everything interactive sits in the
+      // middle CONTENT_W design pixels (the stage is centred, so its margins
+      // may run off a narrow pane). A 1024px tablet then gets controls at
+      // about 0.8 scale instead of 0.58.
+      ui.style.setProperty('--s', String(Math.min(width / CONTENT_W, height / DESIGN_H)));
     };
     addEventListener('resize', fit);
     const observer =

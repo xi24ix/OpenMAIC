@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "下部バーを折りたたむ",
       "expand": "下部バーを展開",
-      "resize": "下部バーの高さを変更"
+      "resize": "下部バーの高さを変更",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "会話パネルを表示",

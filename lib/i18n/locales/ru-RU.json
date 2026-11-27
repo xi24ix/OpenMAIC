@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "Свернуть панель",
       "expand": "Развернуть панель",
-      "resize": "Изменить высоту панели"
+      "resize": "Изменить высоту панели",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "Показать панель беседы",

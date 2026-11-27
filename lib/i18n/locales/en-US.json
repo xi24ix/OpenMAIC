@@ -394,7 +394,13 @@
     "dock": {
       "collapse": "Collapse the dock",
       "expand": "Expand the dock",
-      "resize": "Resize the dock"
+      "resize": "Resize the dock",
+      "previousScene": "Previous scene",
+      "nextScene": "Next scene",
+      "play": "Play",
+      "pause": "Pause",
+      "moreControls": "More controls",
+      "hideMoreControls": "Hide more controls"
     },
     "chatPanel": {
       "expand": "Show conversation panel",
