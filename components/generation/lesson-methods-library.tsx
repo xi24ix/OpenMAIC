@@ -144,7 +144,7 @@ function MethodCard({
       <span className="relative block aspect-video w-full overflow-hidden bg-[#0b1030]">
         <MethodPreview method={method} label={t('lessonMethods.previewAlt', { name: title })} />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/55 to-transparent" />
-        <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+        <span className="absolute bottom-2.5 start-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-sm">
           {method.popularity === 'high' ? (
             <Users className="size-3" aria-hidden="true" />
           ) : (
@@ -404,7 +404,7 @@ export function LessonMethodsButton({
             {t('lessonMethods.subtitle')}
           </DialogDescription>
           <div
-            className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 pt-1.5 [scrollbar-width:none]"
+            className="-mx-1 hidden gap-1.5 px-1 pb-0.5 pt-1.5 sm:flex"
             role="group"
             aria-label={t('lessonMethods.title')}
           >

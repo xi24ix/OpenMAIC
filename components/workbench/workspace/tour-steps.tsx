@@ -47,10 +47,11 @@ export interface TourStep {
 const HOME = '[data-testid="workspace-home-surface"]';
 
 /**
- * Alostad's first-run tour: the home is walked control by control (what to
- * type, where the curriculum is, how the lesson is taught, what Create does),
- * then the rail. The classroom steps play only when the sample lesson is in
- * the library (`needsGuide`).
+ * Alostad's first-run tour, six steps: the home is walked in the order a
+ * teacher uses it (what to type, where the curriculum is, how the lesson is
+ * taught, what Create does), and one last step points at the rail, where
+ * finished lessons and the knowledge base live. Short on purpose: a tour
+ * nobody finishes teaches nothing.
  */
 export const TOUR_STEPS: readonly TourStep[] = [
   { id: 'welcome', view: 'home', target: null },
@@ -65,16 +66,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: [[`${HOME} [data-testid="curriculum-lesson-launcher"]`]],
   },
   {
-    id: 'options',
-    view: 'home',
-    target: [
-      [
-        `${HOME} .w3-chips .w3-chip-slot:nth-child(1)`,
-        `${HOME} .w3-chips .w3-chip-slot:nth-child(2)`,
-      ],
-    ],
-  },
-  {
     id: 'methods',
     view: 'home',
     target: [
@@ -87,49 +78,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
     view: 'home',
     target: [[`${HOME} .w3-cta`], [`${HOME} [data-testid="home-generate"]`]],
   },
-  // The rail item itself: clicking it is the step's way forward, as is Next.
   {
-    id: 'coursesNav',
-    target: [['[data-testid="pro-nav-my-courses"]']],
-    passThrough: true,
-    needsGuide: true,
-  },
-  {
-    id: 'courses',
-    view: 'courses',
-    target: [['[data-testid^="workspace-courses-card-stage-guide-"]']],
-    action: 'openGuide',
-    nextLabel: 'workspace.tour.openLook',
-    needsGuide: true,
-  },
-  {
-    id: 'mode',
-    view: 'classroom',
-    target: [
-      [
-        '[data-testid="workspace-readonly-badge"]',
-        '[data-testid="workbench-mode-learning"]',
-        '[data-testid="workbench-mode-editing"]',
-      ],
-    ],
-    needsGuide: true,
-  },
-  {
-    id: 'dock',
-    view: 'classroom',
-    target: [['[data-testid="roundtable-region"]']],
-    needsGuide: true,
-  },
-  {
-    id: 'chat',
-    view: 'classroom',
-    target: [['[data-testid="workspace-chat-pane"]']],
-    needsGuide: true,
-  },
-  { id: 'library', target: [['[data-testid="pro-nav-library"]']] },
-  {
-    id: 'account',
-    target: [['[data-testid="pro-rail-utilities"]'], ['[data-testid="pro-rail-utilities-mini"]']],
+    id: 'rail',
+    view: 'home',
+    target: [['[data-testid="pro-nav-destinations"]'], ['[data-testid="pro-nav-rail-mini"]']],
   },
 ];
 

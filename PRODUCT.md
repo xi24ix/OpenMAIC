@@ -91,9 +91,14 @@ projects, quizzes, narration/video export.
   workspace links must stay in place; if `@openmaic/generation`, `importer`, or
   `storage` reports missing exports, restore the links under
   `node_modules/@openmaic/`.
-- Local PostgreSQL and Docker are unavailable. Verify changes by committing,
-  pushing `origin/main`, deploying with Coolify, and inspecting the live site
-  with Playwright. Builds on this exFAT volume need Turbopack's filesystem
+- Local verification works without Docker: Homebrew's `postgresql@14` is
+  installed, so a throwaway instance (`initdb` into a temp folder, `pg_ctl
+  start` on a spare port, TCP only) plus `DATABASE_URL` and placeholder
+  provider keys is enough for `next dev`; add
+  `NEXT_PUBLIC_WORKBENCH_ENABLED=true` and `OPENMAIC_AGENT_RUNTIME_ENABLED=true`
+  to see the workspace shell. Placeholder keys also guarantee a local run
+  cannot spend provider credit. Deploying to Coolify remains the check for
+  anything that needs real providers. Builds on this exFAT volume need Turbopack's filesystem
   build cache disabled (`experimental.turbopackFileSystemCacheForBuild`).
 - The upstream OpenMAIC translation files for ten retired languages remain on
   disk because several tests import them directly; they are unreachable at

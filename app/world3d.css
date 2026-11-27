@@ -479,6 +479,12 @@
   color: #f3f0ff;
   box-shadow: 0 0 30px rgba(90, 70, 230, 0.35);
 }
+html[dir='rtl'] .w3-badge {
+  direction: rtl;
+  letter-spacing: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
 .w3-badge i {
   width: 9px;
   height: 9px;
@@ -699,6 +705,14 @@ html.voxel-style
   background: rgba(255, 255, 255, 0.17) !important;
   box-shadow: none !important;
 }
+html.voxel-style
+  .w3-chips
+  .w3-chip-slot.w3-chip-curriculum
+  > button[data-testid='curriculum-lesson-launcher'] {
+  height: 43px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
 /* the round mic chip */
 .w3-chips .w3-chip-slot.w3-chip-mic > button {
   width: 44px;
@@ -827,13 +841,21 @@ html.voxel-style
   stroke-linejoin: round;
   transition: transform 0.25s;
 }
+html[dir='rtl'] .w3-ui .w3-cta svg {
+  transform: scaleX(-1);
+}
 .w3-ui .w3-cta:hover svg {
   transform: translateX(5px);
 }
+html[dir='rtl'] .w3-ui .w3-cta:hover svg {
+  transform: scaleX(-1) translateX(5px);
+}
 .w3-ui .w3-cta[aria-disabled='true'] {
   /* a filter, not opacity/animation: the rise's forwards fill owns opacity,
-     and changing the animation list would replay the entrance */
-  filter: saturate(0.45) brightness(0.8);
+     and changing the animation list would replay the entrance. Desaturated
+     toward the night palette, with full-contrast label: reads "not yet". */
+  filter: saturate(0.25) brightness(0.72);
+  color: #f1eeff;
   cursor: not-allowed;
 }
 .w3-ui .w3-cta[aria-disabled='true']:hover {
@@ -1019,22 +1041,40 @@ html[dir='ltr'] .w3-methods {
   text-overflow: ellipsis;
 }
 
+/* why Create is not lit yet */
+.w3-cta-hint {
+  left: 436px;
+  top: 812px;
+  width: 800px;
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+  color: #ffd9cc;
+  text-shadow: 0 1px 10px rgba(8, 5, 40, 0.9);
+}
+
 /* the way into the workspace's conversation composer, under the CTA */
 .w3-ui .w3-chat-link {
-  left: 436px;
-  top: 826px;
-  width: 800px;
-  height: 32px;
+  left: 586px;
+  top: 842px;
+  width: 500px;
+  height: 36px;
+  border-radius: 18px;
+  background: rgba(13, 10, 50, 0.6);
+  border: 1px solid rgba(180, 172, 250, 0.22);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   direction: rtl;
   font-weight: 600;
-  font-size: 14.5px;
-  color: #d5cfff;
-  text-shadow: 0 1px 8px rgba(8, 5, 40, 0.8);
-  transition: color 0.2s;
+  font-size: 15px;
+  color: #e4dfff;
+  transition:
+    color 0.2s,
+    background 0.2s;
 }
 html[dir='ltr'] .w3-ui .w3-chat-link {
   direction: ltr;
@@ -1051,7 +1091,7 @@ html[dir='ltr'] .w3-ui .w3-chat-link {
 
 .w3-scroll {
   left: 818px;
-  top: 872px;
+  top: 888px;
   width: 36px;
   display: flex;
   flex-direction: column;
@@ -1363,13 +1403,27 @@ html.voxel-style .voxel-page .aurora-brand {
     min-height: 50px;
     gap: 8px;
   }
+  /* Create stays in reach while the page scrolls under it. */
+  .w3-ui .w3-cta {
+    position: sticky !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    z-index: 20;
+  }
+  .w3-cta-hint {
+    width: auto;
+    font-size: 14px;
+    margin-top: -12px;
+  }
   .w3-ui .w3-chat-link {
     width: auto;
     height: auto;
     min-height: 44px;
-    padding: 0 8px;
-    font-size: 13.5px;
+    padding: 6px 16px;
+    font-size: 14px;
     text-align: center;
+  }
+  html[dir='rtl'] .w3-badge {
+    font-size: 14px;
   }
   .w3-scroll {
     display: none;

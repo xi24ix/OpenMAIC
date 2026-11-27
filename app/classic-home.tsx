@@ -763,7 +763,7 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       data-testid="home-page"
       data-embedded={embedded || undefined}
       className={cn(
-        'w-full flex flex-col items-center overflow-x-hidden',
+        'w-full flex flex-col items-center overflow-x-clip',
         embedded ? 'min-h-full shrink-0' : 'min-h-[100dvh]',
         // The voxel style forces the app's own dark palette inside the page
         // (its literal dark: utilities) and layers the world's tokens on top.
@@ -1037,7 +1037,7 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       >
         <span className="aurora-kicker">
           <span className="aurora-kicker-dot" />
-          ALOSTAD CLASSROOM
+          {t('home.badge')}
         </span>
 
         <h1 className="aurora-hero-title">{t('home.slogan')}</h1>

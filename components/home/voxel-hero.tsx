@@ -146,7 +146,7 @@ export function VoxelHero({
     <section className="w3-hero" aria-label={t('home.slogan')}>
       <div className="w3-ui" ref={uiRef}>
         <div className="w3-badge w3-rise" style={{ '--d': '.2s' } as React.CSSProperties}>
-          ALOSTAD CLASSROOM <i />
+          <span>{t('home.badge')}</span> <i />
         </div>
 
         <h1 className="w3-headline w3-rise" style={{ '--d': '.35s' } as React.CSSProperties}>
@@ -263,16 +263,24 @@ export function VoxelHero({
           onClick={onGenerate}
           aria-disabled={!canGenerate || preparing}
         >
+          <span>{preparing ? t('stage.generating') : t('home.cta')}</span>
+          {/* after the label, pointing the way the text reads (mirrored in RTL) */}
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
-          <span>{preparing ? t('stage.generating') : t('home.cta')}</span>
         </button>
 
         {error && (
           <div className="w3-error" role="alert">
             {error}
           </div>
+        )}
+
+        {/* Why Create is not lit yet: the one thing still missing. */}
+        {!error && !preparing && !requirement.trim() && (
+          <p className="w3-cta-hint w3-rise" style={{ '--d': '.8s' } as React.CSSProperties}>
+            {t('home.ctaHint')}
+          </p>
         )}
 
         {onOpenChat && !error && (

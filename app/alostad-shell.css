@@ -66,3 +66,38 @@ html .ws-tour-btn-primary:hover {
   color: #fff;
   box-shadow: 0 4px 12px -4px rgba(251, 92, 60, 0.6);
 }
+
+/* The phone bar's quick action, in the same coral as the rail's. */
+html .ws-mobile-new-lesson {
+  color: #fff;
+  background: linear-gradient(180deg, #ff8350 0%, #fb5c3c 60%, #ec4524 100%);
+  box-shadow: 0 4px 12px -5px rgba(251, 92, 60, 0.7);
+}
+html .ws-mobile-new-lesson:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The tour card on the brand's night surface (the shell's own card is slate),
+   in both themes: it plays over the voxel night world. */
+html .ws-tour {
+  --ws-raised: #17153f;
+  --ws-ink: #f6f4ff;
+  --ws-ink-soft: #dedaff;
+  --ws-ink-mute: #b3aee0;
+  --ws-line-soft: rgba(150, 144, 240, 0.38);
+  --ws-line: rgba(150, 144, 240, 0.38);
+  --ws-tint: rgba(255, 255, 255, 0.09);
+  --ws-tour-ring: rgba(255, 150, 110, 0.95);
+  --ws-tour-glow: rgba(251, 92, 60, 0.4);
+}
+html .ws-tour-card {
+  background: linear-gradient(180deg, rgba(34, 31, 94, 0.97), rgba(23, 21, 63, 0.97));
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow:
+    0 24px 60px -18px rgba(4, 2, 30, 0.8),
+    0 0 0 1px rgba(150, 144, 240, 0.25),
+    0 0 46px rgba(110, 80, 255, 0.25);
+  /* the progress bar at the card's top edge follows the rounded corners */
+  clip-path: inset(0 round 18px);
+}

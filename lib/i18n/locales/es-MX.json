@@ -38,7 +38,9 @@
     "featureCustom": "Lecciones a medida",
     "featureAI": "IA avanzada",
     "featureFun": "Aprender es divertido",
-    "openChat": "Or build the lesson step by step in a chat with Alostad"
+    "openChat": "Or build the lesson step by step in a chat with Alostad",
+    "badge": "ALOSTAD CLASSROOM",
+    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum"
   },
   "toolbar": {
     "pdfParser": "Analizador",
@@ -2833,6 +2835,10 @@
       "create": {
         "title": "Create the lesson",
         "body": "In a few minutes Alostad prepares a full lesson with narration and a quiz, and opens the classroom for you."
+      },
+      "rail": {
+        "title": "Your lessons and files live here",
+        "body": "My lessons keeps every lesson you create, including a ready sample on Ohm's law. The knowledge base holds your books and files, and your picture at the bottom opens settings and replays this tour."
       }
     },
     "mobile": {

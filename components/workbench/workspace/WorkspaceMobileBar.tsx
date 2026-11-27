@@ -17,11 +17,12 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Menu, SquarePen } from 'lucide-react';
+import { Menu, Sparkles, SquarePen } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useBrand } from '@/lib/brand/brand-context';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
+import { useWorkbenchShellExtensions } from '@/lib/workbench/shell-extensions';
 
 /** Tailwind's `md`: from here up the rail is on screen and the sheet has no job. */
 const DESKTOP_QUERY = '(min-width: 768px)';
@@ -38,6 +39,10 @@ export function WorkspaceMobileBar({
 }) {
   const { t } = useI18n();
   const brand = useBrand();
+  // A host with its own lesson home (Alostad): the bar's one quick action is
+  // "new lesson" — back to the lesson composer — not a new conversation, which
+  // stays in the drawer. On the home itself there is nowhere to go, so no button.
+  const lessonHome = Boolean(useWorkbenchShellExtensions().homeSurface);
   return (
     <header
       data-testid="pro-mobile-bar"
@@ -67,21 +72,37 @@ export function WorkspaceMobileBar({
           className="ws-home inline-flex h-11 min-w-0 items-center px-1"
         >
           <img
-            src={isHome ? brand.markSrc : brand.logoSrc}
+            src={isHome && !lessonHome ? brand.markSrc : brand.logoSrc}
             alt=""
             aria-hidden="true"
-            className={isHome ? 'size-[22px]' : 'ws-wordmark h-[22px] w-auto max-w-[128px]'}
+            className={
+              isHome && !lessonHome ? 'size-[22px]' : 'ws-wordmark h-[22px] w-auto max-w-[128px]'
+            }
           />
         </a>
-        <button
-          type="button"
-          data-testid="pro-mobile-new-session"
-          onClick={onNewSession}
-          aria-label={t('workspace.newSession')}
-          className="ws-quiet ml-auto grid size-11 shrink-0 place-items-center rounded-lg"
-        >
-          <SquarePen className="size-5" aria-hidden="true" />
-        </button>
+        {lessonHome ? (
+          isHome ? null : (
+            <button
+              type="button"
+              data-testid="pro-mobile-new-lesson"
+              onClick={onGoHome}
+              className="ws-mobile-new-lesson ms-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
+            >
+              <Sparkles className="size-4" aria-hidden="true" />
+              {t('workspace.newLesson')}
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            data-testid="pro-mobile-new-session"
+            onClick={onNewSession}
+            aria-label={t('workspace.newSession')}
+            className="ws-quiet ml-auto grid size-11 shrink-0 place-items-center rounded-lg"
+          >
+            <SquarePen className="size-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </header>
   );
