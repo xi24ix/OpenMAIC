@@ -201,6 +201,7 @@ describe('POST /api/generate-classroom', () => {
       {
         requirement: 'Teach photosynthesis',
         materialIds: [],
+        skillIds: [],
         interactive: false,
         taskEngine: false,
         agents: { mode: 'auto' },
@@ -413,6 +414,7 @@ describe('POST /api/generate-classroom', () => {
     expect(mocks.createGenerationRun.mock.calls[0][1]).toEqual({
       requirement: 'Teach photosynthesis',
       materialIds: [],
+      skillIds: [],
       interactive: false,
       taskEngine: false,
       agents: { mode: 'auto' },

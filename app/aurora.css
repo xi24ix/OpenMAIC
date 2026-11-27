@@ -1239,3 +1239,51 @@
     }
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Classroom phone player — reading pane under the slide
+   (components/stage/phone-scene-transcript.tsx). A slide is a fixed 16:9
+   canvas, so on a portrait phone it sits at the top of the stage and the
+   scene's narration is readable in the space below it.
+   ───────────────────────────────────────────────────────────────────────── */
+.aurora-phone-transcript {
+  border: 1px solid var(--aurora-line);
+  border-radius: 18px;
+  background: var(--aurora-panel);
+  color: var(--aurora-ink);
+}
+
+.aurora-phone-transcript-kicker {
+  color: var(--aurora-violet);
+}
+
+.dark .aurora-phone-transcript-kicker {
+  color: color-mix(in oklab, var(--aurora-violet) 62%, white);
+}
+
+.aurora-phone-transcript-title {
+  color: var(--aurora-ink);
+}
+
+.aurora-phone-transcript-line {
+  border-inline-start: 3px solid transparent;
+  color: var(--aurora-ink-soft);
+}
+
+.aurora-phone-transcript-line + .aurora-phone-transcript-line {
+  margin-top: 2px;
+}
+
+.aurora-phone-transcript-line[data-active] {
+  border-inline-start-color: var(--aurora-violet);
+  background: color-mix(in oklab, var(--aurora-violet) 18%, transparent);
+  color: var(--aurora-ink);
+}
+
+/* Phone dock: full 44px touch targets (the bar itself is 44px tall). */
+@media (max-width: 1100px) {
+  .aurora-controls-bar [data-bar-zone] button {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -114,8 +114,9 @@ const MessageBubble = memo(function MessageBubble({
   return (
     <div
       data-chat-bubble={isUser ? 'user' : 'agent'}
+      dir="auto"
       className={cn(
-        'inline-block px-2.5 py-1.5 rounded-xl text-[12px] leading-relaxed max-w-full text-left transition-shadow duration-300',
+        'inline-block px-2.5 py-1.5 rounded-xl text-[12px] leading-relaxed max-w-full text-start transition-shadow duration-300',
         isUser
           ? 'bg-gradient-to-br from-purple-600 to-purple-700 dark:from-purple-500 dark:to-purple-600 text-white rounded-tr-sm shadow-sm shadow-purple-300/30 dark:shadow-purple-900/50 ring-1 ring-purple-500/20'
           : isTeacher
@@ -135,10 +136,10 @@ const MessageBubble = memo(function MessageBubble({
               <span key={`${message.id}-${i}`}>
                 {text}
                 {isLive && isLast && (
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-current opacity-50 animate-pulse ml-1 align-middle" />
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-current opacity-50 animate-pulse ms-1 align-middle" />
                 )}
                 {message.metadata?.interrupted && isLast && !isLive && (
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-500 ml-1 align-middle" />
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-500 ms-1 align-middle" />
                 )}
               </span>
             );

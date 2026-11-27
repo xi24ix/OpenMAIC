@@ -50,6 +50,8 @@ function buildSlidePrompt(flags: {
     canvas_height: 562.5,
     teacherContext: '',
     languageDirective: 'Teach in English.',
+    // The fork's content templates carry a `{{designDirective}}` slot; the generator always fills it.
+    designDirective: '',
     imageElementEnabled: flags.imageElementEnabled ?? false,
     generatedImageEnabled,
     generatedVideoEnabled,

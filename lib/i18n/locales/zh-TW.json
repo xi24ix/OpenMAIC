@@ -903,7 +903,8 @@
     "voiceInputDisabled": "語音輸入已停用",
     "textInput": "文字輸入",
     "stopRecording": "停止錄音",
-    "startRecording": "開始錄音"
+    "startRecording": "開始錄音",
+    "askTeacherPlaceholder": "Ask the teacher about this scene…"
   },
   "pbl": {
     "emptyProject": "PBL專案尚未生成，請透過課程生成建立",

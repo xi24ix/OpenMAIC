@@ -259,9 +259,10 @@ describe('shipped skill constraints', () => {
     expect(loaded.length).toBeGreaterThan(0);
     for (const skill of loaded) {
       expect(skill.title?.trim(), `${skill.id} needs a title: in its frontmatter`).toBeTruthy();
-      // The shipped skills' display names are Chinese; assert the title is not
-      // just an English restatement of the id.
-      expect(skill.title, skill.id).toMatch(/[一-鿿]/);
+      // The shipped skills' display names are localized (Arabic in Alostad, a
+      // few still Chinese from upstream); assert the title is not just an
+      // English restatement of the id.
+      expect(skill.title, skill.id).toMatch(/[\u0600-\u06FF一-鿿]/);
     }
   });
 
@@ -274,7 +275,7 @@ describe('shipped skill constraints', () => {
 
     expect(skill).toMatchObject({
       name: 'k12-core-literacy-planning',
-      title: '核心素养教学设计',
+      title: 'الكفايات الأساسية (K-12)',
       source: 'builtin',
       constraints: null,
     });
@@ -308,27 +309,27 @@ describe('shipped skill constraints', () => {
     const spiral = loaded.find((skill) => skill.id === 'spiral-curriculum');
 
     expect(ubd).toMatchObject({
-      title: '理解本位设计（UbD）',
+      title: 'التصميم العكسي للفهم',
       source: 'builtin',
     });
     expect(ubd?.content).toContain('GRASPS');
     expect(ubd?.content).toContain('WHERETO');
 
     expect(sel).toMatchObject({
-      title: '社会情感学习（SEL）',
+      title: 'التعلّم الاجتماعي العاطفي',
       source: 'builtin',
     });
     expect(sel?.content).toContain('/understanding-by-design');
 
     expect(learning).toMatchObject({
-      title: '学会学习（Learning to Learn）',
+      title: 'تعلّم كيف تتعلّم',
       source: 'builtin',
     });
     expect(learning?.content).toContain('/understanding-by-design');
     expect(learning?.content).toContain('/social-emotional-learning');
 
     expect(feynman).toMatchObject({
-      title: '费曼学习法',
+      title: 'طريقة فاينمان',
       source: 'builtin',
     });
     expect(feynman?.content).toContain('学习者先讲，AI 后介入');
@@ -349,13 +350,15 @@ describe('shipped skill constraints', () => {
 
     expect(factCheck).toMatchObject({
       name: 'fact-check',
-      title: '事实核查',
+      title: 'فحص الحقائق',
       source: 'builtin',
       constraints: null,
     });
-    expect(factCheck?.description).toContain('事实性错误');
+    // Alostad's description is Arabic: it still names what the skill is for
+    // (fact checking, at creation or on review) and the skill it pairs with.
+    expect(factCheck?.description).toContain('تدقيق الحقائق');
     expect(factCheck?.description).toContain('deep-research');
-    expect(factCheck?.description).toContain('while creating or reviewing');
+    expect(factCheck?.description).toContain('أثناء إنشاء دورة أو مراجعتها');
     expect(availableSkillsPromptBlock(all)).toContain('<name>fact-check</name>');
 
     for (const tool of [
@@ -794,10 +797,11 @@ describe('pedagogy style skills', () => {
     }
     const lecture = (await findSkill('lecture-style'))!.description;
     const workshop = (await findSkill('workshop-style'))!.description;
-    expect(lecture.toLowerCase()).toContain('masterclass');
-    expect(lecture).toContain('大师课');
-    expect(workshop.toLowerCase()).toContain('workshop');
-    expect(workshop).toContain('动手');
+    // Alostad's skill descriptions are Arabic: each names its style in the
+    // words an Arabic-speaking teacher asks with.
+    expect(lecture).toContain('محاضرة');
+    expect(workshop).toContain('ورشة');
+    expect(workshop).toContain('عملية');
     expect(lecture).toContain('workshop-style');
     expect(workshop).toContain('lecture-style');
   });

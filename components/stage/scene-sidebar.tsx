@@ -10,7 +10,19 @@ import {
   Globe,
   AlertCircle,
   RefreshCw,
+  Atom,
+  Box,
+  Clapperboard,
+  CodeXml,
+  FlaskConical,
+  Gamepad2,
+  Headphones,
+  KanbanSquare,
+  ListChecks,
+  Workflow,
+  type LucideIcon,
 } from 'lucide-react';
+import type { WidgetType } from '@openmaic/dsl';
 import { cn } from '@/lib/utils';
 import { SlideThumbnail } from '@/components/slide-renderer/SlideThumbnail';
 import { ThumbnailInteractive } from '@/components/slide-renderer/components/ThumbnailInteractive';
@@ -18,7 +30,7 @@ import { useStageStore, useCanvasStore } from '@/lib/store';
 import { useSettingsStore } from '@/lib/store/settings';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useNearViewport } from '@/lib/hooks/use-near-viewport';
-import type { SceneType, SlideContent, InteractiveContent } from '@/lib/types/stage';
+import type { Scene, SceneType, SlideContent, InteractiveContent } from '@/lib/types/stage';
 import { PENDING_SCENE_ID } from '@/lib/store/stage';
 import { PageRail, isTextEntryTarget } from './page-rail';
 
@@ -36,6 +48,55 @@ interface SceneSidebarProps {
    * (app/aurora.css), which is also the ≤1100px overlay drawer.
    */
   readonly mobile?: boolean;
+}
+
+/**
+ * The glyph of each widget kind — the same set the library's interactive
+ * covers use (`components/discovery/interactive-cover.tsx`, whose map is
+ * private to that file); Atom when a scene declares no kind.
+ */
+const WIDGET_ICONS: Record<WidgetType, LucideIcon> = {
+  simulation: FlaskConical,
+  diagram: Workflow,
+  code: CodeXml,
+  game: Gamepad2,
+  visualization3d: Box,
+  'procedural-skill': ListChecks,
+  'animation-explainer': Clapperboard,
+  podcast: Headphones,
+};
+
+/**
+ * Aurora lesson-plan thumbnail of a scene that is not a slide. The plan's
+ * thumbnail is 44×30px: a live iframe or a miniature mock-up reads as a blank
+ * white chip at that size, so the scene's kind is shown as one glyph on a
+ * tint instead (interactive scenes: by widget kind).
+ */
+function SceneKindTile({ scene }: { readonly scene: Scene }) {
+  let Icon: LucideIcon = BookOpen;
+  let tone = 'bg-slate-500/20 text-slate-600 dark:text-slate-300';
+  if (scene.type === 'quiz') {
+    Icon = ListChecks;
+    tone = 'bg-amber-500/20 text-amber-600 dark:text-amber-300';
+  } else if (scene.type === 'interactive') {
+    const content = scene.content as InteractiveContent;
+    const kind = content.widgetType ?? content.widgetConfig?.type ?? null;
+    Icon = (kind && WIDGET_ICONS[kind]) || Atom;
+    tone = 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300';
+  } else if (scene.type === 'pbl') {
+    Icon = KanbanSquare;
+    tone = 'bg-sky-500/20 text-sky-600 dark:text-sky-300';
+  }
+  return (
+    <div
+      data-testid="scene-kind-tile"
+      data-scene-kind={scene.type}
+      aria-hidden="true"
+      className={cn('flex h-full w-full items-center justify-center', tone)}
+    >
+      <Icon className="size-4" strokeWidth={2} />
+    </div>
+  );
 }
 
 /** Aurora lesson-plan frame: its own width, not the edit rail's stored one. */
@@ -228,6 +289,8 @@ export function SceneSidebar({
                     viewportSize={viewportSize}
                     viewportRatio={viewportRatio}
                   />
+                ) : aurora ? (
+                  <SceneKindTile scene={scene} />
                 ) : scene.type === 'quiz' ? (
                   /* Quiz: question bar + 2x2 option grid */
                   <div className="w-full h-full bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/20 p-2 flex flex-col">

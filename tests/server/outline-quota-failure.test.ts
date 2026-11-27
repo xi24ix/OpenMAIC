@@ -13,7 +13,14 @@ function refused(code: string): Response {
   );
 }
 
-/** Exercise the real adapter, SDK retries and outline step; only HTTP is replaced. */
+/**
+ * Exercise the real adapter and outline step; only HTTP is replaced.
+ *
+ * Alostad's outline step owns the whole retry budget (`maxRetries: 0` on the
+ * stream: three attempts, not three attempts times the SDK's three), and
+ * `requirementPrepared` skips its requirement-enrichment call (one extra
+ * request before the outline), so the counts below are the outline's own.
+ */
 async function failedOutline(fetch: typeof globalThis.fetch): Promise<unknown> {
   const model = createOpenAI({
     apiKey: 'test-key',
@@ -23,7 +30,7 @@ async function failedOutline(fetch: typeof globalThis.fetch): Promise<unknown> {
   try {
     await generateOutlines(
       {
-        requirements: { requirement: 'Teach photosynthesis' },
+        requirements: { requirement: 'Teach photosynthesis', requirementPrepared: true },
         model: {
           model,
           modelInfo: null,
@@ -47,7 +54,7 @@ async function failedOutline(fetch: typeof globalThis.fetch): Promise<unknown> {
 describe('an upstream refusal through outline generation', () => {
   it.each([
     ['insufficient_quota', 'PROVIDER_QUOTA_EXHAUSTED', 1],
-    ['rate_limit_exceeded', 'RATE_LIMITED', 9],
+    ['rate_limit_exceeded', 'RATE_LIMITED', 3],
   ] as const)(
     'preserves %s while only retrying transient failures',
     async (code, errorCode, attempts) => {
@@ -74,7 +81,7 @@ describe('an upstream refusal through outline generation', () => {
     let requests = 0;
     const failure = await failedOutline(async () => {
       requests += 1;
-      if (requests <= 3) return refused('rate_limit_exceeded');
+      if (requests <= 1) return refused('rate_limit_exceeded');
       return new Response(
         'data: {"id":"empty","object":"chat.completion.chunk","created":0,"model":"gpt-4o-mini","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
         { headers: { 'content-type': 'text/event-stream' } },
@@ -83,6 +90,6 @@ describe('an upstream refusal through outline generation', () => {
 
     expect(failure).toMatchObject({ message: 'LLM returned empty response' });
     expect(runFailureCode(failure)).toEqual({ errorCode: 'INTERNAL_ERROR' });
-    expect(requests).toBe(5);
+    expect(requests).toBe(3);
   });
 });

@@ -46,6 +46,7 @@ import {
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { cn } from '@/lib/utils/cn';
+import { formatLocale } from '@/lib/utils/locale-format';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   extractionLabelKey,
@@ -101,7 +102,10 @@ const QUERY_DEBOUNCE_MS = 300;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** A day for the "Date" column: month and day this year, the year too otherwise. */
+/**
+ * A day for the "Date" column: month and day this year, the year too otherwise.
+ * In the interface's digits and the Gregorian calendar (`formatLocale`).
+ */
 export function formatLibraryDate(value: number | string | undefined, locale: string): string {
   if (value === undefined || value === '') return '';
   const date = new Date(value);
@@ -109,7 +113,7 @@ export function formatLibraryDate(value: number | string | undefined, locale: st
   const thisYear = date.getFullYear() === new Date().getFullYear();
   try {
     return new Intl.DateTimeFormat(
-      locale,
+      formatLocale(locale),
       thisYear
         ? { month: '2-digit', day: '2-digit' }
         : { year: 'numeric', month: '2-digit', day: '2-digit' },
@@ -135,7 +139,12 @@ const ROW_ICON = {
 /** The chevron slot every row keeps: a folder's chevron, empty on a file. */
 function RowChevron({ open }: { readonly open?: boolean }) {
   if (open === undefined) return <span className="mt-0.5 size-4 shrink-0" aria-hidden="true" />;
-  return open ? <ChevronDown {...ROW_ICON} /> : <ChevronRight {...ROW_ICON} />;
+  // A closed folder's chevron points the way the text runs.
+  return open ? (
+    <ChevronDown {...ROW_ICON} />
+  ) : (
+    <ChevronRight {...ROW_ICON} className={cn(ROW_ICON.className, 'rtl:-scale-x-100')} />
+  );
 }
 
 function MaterialIcon({ mime, name }: { readonly mime?: string; readonly name?: string }) {
@@ -232,7 +241,7 @@ function StatusLabel({
         // A chip: its colour says the state at a glance, its words say which.
         'inline-flex max-w-full items-center gap-1.5 rounded-full font-medium leading-none',
         compact ? 'h-5 px-1.5 text-[11px]' : 'h-6 px-2 text-[12px]',
-        failure && (compact ? 'pr-0' : 'pr-0.5'),
+        failure && (compact ? 'pe-0' : 'pe-0.5'),
         tone.chip,
       )}
     >
@@ -254,7 +263,10 @@ function StatusLabel({
               data-ws-no-drag=""
               aria-label={t('workspace.knowledgeBase.failure.more', { reason: t(failure.label) })}
               className={cn(
-                'inline-flex shrink-0 items-center justify-center rounded-full opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1',
+                'relative inline-flex shrink-0 items-center justify-center rounded-full opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1',
+                // The chip stays small; on a phone the press area around the
+                // glyph is 44px.
+                "before:absolute before:-inset-3 before:content-[''] md:before:hidden",
                 compact ? 'size-5' : 'size-6',
               )}
             >
@@ -326,7 +338,7 @@ function Usage({
 /** One cell of the usage panel: its line, and its bar under it, full width. */
 const USAGE_CELL = 'flex min-w-0 flex-col justify-center gap-2.5 px-4 py-3.5';
 const USAGE_ICON = 'mt-0.5 size-4 shrink-0 text-[color:var(--ws-ink-mute)]';
-const USAGE_TRACK = 'ml-[26px] h-1.5 overflow-hidden rounded-full bg-[color:var(--ws-tint-strong)]';
+const USAGE_TRACK = 'ms-[26px] h-1.5 overflow-hidden rounded-full bg-[color:var(--ws-tint-strong)]';
 
 /**
  * A bar's fill. Anything stored shows at least a sliver, so a small library
@@ -373,7 +385,7 @@ function FileStorage({
     <div
       className={cn(
         USAGE_CELL,
-        'border-t border-[color:var(--ws-line-soft)] sm:border-l sm:border-t-0',
+        'border-t border-[color:var(--ws-line-soft)] sm:border-s sm:border-t-0',
       )}
     >
       <span className="flex min-w-0 items-start gap-2.5">
@@ -1156,7 +1168,7 @@ export function MaterialLibraryPage({
           drag.dragId === material.materialId && 'ws-row-dragging bg-[color:var(--ws-tint)]',
         )}
       >
-        <div className={cn('flex min-w-0 flex-1 items-start gap-2.5', options.nested && 'pl-6')}>
+        <div className={cn('flex min-w-0 flex-1 items-start gap-2.5', options.nested && 'ps-6')}>
           <RowChevron />
           <MaterialIcon mime={material.mime} name={material.name} />
           <div className="min-w-0 flex-1">
@@ -1203,14 +1215,14 @@ export function MaterialLibraryPage({
     nested = false,
   ) =>
     node.hasMore ? (
-      <li className={cn('py-2.5 pl-[4.25rem] pr-4', nested && 'pl-[5.75rem]')}>
+      <li className={cn('py-2.5 ps-[4.25rem] pe-4', nested && 'ps-[5.75rem]')}>
         <button
           type="button"
           data-testid={testId}
           // One read of the list at a time: not while a refresh rereads it.
           disabled={node.loadingMore || tree.refreshing}
           onClick={() => tree.loadMore(key)}
-          className="ws-quiet text-[13px] underline disabled:opacity-60"
+          className="ws-quiet inline-flex min-h-11 items-center text-[13px] underline disabled:opacity-60 md:min-h-0"
         >
           {node.loadingMore
             ? t('workspace.knowledgeBase.loading')
@@ -1274,7 +1286,7 @@ export function MaterialLibraryPage({
                 else tree.expand(folder.id);
               }}
               className={cn(
-                'flex min-w-0 flex-1 items-start gap-2.5 rounded-md text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent)]',
+                'flex min-w-0 flex-1 items-start gap-2.5 rounded-md text-start text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent)]',
                 LAYOUT.tree.nameSpan,
               )}
             >
@@ -1307,20 +1319,24 @@ export function MaterialLibraryPage({
             )}
           >
             {node.status === 'loading' ? (
-              <li className="py-2.5 pl-[5.75rem] text-[12px] text-[color:var(--ws-ink-mute)]">
+              <li className="py-2.5 ps-[5.75rem] text-[12px] text-[color:var(--ws-ink-mute)]">
                 {t('workspace.knowledgeBase.loading')}
               </li>
             ) : node.status === 'error' ? (
-              <li className="flex items-center gap-2 py-2.5 pl-[5.75rem] text-[12px]" role="alert">
+              <li className="flex items-center gap-2 py-2.5 ps-[5.75rem] text-[12px]" role="alert">
                 <span>{t(materialLibraryErrorKey(node.error))}</span>
-                <button type="button" onClick={() => tree.reload()} className="ws-quiet underline">
+                <button
+                  type="button"
+                  onClick={() => tree.reload()}
+                  className="ws-quiet inline-flex min-h-11 items-center underline md:min-h-0"
+                >
                   {t('workspace.knowledgeBase.retry')}
                 </button>
               </li>
             ) : node.files.length === 0 ? (
               <li
                 data-testid={`kb-folder-empty-${folder.id}`}
-                className="py-2.5 pl-[5.75rem] text-[12px] text-[color:var(--ws-ink-mute)]"
+                className="py-2.5 ps-[5.75rem] text-[12px] text-[color:var(--ws-ink-mute)]"
               >
                 {t('workspace.knowledgeBase.empty.folder')}
               </li>
@@ -1397,7 +1413,7 @@ export function MaterialLibraryPage({
               type="button"
               data-testid={`kb-${entry.id}-dismiss`}
               onClick={() => uploads.dismiss(entry.id)}
-              className="ws-quiet shrink-0 text-[12px] underline"
+              className="ws-quiet -my-3 inline-flex min-h-11 shrink-0 items-center text-[12px] underline md:my-0 md:min-h-0"
             >
               {t('workspace.knowledgeBase.upload.dismiss')}
             </button>
@@ -1484,7 +1500,7 @@ export function MaterialLibraryPage({
           type="button"
           data-testid="kb-retry"
           onClick={() => tree.reload()}
-          className="ws-quiet text-[13px] underline"
+          className="ws-quiet inline-flex min-h-11 items-center text-[13px] underline md:min-h-0"
         >
           {t('workspace.knowledgeBase.retry')}
         </button>
@@ -1507,7 +1523,7 @@ export function MaterialLibraryPage({
           type="button"
           data-testid="kb-onboarding-upload"
           onClick={() => fileInput.current?.click()}
-          className="ws-new mt-5 flex h-9 items-center gap-2 rounded-lg px-3.5 text-[13px] font-medium"
+          className="ws-new mt-5 flex h-11 items-center gap-2 rounded-lg px-3.5 text-[13px] font-medium md:h-9"
         >
           <Upload className="size-4 shrink-0 opacity-70" aria-hidden="true" />
           {t('workspace.knowledgeBase.upload.button')}
@@ -1561,8 +1577,9 @@ export function MaterialLibraryPage({
       data-testid="kb-upload"
       onClick={() => fileInput.current?.click()}
       aria-describedby={perFileLimits ? limitsId : undefined}
-      // The primary action: filled, as the composer's send is.
-      className="flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent)] focus-visible:ring-offset-2"
+      // The page's primary action: filled. `ws-kb-upload` lets the host skin it
+      // in its own primary colour (Alostad's coral, `app/alostad-shell.css`).
+      className="ws-kb-upload flex h-11 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13px] font-medium whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ws-accent)] focus-visible:ring-offset-2 md:h-9 md:px-3"
     >
       <Upload className="size-4 shrink-0" aria-hidden="true" />
       {t('workspace.knowledgeBase.upload.button')}
@@ -1583,9 +1600,10 @@ export function MaterialLibraryPage({
           type="button"
           data-testid="kb-back"
           onClick={onLeave}
-          className="ws-quiet inline-flex h-8 items-center gap-1.5 text-[13px]"
+          className="ws-quiet -ms-1 inline-flex h-11 items-center gap-1.5 px-1 text-[13px]"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
+          {/* "Back" points against the reading direction: right in Arabic. */}
+          <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
           {t('workspace.knowledgeBase.back')}
         </button>
       </div>
@@ -1593,36 +1611,40 @@ export function MaterialLibraryPage({
       {/* Three regions told apart by space, not rules (#1835 review §2). */}
       <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 pb-12 pt-2 sm:px-8 md:pt-8">
         <header data-testid="kb-header" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+          {/* My lessons' header, the same: the title at the leading edge (right
+              in Arabic) and the toolbar at the trailing one. A phone stacks the
+              toolbar under the title: the actions on one row, the search alone
+              on the next, full width. From `md` it is one row. */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <h1
               ref={heading}
               id="pro-workspace-library-title"
               tabIndex={-1}
-              className="mr-auto text-[22px] font-semibold tracking-tight outline-none"
+              className="ws-page-title min-w-0 text-start outline-none"
             >
               {t('workspace.knowledgeBase.title')}
             </h1>
-            {/* Outlined, as the buttons beside it are. */}
-            <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-[color:var(--ws-line)] bg-[color:var(--ws-surface)] px-3 text-[color:var(--ws-ink-mute)] transition-[border-color,box-shadow] focus-within:border-[color:var(--ws-accent-thread)] focus-within:shadow-[0_0_0_3px_var(--ws-accent-wash)] sm:w-64">
-              <Search className="size-4 shrink-0" aria-hidden="true" />
-              <input
-                data-testid="kb-search"
-                type="search"
-                value={queryInput}
-                onChange={(event) => changeQuery(event.target.value)}
-                placeholder={t('workspace.knowledgeBase.search')}
-                aria-label={t('workspace.knowledgeBase.search')}
-                className="min-w-0 flex-1 bg-transparent text-[13px] text-[color:var(--ws-ink)] outline-none placeholder:text-[color:var(--ws-ink-mute)]"
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:flex-nowrap">
+              {/* Outlined, as the buttons beside it are. */}
+              <label className="order-last flex h-11 w-full items-center gap-2 rounded-lg border border-[color:var(--ws-line)] bg-[color:var(--ws-surface)] px-3 text-[color:var(--ws-ink-mute)] transition-[border-color,box-shadow] focus-within:border-[color:var(--ws-accent-thread)] focus-within:shadow-[0_0_0_3px_var(--ws-accent-wash)] md:order-none md:h-9 md:w-64">
+                <Search className="size-4 shrink-0" aria-hidden="true" />
+                <input
+                  data-testid="kb-search"
+                  type="search"
+                  value={queryInput}
+                  onChange={(event) => changeQuery(event.target.value)}
+                  placeholder={t('workspace.knowledgeBase.search')}
+                  aria-label={t('workspace.knowledgeBase.search')}
+                  className="min-w-0 flex-1 bg-transparent text-[13px] text-[color:var(--ws-ink)] outline-none placeholder:text-[color:var(--ws-ink-mute)]"
+                />
+              </label>
               <button
                 ref={newFolderButton}
                 type="button"
                 data-testid="kb-folder-new"
                 disabled={creating?.busy}
                 onClick={startCreating}
-                className="ws-new flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] disabled:opacity-60"
+                className="ws-new flex h-11 items-center gap-2 rounded-lg px-3.5 text-[13px] whitespace-nowrap disabled:opacity-60 md:h-9 md:px-3"
               >
                 <FolderPlus className="size-4 shrink-0 opacity-60" aria-hidden="true" />
                 {t('workspace.knowledgeBase.folder.new')}
@@ -1690,7 +1712,11 @@ export function MaterialLibraryPage({
                 {' · '}
                 {t('workspace.knowledgeBase.error.stale')}
               </span>
-              <button type="button" onClick={() => tree.reload()} className="ws-quiet underline">
+              <button
+                type="button"
+                onClick={() => tree.reload()}
+                className="ws-quiet inline-flex min-h-11 items-center underline md:min-h-0"
+              >
                 {t('workspace.knowledgeBase.retry')}
               </button>
             </div>

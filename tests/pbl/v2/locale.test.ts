@@ -29,12 +29,12 @@ describe('PBL v2 route locale sync', () => {
   it('uses x-user-locale as the authoritative route-time language', () => {
     const p = project('en-US');
     const req = new NextRequest('http://localhost/api/pbl/v2/open-task', {
-      headers: { 'x-user-locale': 'zh-CN' },
+      headers: { 'x-user-locale': 'ar-SA' },
     });
 
     applyRequestLocaleToProject(req, p);
 
-    expect(p.language).toBe('zh-CN');
+    expect(p.language).toBe('ar-SA');
   });
 
   it('ignores unsupported locale headers', () => {
@@ -45,6 +45,15 @@ describe('PBL v2 route locale sync', () => {
 
     applyRequestLocaleToProject(req, p);
 
+    expect(p.language).toBe('en-US');
+
+    // An upstream language Alostad does not ship is unsupported too.
+    applyRequestLocaleToProject(
+      new NextRequest('http://localhost/api/pbl/v2/open-task', {
+        headers: { 'x-user-locale': 'zh-CN' },
+      }),
+      p,
+    );
     expect(p.language).toBe('en-US');
   });
 });

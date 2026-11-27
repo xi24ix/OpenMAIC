@@ -86,7 +86,7 @@ export function LibraryItemMenu({
           aria-label={label}
           title={label}
           onClick={(event) => event.stopPropagation()}
-          className="ws-util-btn inline-flex size-7 shrink-0 items-center justify-center rounded-md"
+          className="ws-util-btn ws-kb-row-more inline-flex shrink-0 items-center justify-center"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </button>

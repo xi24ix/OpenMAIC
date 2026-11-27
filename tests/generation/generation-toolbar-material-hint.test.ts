@@ -28,7 +28,13 @@ vi.mock('@/lib/hooks/use-i18n', () => ({
 vi.mock('@/components/ui/popover', () => {
   const Passthrough = ({ children }: { children?: ReactNode }) =>
     createElement(Fragment, null, children);
-  return { Popover: Passthrough, PopoverTrigger: Passthrough, PopoverContent: Passthrough };
+  return {
+    Popover: Passthrough,
+    PopoverTrigger: Passthrough,
+    PopoverContent: Passthrough,
+    // The fork's toolbar popovers carry an explicit close button.
+    PopoverClose: Passthrough,
+  };
 });
 
 import {

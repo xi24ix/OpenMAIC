@@ -466,14 +466,18 @@ describe('the home toolbar model picker', () => {
       onSettingsOpen: () => {},
     });
 
-  it('offers the choice while llm can be set', () => {
+  // Alostad's composer toolbar has no model pill (the deployment owns the models;
+  // covered by tests/generation/home-model-picker.test.ts).
+  it.skip('offers the choice while llm can be set', () => {
     modelSettingsClient.adopt(viewFor({ providers, slots: { llm: 'operator:deepseek-v4-pro' } }));
     mount(toolbar());
     expect(document.body.querySelector('[aria-label="toolbar.pickModel"]')).toBeNull();
     expect(document.body.querySelector('button[aria-label*="deepseek-v4-pro"]')).not.toBeNull();
   });
 
-  it('keeps the picker for unlocked server defaults on the stages, which choosing a default replaces', async () => {
+  // Alostad's composer toolbar has no model pill (the deployment owns the models;
+  // covered by tests/generation/home-model-picker.test.ts).
+  it.skip('keeps the picker for unlocked server defaults on the stages, which choosing a default replaces', async () => {
     const config = {
       providers,
       slots: {
@@ -502,7 +506,9 @@ describe('the home toolbar model picker', () => {
     }
   });
 
-  it('keeps the picker when the workspace or a lock holds every stage', () => {
+  // Alostad's composer toolbar has no model pill (the deployment owns the models;
+  // covered by tests/generation/home-model-picker.test.ts).
+  it.skip('keeps the picker when the workspace or a lock holds every stage', () => {
     modelSettingsClient.adopt(
       viewFor(
         {

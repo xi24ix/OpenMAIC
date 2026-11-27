@@ -15,6 +15,7 @@ import {
   type MaterialExtractionReasonValues,
 } from '@/lib/types/material-extraction-failure';
 import type { WorkbenchMaterial } from '@/lib/workbench/session-store';
+import { formatByteSize } from '@/lib/utils/locale-format';
 
 /** How many sources one listing request asks for: the route's ceiling. */
 export const MATERIAL_LIBRARY_PAGE_SIZE = 200;
@@ -319,24 +320,13 @@ export function joinLibraryPages(
   return joined;
 }
 
-/** A byte count for people: B, KB, MB or GB with at most one decimal. */
+/**
+ * A byte count for people: B, KB, MB or GB with at most one decimal. The
+ * digits and the unit names are the interface's (`locale-format`): an Arabic
+ * interface reads "50 م.ب", never "٥٠ MB".
+ */
 export function formatMaterialBytes(bytes: number, locale: string): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = Math.max(0, bytes);
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  let number: string;
-  try {
-    number = new Intl.NumberFormat(locale, {
-      maximumFractionDigits: unit === 0 ? 0 : 1,
-    }).format(value);
-  } catch {
-    number = unit === 0 ? String(Math.round(value)) : value.toFixed(1);
-  }
-  return `${number} ${units[unit]}`;
+  return formatByteSize(bytes, locale);
 }
 
 async function libraryWrite(url: string, method: string, body: unknown): Promise<unknown> {

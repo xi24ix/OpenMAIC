@@ -20,7 +20,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Menu, Sparkles, SquarePen } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useI18n } from '@/lib/hooks/use-i18n';
-import { useBrand } from '@/lib/brand/brand-context';
+import { AlostadLogo, AlostadMark } from '@/components/brand/alostad-logo';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { useWorkbenchShellExtensions } from '@/lib/workbench/shell-extensions';
 
@@ -38,7 +38,6 @@ export function WorkspaceMobileBar({
   readonly onNewSession: () => void;
 }) {
   const { t } = useI18n();
-  const brand = useBrand();
   // A host with its own lesson home (Alostad): the bar's one quick action is
   // "new lesson" — back to the lesson composer — not a new conversation, which
   // stays in the drawer. On the home itself there is nowhere to go, so no button.
@@ -69,16 +68,16 @@ export function WorkspaceMobileBar({
             event.preventDefault();
             onGoHome();
           }}
-          className="ws-home inline-flex h-11 min-w-0 items-center px-1"
+          // `shrink-0`: the lockup is never squeezed behind what follows it. The
+          // bar holds the menu, this and one action, which fit at 320px.
+          className="ws-home inline-flex h-11 shrink-0 items-center px-1.5"
         >
-          <img
-            src={isHome && !lessonHome ? brand.markSrc : brand.logoSrc}
-            alt=""
-            aria-hidden="true"
-            className={
-              isHome && !lessonHome ? 'size-[22px]' : 'ws-wordmark h-[22px] w-auto max-w-[128px]'
-            }
-          />
+          {/* The one logo: the same component the rail and the drawer draw. */}
+          {isHome && !lessonHome ? (
+            <AlostadMark className="aurora-logo-mark size-[22px] shrink-0" />
+          ) : (
+            <AlostadLogo size="rail" aria-hidden="true" />
+          )}
         </a>
         {lessonHome ? (
           isHome ? null : (
@@ -86,7 +85,9 @@ export function WorkspaceMobileBar({
               type="button"
               data-testid="pro-mobile-new-lesson"
               onClick={onGoHome}
-              className="ws-mobile-new-lesson ms-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
+              // Drawn 40px tall so it sits inside the 48px bar; the press area
+              // (`before:`) is the full 44px.
+              className="ws-mobile-new-lesson relative ms-auto me-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold before:absolute before:inset-x-0 before:-inset-y-0.5 before:content-['']"
             >
               <Sparkles className="size-4" aria-hidden="true" />
               {t('workspace.newLesson')}
@@ -98,7 +99,7 @@ export function WorkspaceMobileBar({
             data-testid="pro-mobile-new-session"
             onClick={onNewSession}
             aria-label={t('workspace.newSession')}
-            className="ws-quiet ml-auto grid size-11 shrink-0 place-items-center rounded-lg"
+            className="ws-quiet ms-auto grid size-11 shrink-0 place-items-center rounded-lg"
           >
             <SquarePen className="size-5" aria-hidden="true" />
           </button>
@@ -109,7 +110,9 @@ export function WorkspaceMobileBar({
 }
 
 /**
- * The sheet the bar's menu opens: a left-edge dialog holding the rail.
+ * The sheet the bar's menu opens: a dialog holding the rail, on the edge the
+ * reading direction starts from — the side the menu button and the desktop rail
+ * are on (right in Arabic, left in English) — and it slides in from that edge.
  * Portalled into the workspace root, not `body`, because the rail's colours
  * are the root's custom properties; the root is found from an anchor in place.
  */
@@ -182,7 +185,7 @@ export function WorkspaceMobileDrawer({
               event.stopPropagation();
               onOpenChange(false);
             }}
-            className="data-open:animate-in data-closed:animate-out data-open:slide-in-from-left data-closed:slide-out-to-left fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-[min(300px,85vw)] flex-col bg-[color:var(--ws-canvas-top)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl duration-200 outline-none"
+            className="data-open:animate-in data-closed:animate-out data-open:slide-in-from-start data-closed:slide-out-to-start fixed inset-y-0 start-0 z-50 flex h-[100dvh] w-[min(300px,85vw)] flex-col bg-[color:var(--ws-canvas-top)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl duration-200 outline-none"
           >
             <DialogPrimitive.Title className="sr-only">
               {t('workspace.navAria')}

@@ -82,7 +82,12 @@ vi.mock('@/lib/audio/voice-registration', async (original) => ({
 }));
 vi.mock('@/lib/server/identity/resolve', async (original) => ({
   ...(await original<typeof import('@/lib/server/identity/resolve')>()),
-  ...(await import('../helpers/owner-resolution-mock')).ownerResolveModule(() => 'test-owner'),
+  // Alostad lets only administrators change model settings (`ADMIN_REQUIRED`
+  // otherwise), so the matrix runs as one: what it checks is model authorization.
+  ...(await import('../helpers/owner-resolution-mock')).ownerResolveModule(() => ({
+    ownerId: 'test-owner',
+    roles: ['course:publish', 'admin'],
+  })),
 }));
 vi.mock('@/lib/config/feature-flags', async (original) => ({
   ...(await original<typeof import('@/lib/config/feature-flags')>()),

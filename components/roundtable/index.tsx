@@ -940,7 +940,7 @@ export function Roundtable({
                   onChange={setInputValue}
                   onSend={handleSendMessage}
                   sending={isSendCooldown}
-                  placeholder={t('roundtable.inputPlaceholder')}
+                  placeholder={t('roundtable.askTeacherPlaceholder')}
                   panelClassName={overStagePanelClass}
                   onBeforeInput={() => onUserInputActivity?.('text_input')}
                   onCompositionStart={() => onUserInputActivity?.('composition_start')}
@@ -1406,6 +1406,27 @@ export function Roundtable({
               {elementReferencePill && (
                 <div className="absolute left-1/2 top-2 z-30 -translate-x-1/2">{referencePill}</div>
               )}
+              {/* Idle prompt — the card reads as a message box, so it says what
+                it is for and a click opens the text input. */}
+              {!overStage &&
+                !isInputOpen &&
+                !isVoiceOpen &&
+                !bubbleRole &&
+                !thinkingState &&
+                !isCueUser &&
+                !showSuggestedReplies && (
+                  <button
+                    type="button"
+                    data-testid="roundtable-ask-placeholder"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleInput();
+                    }}
+                    className="absolute inset-0 z-[5] flex cursor-text items-center px-6 text-start text-sm text-gray-400 transition-colors hover:text-gray-500 dark:text-gray-400/80 dark:hover:text-gray-300"
+                  >
+                    {t('roundtable.askTeacherPlaceholder')}
+                  </button>
+                )}
               {/* Text input box */}
               <AnimatePresence>
                 {isInputOpen && !overStage && (
@@ -1440,7 +1461,8 @@ export function Roundtable({
                               handleSendMessage();
                             }
                           }}
-                          placeholder={t('roundtable.inputPlaceholder')}
+                          placeholder={t('roundtable.askTeacherPlaceholder')}
+                          dir="auto"
                           autoFocus
                           rows={1}
                           className="w-full resize-none overflow-y-auto bg-transparent border-none focus:ring-0 focus:outline-none outline-none shadow-none ring-0 text-gray-700 dark:text-gray-200 text-sm placeholder:text-gray-400 dark:placeholder:text-gray-500 min-h-[40px] max-h-[100px]"

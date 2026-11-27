@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import enUS from '@/lib/i18n/locales/en-US.json';
 import { I18nProvider, useI18n } from '@/lib/hooks/use-i18n';
+import i18n from '@/lib/i18n/config';
 import type { Locale } from '@/lib/i18n';
 
 // Hold chosen locales' resource loads open, so a switch to a language that has
@@ -43,6 +44,8 @@ function gate(language: string): () => void {
 
 let switchTo: (locale: Locale) => void = () => {};
 
+// `home.greetingWithName` (upstream's greeting pill) is not in Alostad's bundles;
+// any interpolated key every bundle carries shows the same thing.
 function Greeting() {
   const { t, locale, setLocale } = useI18n();
   useEffect(() => {
@@ -51,7 +54,7 @@ function Greeting() {
   return createElement(
     'span',
     { 'data-locale': locale },
-    t('home.greetingWithName', { name: 'Ada' }),
+    t('pbl.v2.chat.thinking', { name: 'Ada' }),
   );
 }
 
@@ -105,7 +108,7 @@ describe('I18nProvider initial locale', () => {
     localStorage.setItem('locale', 'en-US');
 
     const html = renderToString(enApp());
-    expect(html).toContain('Hi, Ada');
+    expect(html).toContain('Ada · Thinking');
 
     container.innerHTML = html;
     const recoverable: unknown[] = [];
@@ -119,20 +122,21 @@ describe('I18nProvider initial locale', () => {
 
     expect(recoverable).toEqual([]);
     expect(consoleError).not.toHaveBeenCalled();
-    expect(container.textContent).toBe('Hi, Ada');
+    expect(container.textContent).toBe('Ada · Thinking');
     // The stored choice matched, so it now lives in the cookie as well.
     expect(document.cookie).toContain('locale=en-US');
   });
 
   it('applies a language saved only in localStorage by an earlier version', async () => {
     document.cookie = 'locale=garbage; Path=/';
-    localStorage.setItem('locale', 'zh-CN');
+    // Alostad ships ar-SA and en-US: a stored choice outside them is not one.
+    localStorage.setItem('locale', 'ar-SA');
     await act(async () => {
       root = createRoot(container);
       root.render(enApp());
     });
-    await waitFor(() => expect(container.textContent).toBe('嗨，Ada'));
-    expect(document.cookie).toContain('locale=zh-CN');
+    await waitFor(() => expect(container.textContent).toBe('Ada · يفكر'));
+    expect(document.cookie).toContain('locale=ar-SA');
   });
 
   it('lets a valid locale cookie win over a different localStorage value, and syncs it', async () => {
@@ -163,7 +167,7 @@ describe('I18nProvider setLocale', () => {
     await waitFor(() => expect(document.cookie).toContain('locale=en-US'));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(container.querySelector('span')?.dataset.locale).toBe('en-US');
-    expect(container.textContent).toBe('Hi, Ada');
+    expect(container.textContent).toBe('Ada · Thinking');
     expect(document.documentElement.lang).toBe('en-US');
     expect(localStorage.getItem('locale')).toBe('en-US');
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('ru-RU'), expect.any(Error));
@@ -176,22 +180,27 @@ describe('I18nProvider setLocale', () => {
   });
 
   it('shows the new language once a cold resource load finishes', async () => {
-    const release = gate('ja-JP');
+    // Arabic is the one other language Alostad serves (a retired upstream locale
+    // renders through the Arabic fallback), so make ITS load the cold one.
+    i18n.removeResourceBundle('ar-SA', 'translation');
+    const release = gate('ar-SA');
     await act(async () => {
       root = createRoot(container);
       root.render(enApp());
     });
-    expect(container.textContent).toBe('Hi, Ada');
+    expect(container.textContent).toBe('Ada · Thinking');
 
-    act(() => switchTo('ja-JP' as never));
+    act(() => switchTo('ar-SA'));
     // The choice is persisted at once, so a reload during the load keeps it.
-    expect(document.cookie).toContain('locale=ja-JP');
-    expect(localStorage.getItem('locale')).toBe('ja-JP');
+    expect(document.cookie).toContain('locale=ar-SA');
+    expect(localStorage.getItem('locale')).toBe('ar-SA');
+    // ...while the page stays on the current language until the bundle is in.
+    expect(container.textContent).toBe('Ada · Thinking');
 
     await act(async () => release());
-    await waitFor(() => expect(container.textContent).toBe('こんにちは、Adaさん'));
-    expect(container.querySelector('span')?.dataset.locale).toBe('ja-JP');
-    expect(document.documentElement.lang).toBe('ja-JP');
+    await waitFor(() => expect(container.textContent).toBe('Ada · يفكر'));
+    expect(container.querySelector('span')?.dataset.locale).toBe('ar-SA');
+    expect(document.documentElement.lang).toBe('ar-SA');
   });
 
   it('keeps the latest choice when an earlier switch finishes loading last', async () => {
@@ -208,7 +217,7 @@ describe('I18nProvider setLocale', () => {
     await act(async () => releaseKo());
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(container.querySelector('span')?.dataset.locale).toBe('de-DE');
-    expect(container.textContent).not.toContain('Ada님');
+    expect(container.textContent).not.toContain('Ada · Thinking');
     expect(document.documentElement.lang).toBe('de-DE');
     expect(document.cookie).toContain('locale=de-DE');
   });

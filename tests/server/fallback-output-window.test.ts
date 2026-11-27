@@ -124,7 +124,12 @@ describe('fallback output window at the provider boundary', () => {
   it("caps the outline step's slot fallback", async () => {
     const primary = await primaryModel('slot');
     const result = await generateOutlines(
-      { requirements: { requirement: 'Teach photosynthesis' }, model: primary },
+      {
+        // Skips Alostad's requirement-enrichment call (its own request and
+        // fallback, capped at 400 tokens): the requests below are the outline's.
+        requirements: { requirement: 'Teach photosynthesis', requirementPrepared: true },
+        model: primary,
+      },
       {
         log: createLogger('FallbackWindowTest'),
         workspaceId: null,

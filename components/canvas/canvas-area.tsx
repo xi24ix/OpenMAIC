@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -25,6 +26,13 @@ import { useInWorkbenchPanel } from '@/lib/workbench/panel-context';
 import type { PPTElement } from '@openmaic/dsl';
 import type { WhiteboardElementReference } from '@/lib/types/chat';
 import { SlideElementPickOverlay } from '@/components/canvas/slide-element-pick-overlay';
+import { PhoneSceneTranscript } from '@/components/stage/phone-scene-transcript';
+
+/**
+ * The phone player stacks slide + reading pane once the stage is this much
+ * taller than wide: a 16:9 slide then leaves well over a third of it free.
+ */
+const PHONE_STACK_MIN_RATIO = 1.15;
 
 interface CanvasAreaProps extends CanvasToolbarProps {
   readonly revealControlsRef?: Ref<() => void>;
@@ -45,6 +53,10 @@ interface CanvasAreaProps extends CanvasToolbarProps {
   readonly onPickWhiteboardElement?: (element: PPTElement) => void;
   readonly onPickElement?: (element: PPTElement) => void;
   readonly onCancelElementPick?: () => void;
+  /** The playback engine's position in the current scene (phone reading pane). */
+  readonly currentActionIndex?: number | null;
+  readonly canJumpToAction?: (sceneId: string, actionIndex: number) => boolean;
+  readonly onJumpToAction?: (sceneId: string, actionIndex: number) => void;
 }
 
 export function CanvasArea({
@@ -86,10 +98,29 @@ export function CanvasArea({
   onPickElement,
   onPickWhiteboardElement,
   onCancelElementPick,
+  currentActionIndex,
+  canJumpToAction,
+  onJumpToAction,
 }: CanvasAreaProps) {
   const { t } = useI18n();
   const isPhone = usePhoneLayout();
+  /** The Aurora phone player; upstream's phone surface (`mobile`) lays itself out. */
+  const phone = isPhone && !mobile;
   const inWorkbenchPanel = useInWorkbenchPanel();
+  // Portrait stage → the slide sits at the top and the scene's narration is
+  // readable under it. Measured (not a media query): the classroom also runs
+  // in the workspace pane, and a landscape phone has no room under the slide.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [portraitStage, setPortraitStage] = useState(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !phone || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      setPortraitStage(root.clientHeight >= root.clientWidth * PHONE_STACK_MIN_RATIO);
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [phone]);
   const [mobileControls, setMobileControls] = useState(true);
   const [captions, setCaptions] = useState(false);
   const mobileHideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -136,6 +167,16 @@ export function CanvasArea({
     currentScene?.type === 'slide' &&
     !isLiveSession &&
     !isPendingScene;
+  const phoneStacked =
+    phone &&
+    portraitStage &&
+    mode === 'playback' &&
+    !isPresenting &&
+    !whiteboardOpen &&
+    currentScene?.type === 'slide';
+  // A quiz is a form, not a 16:9 picture: on a phone it takes the whole stage
+  // and scrolls inside it, so its controls are never clipped by the card.
+  const phoneQuiz = phone && currentScene?.type === 'quiz';
 
   const handleSlideClick = useCallback(
     (e: React.MouseEvent) => {
@@ -180,6 +221,7 @@ export function CanvasArea({
 
   return (
     <div
+      ref={rootRef}
       data-mobile-canvas={mobile || undefined}
       className={cn(
         // Aurora skin hooks (app/aurora.css). Upstream's phone surface
@@ -209,7 +251,10 @@ export function CanvasArea({
       <div
         className={cn(
           !mobile && 'aurora-canvas-stage',
-          'flex-1 min-h-0 relative overflow-hidden flex items-center justify-center p-2 transition-colors duration-500',
+          'flex-1 min-h-0 relative overflow-hidden flex p-2 transition-colors duration-500',
+          phoneStacked
+            ? 'flex-col items-stretch justify-start gap-2'
+            : 'items-center justify-center',
           currentScene?.type === 'interactive'
             ? 'bg-blue-50/30 dark:bg-blue-900/10'
             : 'bg-gray-50/30 dark:bg-gray-900/30',
@@ -218,8 +263,10 @@ export function CanvasArea({
         <StageViewport
           workbench={inWorkbenchPanel}
           aurora={!mobile}
+          stacked={phoneStacked}
           fillContainer={
             (mobile && currentScene?.type === 'quiz') ||
+            phoneQuiz ||
             currentScene?.type === 'interactive' ||
             (currentScene?.content.type === 'pbl' && !!currentScene.content.projectV3)
           }
@@ -322,8 +369,10 @@ export function CanvasArea({
             )}
           </AnimatePresence>
 
-          {/* Scene Number Badge */}
-          {currentScene && (
+          {/* Scene Number Badge — decoration. Not on the phone player: over a
+              ~200px-tall slide it sits on the slide's own text, and the dock
+              and the reading pane already say which scene this is. */}
+          {currentScene && !phone && (
             <div
               data-canvas-page-number
               className="absolute top-4 right-4 text-gray-200 dark:text-gray-700 font-black text-4xl opacity-50 pointer-events-none select-none mix-blend-multiply dark:mix-blend-screen"
@@ -334,8 +383,30 @@ export function CanvasArea({
 
           {/* Play hint — breathing button when idle or paused (slides only) */}
           <AnimatePresence>
-            {showPlayHint && !mobile && (
+            {showPlayHint && phone && (
+              // Phone: a small glass button at the slide's bottom edge, so the
+              // slide's (already small) text stays readable while paused.
+              <motion.button
+                key="phone-play-hint"
+                type="button"
+                data-testid="phone-play-hint"
+                aria-label={t('stage.dock.play')}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPlayPause();
+                }}
+                className="absolute bottom-2 left-1/2 z-[102] -ml-6 grid size-12 place-items-center rounded-full bg-slate-950/40 text-white shadow-[0_6px_18px_-6px_rgba(0,0,0,0.6)] ring-1 ring-white/60 backdrop-blur-[2px] active:scale-95"
+              >
+                <Play className="size-5 fill-current" aria-hidden="true" />
+              </motion.button>
+            )}
+            {showPlayHint && !mobile && !phone && (
               <motion.div
+                key="play-hint"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -373,6 +444,16 @@ export function CanvasArea({
             )}
           </AnimatePresence>
         </StageViewport>
+        {phoneStacked && currentScene && (
+          <PhoneSceneTranscript
+            scene={currentScene}
+            sceneIndex={currentSceneIndex}
+            currentActionIndex={currentActionIndex}
+            started={engineState !== 'idle' || (currentActionIndex ?? 0) > 0}
+            canJumpToAction={canJumpToAction}
+            onJumpToAction={onJumpToAction}
+          />
+        )}
         {mobile && whiteboardLayer}
         {mobile && (
           <>
@@ -464,9 +545,9 @@ export function CanvasArea({
           <button
             onClick={onTogglePresentation}
             className={cn(
-              'flex items-center gap-1.5 h-9 px-4 rounded-full',
+              'flex items-center gap-1.5 h-11 px-5 rounded-full',
               'border border-gray-200/50 dark:border-gray-700/40',
-              'bg-white/70 dark:bg-gray-900/60 backdrop-blur text-[12px] font-medium',
+              'bg-white/70 dark:bg-gray-900/60 backdrop-blur text-[13px] font-medium',
               'text-gray-600 dark:text-gray-300 transition-colors',
             )}
             aria-label={t('stage.fullscreen')}
@@ -514,6 +595,7 @@ export function CanvasArea({
 function StageViewport({
   workbench,
   aurora,
+  stacked,
   fillContainer,
   className,
   onClick,
@@ -522,6 +604,8 @@ function StageViewport({
   readonly workbench: boolean;
   /** Carry the Aurora skin hook on the 16:9 card (not on upstream's phone surface). */
   readonly aurora?: boolean;
+  /** Phone portrait: full width at 16:9, anchored to the top of the stage. */
+  readonly stacked?: boolean;
   readonly fillContainer: boolean;
   readonly className?: string;
   readonly onClick?: (event: React.MouseEvent) => void;
@@ -530,6 +614,16 @@ function StageViewport({
   if (fillContainer) {
     return (
       <div className={cn('h-full w-full', className)} onClick={onClick}>
+        {children}
+      </div>
+    );
+  }
+  if (stacked) {
+    return (
+      <div
+        className={cn(aurora && 'aurora-stage-viewport', 'aspect-[16/9] w-full shrink-0', className)}
+        onClick={onClick}
+      >
         {children}
       </div>
     );

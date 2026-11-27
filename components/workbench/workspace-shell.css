@@ -348,8 +348,8 @@
   font-size: 10px;
   letter-spacing: 0.01em;
   min-width: 24px;
-  margin-left: 8px;
-  text-align: right;
+  margin-inline-start: 8px;
+  text-align: end;
   transition: opacity 160ms var(--ws-ease);
 }
 
@@ -874,7 +874,7 @@
   flex-shrink: 0;
   /* The tree rows carry no flex gap (the leading slot is the row's only one),
      so the confirm/cancel pair states its own spacing here. */
-  margin-left: 4px;
+  margin-inline-start: 4px;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
@@ -905,7 +905,7 @@
   /* Under the input it belongs to, starting in the same column as the folder
      name above it: `0.5rem` is the row's own `px-2`, then the leading glyph slot
      and its air. */
-  padding-left: calc(0.5rem + var(--ws-tree-lead) + var(--ws-tree-lead-gap));
+  padding-inline-start: calc(0.5rem + var(--ws-tree-lead) + var(--ws-tree-lead-gap));
   color: var(--ws-fail);
   font-size: 10.5px;
   line-height: 14px;
@@ -1069,9 +1069,32 @@
   opacity: 1;
 }
 
-/* Leave a separate slot for the always-visible action in the phone drawer. */
+/* Leave a separate slot for the always-visible action in the phone drawer —
+   on the row's trailing side, whichever way the language reads. */
 .ws-rail[data-variant='drawer'] .ws-row-wrap-actionable .ws-chat-row {
-  padding-right: 36px;
+  padding-inline-end: 48px;
+}
+
+/* The phone sheet is touched, not pointed at: every row and control in it is a
+   44px target (the desktop rail keeps its own density). */
+.ws-rail[data-variant='drawer'] {
+  --ws-tree-row-h: 44px;
+}
+
+.ws-rail[data-variant='drawer'] .ws-nav-item,
+.ws-rail[data-variant='drawer'] .ws-new {
+  height: 44px;
+}
+
+.ws-rail[data-variant='drawer'] .ws-row-trailing {
+  inset-inline-end: 0;
+}
+
+.ws-rail[data-variant='drawer'] .ws-row-action {
+  width: 44px;
+  height: 44px;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .ws-rail[data-variant='drawer'] .ws-row-wrap-actionable .ws-row-meta,
@@ -1837,6 +1860,19 @@
   }
 }
 
+/* A phone: a row's ⋯ is a 44px target, pulled to the row's trailing edge so its
+   glyph stays where the 32px button's was. */
+@media (max-width: 767px) {
+  .ws-kb-row-menu {
+    margin-inline-end: -10px;
+  }
+
+  .ws-kb-row-menu .ws-util-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ws-home,
   .ws-util-btn,
@@ -1912,6 +1948,17 @@
   box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.07);
 }
 
+/* The rail's hairline is on the edge that meets the page: its left one when the
+   rail is on the right. */
+[dir='rtl'] .ws-root .ws-rail {
+  box-shadow: inset 1px 0 0 0 rgba(15, 23, 42, 0.07);
+}
+
+[dir='rtl'].dark .ws-root .ws-rail,
+.dark [dir='rtl'] .ws-root .ws-rail {
+  box-shadow: inset 1px 0 0 0 rgba(255, 255, 255, 0.07);
+}
+
 .ws-root .ws-new {
   background-color: #fff;
   border-color: rgba(15, 23, 42, 0.09);
@@ -1937,7 +1984,7 @@
   border-radius: 9px;
   font-size: 13.5px;
   color: var(--ws-ink-soft);
-  text-align: left;
+  text-align: start;
   transition:
     background-color 160ms var(--ws-ease),
     color 160ms var(--ws-ease);
@@ -2011,7 +2058,7 @@
 }
 
 .ws-nav-tag {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 11.5px;
   font-weight: 500;
   color: var(--ws-accent);
@@ -2056,7 +2103,7 @@
 .ws-avatar-badge {
   position: absolute;
   top: -1px;
-  right: -1px;
+  inset-inline-end: -1px;
   width: 8px;
   height: 8px;
   border-radius: 9999px;
@@ -2406,10 +2453,12 @@
   box-shadow: 0 1px 2px rgba(25, 25, 60, 0.04);
 }
 
-/* A phone gives the page's search its own row (see My courses' toolbar). */
+/* A phone gives the page's search its own row (see My courses' toolbar), and
+   makes it a 44px touch target; from `md` it keeps the desktop's density. */
 @media (max-width: 767px) {
   .ws-page-search {
     width: 100%;
+    height: 44px;
   }
 }
 
@@ -2434,6 +2483,12 @@
   font-size: 13.5px;
   color: var(--ws-ink-soft);
   white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .ws-page-btn {
+    height: 44px;
+  }
 }
 
 .ws-page-btn:hover:not(:disabled) {
@@ -2468,15 +2523,35 @@
   min-width: 0;
 }
 
-/* A card's ⋯ on My courses (course or folder): over its thumbnail's
-   top-right corner, shown on hover, on keyboard focus, and while its menu is
-   open. A sibling of the card button, never inside it. */
+/* A card's ⋯ on My courses (course or folder): beside the card's name, at the
+   trailing end of the lines under the thumbnail — never on the thumbnail,
+   where it sat over the slide's own title. Shown on hover, on keyboard focus,
+   and while its menu is open; always on a touch screen. A sibling of the card
+   button, never inside it. */
 .ws-card-more {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  /* Centred on the name and the line under it (about 42px of text). */
+  inset-block-end: 7px;
+  inset-inline-end: -2px;
   opacity: 0;
   transition: opacity 160ms var(--ws-ease);
+}
+
+/* A folder card has one line under its cover, not two. */
+.ws-card-more-line {
+  inset-block-end: -3px;
+}
+
+/* While the name is a field, the field has the whole line. */
+.ws-card-editing > .ws-card-more {
+  display: none;
+}
+
+/* The lines under the cover end before the ⋯, so a long name never runs under it. */
+.ws-card-wrap:has(> .ws-card-more) .ws-course-card-name,
+.ws-card-wrap:has(> .ws-card-more) .ws-course-card-meta,
+.ws-card-wrap:has(> .ws-card-more) .ws-card-label {
+  padding-inline-end: 30px;
 }
 
 .ws-card-wrap:hover .ws-card-more,
@@ -2491,19 +2566,43 @@
   }
 }
 
-.ws-card-more-btn {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--ws-ink-soft, var(--ws-ink));
-  box-shadow: 0 1px 3px rgba(25, 25, 60, 0.14);
+/* A phone: the ⋯ is a full 44px target, always shown, with its glyph where the
+   28px button's was. */
+@media (max-width: 767px) {
+  .ws-card-more {
+    inset-block-end: 2px;
+    inset-inline-end: -8px;
+    opacity: 1;
+  }
+
+  .ws-card-more-line {
+    inset-block-end: -11px;
+  }
+
+  .ws-card-wrap:has(> .ws-card-more) .ws-course-card-name,
+  .ws-card-wrap:has(> .ws-card-more) .ws-course-card-meta,
+  .ws-card-wrap:has(> .ws-card-more) .ws-card-label {
+    padding-inline-end: 34px;
+  }
 }
 
-.ws-card-more-btn:hover {
-  background: #fff;
+.ws-card-more-btn {
+  color: var(--ws-ink-mute);
+  transition:
+    background-color 160ms var(--ws-ease),
+    color 160ms var(--ws-ease);
+}
+
+.ws-card-more-btn:hover,
+.ws-card-more-btn[data-state='open'] {
+  background: var(--ws-tint);
   color: var(--ws-ink);
 }
 
-.dark .ws-card-more-btn {
-  background: rgba(30, 30, 40, 0.85);
+.ws-card-more-btn:focus-visible {
+  outline: none;
+  color: var(--ws-ink);
+  box-shadow: 0 0 0 1px var(--ws-accent-thread);
 }
 
 .ws-course-card[aria-disabled='true'] {
@@ -2545,7 +2644,7 @@
 
 .ws-course-card-status {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   bottom: 8px;
   display: inline-flex;
   align-items: center;
@@ -2742,6 +2841,9 @@
    out of the shell, so it uses the product's palette directly. */
 .ws-kbd {
   flex-shrink: 0;
+  /* A key chord reads in one order in every language ("⌘K", never "K⌘"). */
+  direction: ltr;
+  unicode-bidi: isolate;
   padding: 1px 5px;
   border-radius: 5px;
   border: 1px solid var(--ws-line);
@@ -2855,11 +2957,11 @@
 }
 
 .ws-card-drop-before::before {
-  left: -11px;
+  inset-inline-start: -11px;
 }
 
 .ws-card-drop-after::before {
-  right: -11px;
+  inset-inline-end: -11px;
 }
 
 .ws-card-dragging {

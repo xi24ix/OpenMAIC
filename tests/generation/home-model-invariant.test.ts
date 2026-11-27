@@ -4,6 +4,8 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ClassicHomePage } from '@/app/classic-home';
+import { AuthProvider } from '@/components/auth/auth-provider';
+import { StyleThemeProvider } from '@/lib/hooks/use-style-theme';
 import { ThemeProvider } from '@/lib/hooks/use-theme';
 import { modelSettingsClient } from '@/lib/model-settings/client';
 import { useAgentRegistry } from '@/lib/orchestration/registry/store';
@@ -18,6 +20,9 @@ const { toastError, toastSuccess } = vi.hoisted(() => ({
 vi.mock('@/lib/hooks/use-i18n', () => ({
   useI18n: () => ({ t: (key: string) => key, locale: 'en-US', setLocale: vi.fn() }),
 }));
+// The fork's default interface style mounts a WebGL voxel world behind the page;
+// jsdom has no canvas context, and the world is not what this suite checks.
+vi.mock('@/components/voxel/world-scene', () => ({ WorldScene: () => null }));
 vi.mock('sonner', () => ({ toast: { error: toastError, success: toastSuccess } }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -42,11 +47,15 @@ beforeEach(() => {
   useSettingsStore.setState({ agentMode: 'auto', presetAgentChoice: [] });
   toastError.mockClear();
   toastSuccess.mockClear();
+  // The composer under test (`home-requirement` / `home-generate`) is the Aurora
+  // style's; the fork's default voxel style renders its own hero instead.
+  localStorage.setItem('styleTheme', 'aurora');
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
 afterEach(async () => {
   await act(async () => root.unmount());
   document.body.replaceChildren();
+  localStorage.removeItem('styleTheme');
   modelSettingsClient.adopt(null);
   vi.unstubAllGlobals();
 });
@@ -68,7 +77,19 @@ it.each([false, true])(
       : makeView();
     modelSettingsClient.adopt(view);
     await act(async () =>
-      root.render(createElement(ThemeProvider, null, createElement(ClassicHomePage))),
+      // The fork's home reads the interface style (voxel/aurora) and the signed-in
+      // account (its account menu) from their providers.
+      root.render(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(
+            StyleThemeProvider,
+            null,
+            createElement(AuthProvider, null, createElement(ClassicHomePage)),
+          ),
+        ),
+      ),
     );
     const input = document.querySelector<HTMLTextAreaElement>('[data-testid="home-requirement"]')!;
     expect(input).not.toBeNull();
@@ -86,9 +107,9 @@ it.each([false, true])(
       button.textContent?.includes('toolbar.configureProvider'),
     );
     expect(setup).toHaveLength(configured ? 0 : 1);
-    const pill = document.querySelector('button[aria-label*=" / "]');
-    if (configured) expect(pill?.getAttribute('aria-label')).toBe('Acme / acme-large');
-    else expect(pill).toBeNull();
+    // Alostad's home composer has no model pill (the deployment owns the models),
+    // configured or not.
+    expect(document.querySelector('button[aria-label*=" / "]')).toBeNull();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(toastError).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();

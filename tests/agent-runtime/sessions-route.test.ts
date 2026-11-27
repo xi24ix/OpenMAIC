@@ -127,17 +127,20 @@ describe('agent session collection route', () => {
   });
 
   it('records a supported interface locale on the session and its opening message (#1880)', async () => {
-    await post({ prompt: 'Read this', materialIds: ['material-1'], locale: 'ja-JP' });
-    expect(mocks.createSession).toHaveBeenCalledWith(expect.objectContaining({ locale: 'ja-JP' }));
+    await post({ prompt: 'Read this', materialIds: ['material-1'], locale: 'en-US' });
+    expect(mocks.createSession).toHaveBeenCalledWith(expect.objectContaining({ locale: 'en-US' }));
     expect(mocks.postUserMessage).toHaveBeenCalledWith(
       'session-1',
-      expect.objectContaining({ locale: 'ja-JP' }),
+      expect.objectContaining({ locale: 'en-US' }),
       { expectedOwnerId: 'anon:test' },
     );
   });
 
   it('ignores an unsupported interface locale on a new session', async () => {
     await post({ prompt: 'Build a course', locale: 'not-a-locale' });
+    expect(mocks.createSession.mock.calls.at(-1)![0]).not.toHaveProperty('locale');
+    // An upstream language Alostad does not ship is unsupported too.
+    await post({ prompt: 'Build a course', locale: 'ja-JP' });
     expect(mocks.createSession.mock.calls.at(-1)![0]).not.toHaveProperty('locale');
   });
 

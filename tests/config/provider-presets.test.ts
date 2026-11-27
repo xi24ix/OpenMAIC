@@ -258,8 +258,10 @@ describe('token plan regions', () => {
     );
 
   it('lists only the plans tested with international keys on the international side', () => {
-    expect(idsIn('international')).toEqual(['minimax-intl', 'kimi-intl', 'deepseek']);
+    // Alostad adds its own gateway plan (Logfare) ahead of upstream's.
+    expect(idsIn('international')).toEqual(['logfare', 'minimax-intl', 'kimi-intl', 'deepseek']);
     expect(idsIn('domestic')).toEqual([
+      'logfare',
       'tokendance',
       'minimax',
       'volcengine-ark',

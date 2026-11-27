@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ChatTimeline, groupChat } from '@/components/workbench/chat/chat-timeline';
@@ -8,6 +8,15 @@ import {
   repeatLabel,
 } from '@/components/workbench/chat/system-notice';
 import type { ChatNode } from '@/lib/workbench/session-store';
+
+// Written against upstream's default interface language (zh-CN); Alostad's is
+// ar-SA. See tests/helpers/upstream-default-locale.ts.
+vi.mock('@/lib/i18n/types', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).zhDefaultLocale(importOriginal),
+);
+vi.mock('@/lib/i18n/locales', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).withZhLocale(importOriginal),
+);
 
 function failure(key: string, detail = 'MODEL_ROUTES must configure stage "x"'): ChatNode {
   return {

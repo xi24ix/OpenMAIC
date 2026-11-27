@@ -26,6 +26,9 @@ vi.mock('@/lib/hooks/use-i18n', () => ({
     locale: 'en-US',
   }),
 }));
+// The fork's default interface style mounts a WebGL voxel world behind the page;
+// jsdom has no canvas context, and the world is not what this suite checks.
+vi.mock('@/components/voxel/world-scene', () => ({ WorldScene: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   useSearchParams: () => new URLSearchParams('run=run-AAAAAAAAAAAAAAAA'),
@@ -56,6 +59,7 @@ vi.mock('@/lib/generation-run-client/commands', () => ({
 }));
 
 import GenerationPreviewPage from '@/app/generation-preview/page';
+import { StyleThemeProvider } from '@/lib/hooks/use-style-theme';
 import { RunApiError } from '@/lib/generation-run-client/api';
 import { applyRunEvent, viewFromSnapshot } from '@/lib/generation-run-client/reducer';
 import { event, outline, snapshot } from '../generation-run-client/fixtures';
@@ -97,7 +101,10 @@ function render(view: RunView) {
     document.body.appendChild(host);
     root = createRoot(host);
   }
-  act(() => root!.render(createElement(GenerationPreviewPage)));
+  // The fork's preview page reads the interface style (voxel/aurora) from its provider.
+  act(() =>
+    root!.render(createElement(StyleThemeProvider, null, createElement(GenerationPreviewPage))),
+  );
 }
 
 const outlines = [outline(0, 'Light'), outline(1, 'Sugar')];

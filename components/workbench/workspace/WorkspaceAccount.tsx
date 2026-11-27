@@ -216,7 +216,7 @@ export function WorkspaceAccountBlock({
         className="ws-account"
       >
         <AccountAvatar src={account.avatar} name={account.name} size={32} badge={badge} />
-        <span className="flex min-w-0 flex-1 flex-col text-left">
+        <span className="flex min-w-0 flex-1 flex-col text-start">
           <span className="ws-account-name truncate">{account.name}</span>
           {extensions.accountSummary ? (
             <span className="ws-account-sub truncate" data-testid="workspace-account-summary">
@@ -350,9 +350,9 @@ function AccountMenu({
                       className="!border-0 !bg-transparent !p-2.5 !shadow-none !ring-0 !backdrop-blur-none"
                       onSaved={markSaved}
                     />
-                    {/* The chevron's glyph ends on the card's right edge: the 24px
+                    {/* The chevron's glyph ends on the card's trailing edge: the 24px
                         button holds a 14px glyph, so it sits 5px past the 10px inset. */}
-                    <div className="absolute right-[5px] top-3.5 flex items-center gap-1.5">
+                    <div className="absolute end-[5px] top-3.5 flex items-center gap-1.5">
                       <span
                         data-testid="workspace-profile-saved"
                         aria-live="polite"

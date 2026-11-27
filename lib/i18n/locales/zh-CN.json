@@ -903,7 +903,8 @@
     "voiceInputDisabled": "语音输入已禁用",
     "textInput": "文字输入",
     "stopRecording": "停止录音",
-    "startRecording": "开始录音"
+    "startRecording": "开始录音",
+    "askTeacherPlaceholder": "Ask the teacher about this scene…"
   },
   "pbl": {
     "emptyProject": "PBL项目尚未生成，请通过课程生成创建",

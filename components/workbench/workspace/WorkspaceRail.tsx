@@ -75,8 +75,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/hooks/use-i18n';
-import { AlostadLogo } from '@/components/brand/alostad-logo';
-import { useBrand } from '@/lib/brand/brand-context';
+import { AlostadLogo, AlostadMark } from '@/components/brand/alostad-logo';
+import { formatDisplayDate } from '@/lib/utils/locale-format';
 import type { HomeDiscoveryState } from '@/lib/hooks/use-home-discovery';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -200,8 +200,7 @@ export function WorkspaceRail({
   readonly onCloseDrawer?: () => void;
 }) {
   const drawer = variant === 'drawer';
-  const { t } = useI18n();
-  const brand = useBrand();
+  const { t, locale } = useI18n();
   const lessonHome = Boolean(useWorkbenchShellExtensions().homeSurface);
 
   // ── Row maintenance: rename in place, delete after a question ────────
@@ -371,12 +370,9 @@ export function WorkspaceRail({
       >
         <div className="flex shrink-0 flex-col items-center gap-1 pb-2 pt-3">
           <HomeLink testId="pro-nav-home-mini" onGoHome={onGoHome} className="mb-1 p-1">
-            <img
-              src={brand.markSrc}
-              alt=""
-              aria-hidden="true"
-              className="size-7 shrink-0 object-contain"
-            />
+            {/* The lockup's own mark: the same drawing as the open rail's, the
+                drawer's and the phone bar's, not a second image of it. */}
+            <AlostadMark className="aurora-logo-mark size-7 shrink-0" />
           </HomeLink>
           {/* The expanded header's fold keeps its slot's meaning here: the one
               control that brings the rail back as it was. */}
@@ -508,7 +504,9 @@ export function WorkspaceRail({
         // while it runs, a question mark while the agent waits on their
         // answer, an alert when it failed. A run that finished while the
         // teacher was elsewhere simply returns to rest.
-        meta={mark === null ? relativeLabel(session.updatedAt || session.createdAt, t) : null}
+        meta={
+          mark === null ? relativeLabel(session.updatedAt || session.createdAt, t, locale) : null
+        }
         statusMark={mark === null ? null : <SessionRowMark session={session} mark={mark} />}
         onClick={() => onOpenSession(session.id)}
         trailing={
@@ -528,7 +526,7 @@ export function WorkspaceRail({
       data-testid={drawer ? 'pro-nav-drawer' : 'pro-nav-rail'}
       data-variant={drawer ? 'drawer' : undefined}
       aria-label={t('workspace.navAria')}
-      // `z-10`: the resize handle straddles the rail's right edge, and the
+      // `z-10`: the resize handle straddles the rail's trailing edge, and the
       // panes are later positioned siblings — without a stacking order the
       // canvas paints over the handle and swallows the drag.
       className={cn(
@@ -538,9 +536,14 @@ export function WorkspaceRail({
       )}
       style={drawer ? undefined : { width: 'var(--ws-rail-w)' }}
     >
-      <div className="flex h-14 shrink-0 items-center gap-2 pl-4 pr-3">
+      <div className="flex h-14 shrink-0 items-center gap-2 ps-4 pe-3">
         {/* The wordmark is the way home: back to the bare workspace. */}
-        <HomeLink testId="pro-nav-home" onGoHome={onGoHome} className="-ml-1.5 px-1.5 py-1">
+        <HomeLink
+          testId="pro-nav-home"
+          onGoHome={onGoHome}
+          // In the phone sheet the link is a 44px touch target.
+          className={cn('-ms-1.5 px-1.5 py-1', drawer && 'min-h-11')}
+        >
           <AlostadLogo size="rail" className="max-w-[110px]" />
         </HomeLink>
         {/* THE rail's header, and therefore where the rail folds — the same
@@ -552,7 +555,7 @@ export function WorkspaceRail({
             data-testid="pro-nav-drawer-close"
             onClick={onCloseDrawer}
             aria-label={t('workspace.mobile.closeMenu')}
-            className="ws-quiet ml-auto grid size-11 place-items-center rounded-lg"
+            className="ws-quiet ms-auto grid size-11 place-items-center rounded-lg"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -562,7 +565,7 @@ export function WorkspaceRail({
             label={t('workspace.collapseNav')}
             direction="left"
             expanded
-            className="ml-auto"
+            className="ms-auto"
             onClick={onToggleCollapsed}
           />
         )}
@@ -595,11 +598,14 @@ export function WorkspaceRail({
           className="ws-new flex h-[38px] w-full min-w-0 items-center gap-2.5 rounded-[10px] px-[9px] text-[13.5px] font-medium focus-visible:outline-none"
         >
           <SquarePen className="size-[18px] shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-left">{t('workspace.newSession')}</span>
+          <span className="min-w-0 flex-1 truncate text-start">{t('workspace.newSession')}</span>
           {drawer ? null : (
+            // `dir="ltr"`: a key chord is read in one order in every language;
+            // left to the paragraph, "⌘J" comes out as "J⌘" in Arabic.
             <kbd
               data-testid="pro-workspace-new-session-shortcut"
               className="ws-kbd"
+              dir="ltr"
               aria-hidden="true"
             >
               {newChatShortcut.label}
@@ -621,9 +627,14 @@ export function WorkspaceRail({
           className="ws-nav-item"
         >
           <Search className="size-[18px] shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-left">{t('workspace.nav.search')}</span>
+          <span className="min-w-0 flex-1 truncate text-start">{t('workspace.nav.search')}</span>
           {drawer ? null : (
-            <kbd data-testid="pro-nav-search-shortcut" className="ws-kbd" aria-hidden="true">
+            <kbd
+              data-testid="pro-nav-search-shortcut"
+              className="ws-kbd"
+              dir="ltr"
+              aria-hidden="true"
+            >
               {searchShortcut.label}
             </kbd>
           )}
@@ -725,7 +736,7 @@ function RailList({
           <button
             type="button"
             onClick={onRetry}
-            className="ws-row flex h-8 w-full items-center gap-1.5 px-2 text-left text-[12px]"
+            className="ws-row flex h-8 w-full items-center gap-1.5 px-2 text-start text-[12px]"
           >
             <span className="min-w-0 flex-1 truncate">{t('workspace.loadFailed')}</span>
             <RefreshCw className="size-3 shrink-0 opacity-60" aria-hidden="true" />
@@ -875,7 +886,7 @@ function RailRow({
         aria-current={active ? 'page' : undefined}
         aria-disabled={onClick ? undefined : true}
         className={cn(
-          'ws-row flex min-w-0 flex-1 items-center px-2 text-left',
+          'ws-row flex min-w-0 flex-1 items-center px-2 text-start',
           // NO flex gap: `.ws-row-meta`'s margin is the only space after the name.
           'ws-tree-row',
           rowClassName,
@@ -897,7 +908,7 @@ function RailRow({
       {trailing ? (
         // Its own pointer semantics — a press here opens the menu, it never
         // starts a drag.
-        <div data-ws-no-drag="true" className="ws-row-trailing absolute right-1">
+        <div data-ws-no-drag="true" className="ws-row-trailing absolute end-1">
           {trailing}
         </div>
       ) : null}
@@ -936,7 +947,7 @@ function RailDestinationButton({
   ) : (
     <>
       <Icon className="size-[18px] shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
       {item.tag ? <span className="ws-nav-tag">{item.tag}</span> : null}
       {/* A link that leaves the shell says so, as the account menu's links do. */}
       {item.href && item.external ? (
@@ -1097,6 +1108,7 @@ function SessionRowMark({
 function relativeLabel(
   timestamp: number,
   t: (key: string, options?: Record<string, unknown>) => string,
+  locale: string,
 ): string | null {
   const bucket = relativeBucket(timestamp, Date.now());
   if (!bucket) return null;
@@ -1110,6 +1122,7 @@ function relativeLabel(
     case 'days':
       return t('workspace.time.daysAgo', { count: bucket.count });
     case 'date':
-      return new Date(bucket.at).toLocaleDateString();
+      // In the interface's language and digits, not the browser's.
+      return formatDisplayDate(bucket.at, locale);
   }
 }

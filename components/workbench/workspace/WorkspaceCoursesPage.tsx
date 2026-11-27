@@ -66,6 +66,7 @@ import { FOLDER_TILE_FRAME, FolderTileCover } from '@/components/discovery/folde
 import { toast } from 'sonner';
 import type { CourseThumbnail } from '@/lib/utils/course-cover';
 import { useI18n } from '@/lib/hooks/use-i18n';
+import { formatDisplayDate } from '@/lib/utils/locale-format';
 import type { useHomeDiscovery } from '@/lib/hooks/use-home-discovery';
 import { useCourseThumbnails } from '@/lib/hooks/use-course-thumbnails';
 import { useNearViewport } from '@/lib/hooks/use-near-viewport';
@@ -627,7 +628,7 @@ export function WorkspaceCoursesPage({
               <WorkspaceRowMenu
                 testId={`workspace-courses-folder-more-${item.id}`}
                 label={item.name}
-                triggerClassName="ws-card-more-btn"
+                triggerClassName={CARD_MORE_BUTTON}
                 onRename={() => startEdit('folder', item.id, item.name)}
                 extraItems={
                   <PinMenuItem
@@ -911,6 +912,12 @@ export function WorkspaceCoursesPage({
   );
 }
 
+/**
+ * A card's ⋯: a 44px touch target on a phone, the desktop's 28px from `md`.
+ * It sits beside the card's name (`.ws-card-more`), not on the thumbnail.
+ */
+const CARD_MORE_BUTTON = 'ws-card-more-btn size-11 md:size-7';
+
 /** Course cards per scroll page: a few rows of the grid at any width. */
 const COURSE_PAGE_SIZE = 24;
 const NO_COVERS: CourseThumbnail[] = [];
@@ -1065,6 +1072,7 @@ function FolderTile({
       {...(nameField ? {} : (dropProps as ComponentProps<'div'> | undefined))}
       className={cn(
         'ws-card-wrap group relative min-w-0',
+        nameField && 'ws-card-editing',
         dragging && 'ws-card-dragging',
         dropEdge === 'before' && 'ws-card-drop-before',
         dropEdge === 'after' && 'ws-card-drop-after',
@@ -1086,10 +1094,10 @@ function FolderTile({
           data-pinned={pinned ? 'true' : undefined}
           onClick={onOpen}
           title={name}
-          className="block w-full text-left"
+          className="block w-full text-start"
         >
           {frame}
-          <div className="mt-2.5 flex items-center gap-2 px-1">
+          <div className="ws-card-label mt-2.5 flex items-center gap-2 px-1">
             {badge}
             {pinned ? <PinnedMark testId={`${testId}-pinned`} /> : null}
             <span className="ws-course-card-name mt-0! min-w-0 truncate">{name}</span>
@@ -1097,7 +1105,7 @@ function FolderTile({
         </button>
       )}
       {menu ? (
-        <div data-ws-no-drag="true" className="ws-card-more">
+        <div data-ws-no-drag="true" className="ws-card-more ws-card-more-line">
           {menu}
         </div>
       ) : null}
@@ -1148,7 +1156,7 @@ function CourseCard({
   readonly dropEdge?: 'before' | 'after' | null;
   readonly onDelete: () => Promise<void> | void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const thumbRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const near = useNearViewport(thumbRef);
@@ -1181,6 +1189,7 @@ function CourseCard({
       {...(status || nameField ? {} : (dragProps as ComponentProps<'div'> | undefined))}
       className={cn(
         'ws-card-wrap group relative min-w-0',
+        nameField && 'ws-card-editing',
         dragging && 'ws-card-dragging',
         dropEdge === 'before' && 'ws-card-drop-before',
         dropEdge === 'after' && 'ws-card-drop-after',
@@ -1194,7 +1203,7 @@ function CourseCard({
         data-pinned={pinned ? 'true' : undefined}
         onClick={open}
         aria-disabled={open ? undefined : true}
-        className="ws-course-card w-full text-left"
+        className="ws-course-card w-full text-start"
       >
         <div ref={thumbRef} className="ws-course-card-thumb relative">
           {cover && (cover.kind === 'interactive' || width > 0) ? (
@@ -1230,7 +1239,8 @@ function CourseCard({
           <div className="ws-course-card-meta">
             {t('workspace.sceneCount', { count: course.sceneCount })}
             <span aria-hidden="true"> · </span>
-            {new Date(course.updatedAt).toLocaleDateString()}
+            {/* The interface's language and digits, not the browser's. */}
+            {formatDisplayDate(course.updatedAt, locale)}
           </div>
         )}
       </button>
@@ -1240,7 +1250,7 @@ function CourseCard({
           <WorkspaceRowMenu
             testId={`workspace-courses-more-${course.id}`}
             label={name}
-            triggerClassName="ws-card-more-btn"
+            triggerClassName={CARD_MORE_BUTTON}
             onRename={onStartRename}
             extraItems={
               <>
@@ -1299,7 +1309,7 @@ function PendingRunCard({
         type="button"
         data-testid={`workspace-courses-run-${run.id}`}
         onClick={() => window.open(courseRunHref(run), '_blank', 'noopener')}
-        className="ws-course-card w-full text-left"
+        className="ws-course-card w-full text-start"
       >
         <div className="ws-course-card-thumb relative">
           <ThumbnailSkeleton />
@@ -1316,7 +1326,7 @@ function PendingRunCard({
           <WorkspaceRowMenu
             testId={`workspace-courses-run-more-${run.id}`}
             label={name}
-            triggerClassName="ws-card-more-btn"
+            triggerClassName={CARD_MORE_BUTTON}
             onDelete={() => onDiscard(run.id)}
           />
         </div>

@@ -8,12 +8,12 @@ import { createWorkbenchTranslator, workbenchResourceFor } from '@/lib/i18n/work
 import { skillTitle } from '@/lib/workbench/agent-skills';
 
 describe('exercise lesson skill discovery', () => {
-  it('keeps the stable invocation id and exposes the Chinese title and references', async () => {
+  it('keeps the stable invocation id and exposes the localized title and references', async () => {
     const skill = (await listSkills()).find((entry) => entry.id === 'zone-of-proximal-development');
 
     expect(skill).toBeDefined();
     expect(skill!.name).toBe('zone-of-proximal-development');
-    expect(skill!.title).toBe('习题课（最近发展区）');
+    expect(skill!.title).toBe('منطقة النمو القريب');
     expect(skill!.source).toBe('builtin');
 
     for (const reference of ['exercise-lesson.md', 'theory.md']) {

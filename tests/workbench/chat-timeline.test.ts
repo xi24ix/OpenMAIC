@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -9,6 +9,15 @@ import {
 } from '@/components/workbench/chat/chat-timeline';
 import { I18nProvider } from '@/lib/hooks/use-i18n';
 import type { ChatNode } from '@/lib/workbench/session-store';
+
+// Written against upstream's default interface language (zh-CN); Alostad's is
+// ar-SA. See tests/helpers/upstream-default-locale.ts.
+vi.mock('@/lib/i18n/types', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).zhDefaultLocale(importOriginal),
+);
+vi.mock('@/lib/i18n/locales', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).withZhLocale(importOriginal),
+);
 
 function tool(name: string, key = name): ChatNode {
   return { key, kind: 'tool', text: '', toolName: name, toolState: 'done' };

@@ -7,7 +7,7 @@
  * event twice is a no-op — so a reconnect that overlaps (server replays from
  * `Last-Event-ID`, browser also has it) never double-appends.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ContextBudgetError } from '@/lib/agent/runtime/context-budget-error';
 import { createWorkbenchTranslator } from '@/lib/i18n/workbench';
 import { presentSystemNotice } from '@/components/workbench/chat/system-notice';
@@ -21,6 +21,15 @@ import {
   type WorkbenchEvent,
   type WorkbenchFold,
 } from '@/lib/workbench/session-store';
+
+// Written against upstream's default interface language (zh-CN); Alostad's is
+// ar-SA. See tests/helpers/upstream-default-locale.ts.
+vi.mock('@/lib/i18n/types', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).zhDefaultLocale(importOriginal),
+);
+vi.mock('@/lib/i18n/locales', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).withZhLocale(importOriginal),
+);
 
 let seq = 0;
 // Ids are monotonic across the whole file, which is stronger than the fold

@@ -15,6 +15,15 @@ import {
 } from '@/lib/workbench/agent-skills';
 import { createWorkbenchTranslator } from '@/lib/i18n/workbench';
 
+// Written against upstream's default interface language (zh-CN); Alostad's is
+// ar-SA. See tests/helpers/upstream-default-locale.ts.
+vi.mock('@/lib/i18n/types', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).zhDefaultLocale(importOriginal),
+);
+vi.mock('@/lib/i18n/locales', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).withZhLocale(importOriginal),
+);
+
 const skill = (id: string, title?: string) => ({
   id,
   name: id,

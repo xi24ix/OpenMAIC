@@ -25,6 +25,7 @@ describe('run input', () => {
       value: {
         requirement: 'Teach fractions',
         materialIds: [],
+        skillIds: [],
         interactive: false,
         taskEngine: false,
         agents: { mode: 'auto' },
@@ -51,6 +52,7 @@ describe('run input', () => {
       value: {
         requirement: 'Teach fractions',
         materialIds: ['mat_00000000000000000000000000'],
+        skillIds: [],
         interactive: true,
         taskEngine: true,
         agents: { mode: 'preset', agentIds: ['default-1', 'default-2'] },
@@ -59,6 +61,51 @@ describe('run input', () => {
         voice: { providerId: 'openai-tts', voiceId: 'alloy', speed: 1.25 },
       },
     });
+  });
+
+  it('accepts the lesson methods a teacher picked, once each and in the order picked', () => {
+    expect(
+      parseRunInput({
+        requirement: 'Teach fractions',
+        methods: ['podcast', 'simulation', 'podcast', 'mindmap'],
+      }),
+    ).toMatchObject({ ok: true, value: { methods: ['podcast', 'simulation', 'mindmap'] } });
+    expect(
+      parseRunInput({
+        requirement: 'Teach fractions',
+        methods: ['simulation', 'game', 'model3d', 'podcast', 'mindmap'],
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { methods: ['simulation', 'game', 'model3d', 'podcast', 'mindmap'] },
+    });
+    // No picks and an empty list are the same run: the key is absent.
+    for (const body of [{ requirement: 'Teach fractions' }, { requirement: 'x', methods: [] }]) {
+      const parsed = parseRunInput(body);
+      expect(parsed.ok && 'methods' in parsed.value).toBe(false);
+    }
+  });
+
+  it('refuses methods that are not a list of library method ids', () => {
+    for (const methods of [
+      'simulation',
+      null,
+      7,
+      { 0: 'game', length: 1 },
+      ['simulation', 'karaoke'],
+      ['Simulation'],
+      ['visualization3d'],
+      [3],
+      [['game']],
+      // Longer than the library, even though every entry is a known id.
+      ['game', 'game', 'game', 'game', 'game', 'game'],
+    ]) {
+      const parsed = parseRunInput({ requirement: 'Teach fractions', methods });
+      expect(parsed.ok, JSON.stringify(methods)).toBe(false);
+      expect(!parsed.ok && parsed.message).toMatch(
+        /^methods must be an array of at most 5 of: simulation, game, model3d, podcast, mindmap$/,
+      );
+    }
   });
 
   it('accepts a bounded hard scene ceiling for focused lesson runs', () => {
@@ -231,6 +278,7 @@ describe('outline validation', () => {
     ]);
     expect(parsed).toEqual({
       ok: true,
+      dropped: 0,
       value: [
         {
           id: 'o1',
@@ -275,6 +323,7 @@ describe('outline validation', () => {
     const parsed = parseOutlines(modelStyle);
     expect(parsed).toEqual({
       ok: true,
+      dropped: 0,
       value: [
         {
           id: 'o1',
@@ -361,8 +410,11 @@ describe('outline validation', () => {
       ['s2', 'interactive'],
       ['s3', 'slide'],
     ]);
-    // The normal form is a fixed point: a repaired outline confirms unchanged.
-    expect(parseOutlines(parsed.ok && parsed.value)).toEqual(parsed);
+    // The unusable entry is counted, not kept.
+    expect(parsed.ok && parsed.dropped).toBe(1);
+    // The normal form is a fixed point: a repaired outline confirms unchanged
+    // (and has nothing left to drop).
+    expect(parseOutlines(parsed.ok && parsed.value)).toEqual({ ...parsed, dropped: 0 });
   });
 
   it('salvages the unwrapped animation-explainer draft on the last resort only', () => {

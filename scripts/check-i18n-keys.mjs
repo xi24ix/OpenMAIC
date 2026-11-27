@@ -74,7 +74,12 @@ function main() {
 
     const localeKeys = new Set(readLocaleKeys(path.join(LOCALES_DIR, localeFile)));
     const missing = [...sourceKeys].filter((key) => !localeKeys.has(key)).sort();
-    const extra = [...localeKeys].filter((key) => !sourceKeys.has(key)).sort();
+    // A language may need plural forms English has no key for (Arabic uses
+    // zero/two/few/many): such a key is not "extra" when its base key exists.
+    const pluralBase = (key) => key.replace(/_(zero|one|two|few|many|other)$/, '');
+    const extra = [...localeKeys]
+      .filter((key) => !sourceKeys.has(key) && !sourceKeys.has(pluralBase(key)))
+      .sort();
 
     if (missing.length > 0 || extra.length > 0) {
       reports.push({ file: localeFile, missing, extra });

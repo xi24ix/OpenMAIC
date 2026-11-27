@@ -11,7 +11,7 @@ export function InlineActionIcon({ icon: Icon, style, title }: InlineActionIconP
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center w-4 h-4 rounded-full border align-middle mr-0.5',
+        'inline-flex items-center justify-center w-4 h-4 rounded-full border align-middle me-1',
         style,
       )}
       role={title ? 'img' : undefined}

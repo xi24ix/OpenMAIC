@@ -5,9 +5,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ClassicHomePage as HomePage } from '@/app/classic-home';
+import { AuthProvider } from '@/components/auth/auth-provider';
 import { selectedRunAgents } from '@/lib/generation-run-client/start';
 import { I18nProvider } from '@/lib/hooks/use-i18n';
 import { useRestorePresetAgentChoice } from '@/lib/hooks/use-restore-preset-agent-choice';
+import { StyleThemeProvider } from '@/lib/hooks/use-style-theme';
 import { ThemeProvider } from '@/lib/hooks/use-theme';
 import { useAgentRegistry } from '@/lib/orchestration/registry/store';
 import { useSettingsStore } from '@/lib/store/settings';
@@ -21,6 +23,9 @@ vi.mock('@/lib/adaptive/adaptive-provider', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/adaptive/adaptive-provider')>()),
   useMobileLayout: () => true,
 }));
+// The fork's default interface style mounts a WebGL voxel world behind the page;
+// jsdom has no canvas context, and the world is not what this suite checks.
+vi.mock('@/components/voxel/world-scene', () => ({ WorldScene: () => null }));
 vi.mock('@/components/agent/agent-bar', () => ({
   AgentBar: () => {
     throw new Error('the AgentBar must stay closed for this test to mean anything');
@@ -75,7 +80,19 @@ describe('a preset choice kept aside for a course with a roster', () => {
   async function render(element: React.ReactElement) {
     root = createRoot(document.body.appendChild(document.createElement('div')));
     await act(async () =>
-      root!.render(createElement(ThemeProvider, null, createElement(I18nProvider, null, element))),
+      // The fork's home reads the interface style (voxel/aurora) and the signed-in
+      // account (its account menu) from their providers.
+      root!.render(
+        createElement(
+          ThemeProvider,
+          null,
+          createElement(
+            StyleThemeProvider,
+            null,
+            createElement(AuthProvider, null, createElement(I18nProvider, null, element)),
+          ),
+        ),
+      ),
     );
   }
 

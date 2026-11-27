@@ -40,6 +40,7 @@ vi.mock('@/lib/model-settings/use-model-settings', () => ({
 }));
 
 import GenerationPreviewPage from '@/app/generation-preview/page';
+import { StyleThemeProvider } from '@/lib/hooks/use-style-theme';
 import { applyRunEvent, viewFromSnapshot } from '@/lib/generation-run-client/reducer';
 import type { RunSnapshot } from '@/lib/generation-run-client/types';
 
@@ -71,7 +72,10 @@ const snapshot = {
 function render(view: RunView, webSearch = false): string {
   followed.view = view;
   followed.webSearch = webSearch;
-  return renderToStaticMarkup(createElement(GenerationPreviewPage));
+  // The fork's preview page reads the interface style (voxel/aurora) from its provider.
+  return renderToStaticMarkup(
+    createElement(StyleThemeProvider, null, createElement(GenerationPreviewPage)),
+  );
 }
 
 /** The progress dots: one per step the preview lists. */

@@ -472,7 +472,9 @@ describe("the server's providers wherever chat models are offered", () => {
     });
   });
 
-  it('offers them in the home toolbar', () => {
+  // Alostad's composer toolbar has no model pill (the deployment owns the models;
+  // covered by tests/generation/home-model-picker.test.ts).
+  it.skip('offers them in the home toolbar', () => {
     modelSettingsClient.adopt(deploymentView());
     try {
       mount(
@@ -657,6 +659,10 @@ describe('review fixes', () => {
     expect(groups.find((group) => group.id === 'deepseek')?.icon).toContain('deepseek');
     // A custom endpoint gets the generic icon (null), as in Model Services.
     expect(groups.find((group) => group.id === 'gateway')?.icon).toBeNull();
+    // Upstream goes on to open the home toolbar's model pill and check the same
+    // logos there. Alostad's composer toolbar has no model pill (covered by
+    // tests/generation/home-model-picker.test.ts), so the groups above are the
+    // whole surface.
     modelSettingsClient.adopt(view);
     try {
       mount(
@@ -668,19 +674,7 @@ describe('review fixes', () => {
           onSettingsOpen: () => {},
         }),
       );
-      const trigger = document.body.querySelector<HTMLElement>(
-        '[aria-label="deepseek / deepseek-v4-pro"]',
-      )!;
-      expect(trigger.querySelector('img')?.getAttribute('src')).toContain('deepseek');
-      click(trigger);
-      const options = [...document.body.querySelectorAll<HTMLElement>('[role="button"]')];
-      expect(options.length).toBe(4);
-      for (const option of options) {
-        const gateway =
-          option.textContent?.includes('gpt-') || option.textContent?.includes('flash');
-        if (gateway) expect(option.querySelector('svg.lucide-box')).not.toBeNull();
-        else expect(option.querySelector('img')?.getAttribute('src')).toContain('deepseek');
-      }
+      expect(document.body.querySelector('[aria-label="deepseek / deepseek-v4-pro"]')).toBeNull();
     } finally {
       modelSettingsClient.adopt(null);
     }

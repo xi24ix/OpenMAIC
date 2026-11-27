@@ -25,6 +25,8 @@ function buildProceduralSkillPrompt() {
       successCriteria: ['All checks completed', 'Unsafe conditions identified'],
       errorConsequences: ['Unsafe readings require stopping and rechecking'],
       languageDirective: 'Teach in English.',
+      // The fork's content templates carry a `{{designDirective}}` slot; the generator always fills it.
+      designDirective: '',
     }),
   );
 }

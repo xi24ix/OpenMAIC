@@ -157,6 +157,9 @@ describe('explicit provider quota stops retries', () => {
   });
 
   // An explicit quota refusal falls back whatever its status, a 403 included.
+  // The outline cases here and below pass `requirementPrepared`: it skips
+  // Alostad's requirement-enrichment call (one extra request before the
+  // outline), so the request counts are the outline step's own.
   it.each([
     ['generate', 429],
     ['generate', 403],
@@ -188,7 +191,7 @@ describe('explicit provider quota stops retries', () => {
         (
           await generateOutlines(
             {
-              requirements: { requirement: 'Teach plants' },
+              requirements: { requirement: 'Teach plants', requirementPrepared: true },
               model: resolved(primary.model, true),
             },
             context,
@@ -216,7 +219,7 @@ describe('explicit provider quota stops retries', () => {
             ? streamed(primary.model)
             : generateOutlines(
                 {
-                  requirements: { requirement: 'Teach plants' },
+                  requirements: { requirement: 'Teach plants', requirementPrepared: true },
                   model: resolved(primary.model, true),
                 },
                 context,
@@ -316,7 +319,10 @@ describe('explicit provider quota stops retries', () => {
           : mode === 'stream'
             ? streamed(primary.model, false)
             : generateOutlines(
-                { requirements: { requirement: 'Teach plants' }, model: resolved(primary.model) },
+                {
+                  requirements: { requirement: 'Teach plants', requirementPrepared: true },
+                  model: resolved(primary.model),
+                },
                 context,
               );
       await expect(request).rejects.toThrow();

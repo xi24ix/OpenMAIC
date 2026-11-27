@@ -104,7 +104,7 @@ export function SessionList({
             <button
               aria-expanded={isExpanded}
               onClick={() => onToggleExpand(session.id)}
-              className="w-full flex items-center gap-1.5 px-3 py-2 text-left hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors"
+              className="w-full flex items-center gap-1.5 px-3 py-2 text-start hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors"
             >
               {!mobile && (
                 <span className="relative flex h-2.5 w-2.5 shrink-0">

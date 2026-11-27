@@ -143,7 +143,7 @@ export function InlineNameRow({
         </button>
       </form>
       {error ? (
-        <p id={errorId} role="alert" className="ws-inline-folder-error pb-1 pr-2 pt-0.5">
+        <p id={errorId} role="alert" className="ws-inline-folder-error pb-1 pe-2 pt-0.5">
           {error}
         </p>
       ) : null}
@@ -179,7 +179,10 @@ export function WorkspaceRowMenu({
   readonly onDelete: () => Promise<void> | void;
   /** True when `onDelete` opens its own confirmation instead of deleting. */
   readonly deleteAsksElsewhere?: boolean;
-  /** Replaces the rail's trigger styling, for a host drawn differently. */
+  /**
+   * Replaces the rail's trigger styling AND size, for a host drawn differently
+   * (a card's ⋯ is a 44px touch target on a phone; a rail row's is 24px).
+   */
   readonly triggerClassName?: string;
 }) {
   const { t } = useI18n();
@@ -209,11 +212,11 @@ export function WorkspaceRowMenu({
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
           className={cn(
-            triggerClassName ?? 'ws-row-action',
-            'inline-flex size-6 shrink-0 items-center justify-center rounded-md',
+            'inline-flex shrink-0 items-center justify-center rounded-md',
+            triggerClassName ?? 'ws-row-action size-6',
           )}
         >
-          <MoreHorizontal className="size-3.5" aria-hidden="true" />
+          <MoreHorizontal className="size-3.5 shrink-0" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

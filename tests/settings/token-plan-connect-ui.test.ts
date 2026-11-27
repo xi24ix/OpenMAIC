@@ -296,6 +296,7 @@ it('takes over the builtin reader when keeping an explicit chat choice', async (
 });
 
 describe('Token Plan → mainland and international sides', () => {
+  // Alostad lists its own gateway plan (Logfare) first, on both sides.
   const planNames = () =>
     [...document.body.querySelectorAll('[role="tab"]')].map(
       (tab) => tab.querySelector('.font-medium')?.textContent,
@@ -304,7 +305,7 @@ describe('Token Plan → mainland and international sides', () => {
   it('opens on the international side outside the Simplified Chinese interface', () => {
     i18n.locale = 'en-US';
     mountPanel(null);
-    expect(planNames()).toEqual(['MiniMax', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['Logfare', 'MiniMax', 'Kimi', 'DeepSeek']);
     expect(byText('settings.providerLinks.international').getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -314,20 +315,22 @@ describe('Token Plan → mainland and international sides', () => {
       document.body
         .querySelector('[aria-label="settings.tokenPlan.apiKey"]')
         ?.getAttribute('placeholder'),
-    ).toBe('sk-cp-...');
+      // The first plan on the side is the one open: Logfare, in Alostad.
+    ).toBe('Logfare API key');
   });
 
   it('opens on the mainland side in Simplified Chinese and switches sides', () => {
     mountPanel(null);
-    expect(planNames()).toEqual(['TokenDance', 'MiniMax', 'Seed', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['Logfare', 'TokenDance', 'MiniMax', 'Seed', 'Kimi', 'DeepSeek']);
     expect(document.body.textContent).toContain('settings.tokenPlan.regionHintDomestic');
     act(() => byText('settings.providerLinks.international').click());
-    expect(planNames()).toEqual(['MiniMax', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['Logfare', 'MiniMax', 'Kimi', 'DeepSeek']);
     expect(document.body.textContent).toContain('settings.tokenPlan.regionHintInternational');
     expect(document.body.textContent).not.toContain('settings.tokenPlan.regionHintDomestic');
+    // Logfare is on both sides, so the open plan stays the open plan.
     expect(
       document.body.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
-    ).toContain('MiniMax');
+    ).toContain('Logfare');
   });
 
   it('puts the region switch where the dialog header hosts it', () => {
@@ -339,7 +342,7 @@ describe('Token Plan → mainland and international sides', () => {
     );
     expect(international).toBeDefined();
     act(() => international!.click());
-    expect(planNames()).toEqual(['MiniMax', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['Logfare', 'MiniMax', 'Kimi', 'DeepSeek']);
   });
 
   it('connects the international Kimi plan as its own provider', async () => {

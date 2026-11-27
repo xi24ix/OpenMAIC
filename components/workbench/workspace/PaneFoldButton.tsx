@@ -29,7 +29,12 @@ import { cn } from '@/lib/utils/cn';
 export function PaneFoldButton({
   testId,
   label,
-  /** Which way the pane folds — the chevron points there. */
+  /**
+   * Which way the pane folds in a left-to-right layout — the chevron points
+   * there. The panes are laid out in reading order, so in a right-to-left
+   * layout every pane sits on the opposite side and the chevron is mirrored
+   * with it: the rail's "collapse" points at the right edge in Arabic.
+   */
   direction,
   expanded,
   className,
@@ -68,7 +73,7 @@ export function PaneFoldButton({
         className,
       )}
     >
-      <Chevron className="size-4" strokeWidth={1.75} aria-hidden="true" />
+      <Chevron className="size-4 rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
 }

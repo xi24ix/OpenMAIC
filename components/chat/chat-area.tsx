@@ -130,7 +130,11 @@ export const ChatArea = forwardRef<ChatAreaRef, ChatAreaProps>(
     },
     ref,
   ) => {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
+    // Radix Tabs stamps `dir="ltr"` on its root unless told otherwise, which
+    // made the whole notes / chat pane left-to-right in the Arabic UI.
+    // (`locale` is absent under a bare `useI18n` stub in unit tests.)
+    const uiDir = (locale ?? '').toLowerCase().startsWith('ar') ? 'rtl' : 'ltr';
     const scenes = useStageStore((s) => s.scenes);
     const {
       sessions,
@@ -422,6 +426,7 @@ export const ChatArea = forwardRef<ChatAreaRef, ChatAreaProps>(
           )}
 
           <Tabs
+            dir={uiDir}
             value={activeTab}
             onValueChange={(v) => switchToTab(v as 'lecture' | 'chat')}
             className="flex min-h-0 flex-1 flex-col gap-0"
@@ -438,7 +443,7 @@ export const ChatArea = forwardRef<ChatAreaRef, ChatAreaProps>(
                   {t(mobile ? 'mobileClassroom.chat' : 'chat.tabs.chat')}
                   {/* Amber pulse dot when there's an active chat session and user is on Notes tab */}
                   {hasActiveChatSession && activeTab === 'lecture' && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+                    <span className="absolute -top-0.5 -end-0.5 flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
                     </span>

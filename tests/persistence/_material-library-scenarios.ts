@@ -760,7 +760,8 @@ export async function rawConsumersScenario(h: LibraryHarness): Promise<void> {
     materialId: 'src-bad',
     stageId: 'stage-1',
   } as never)) as { content: Array<{ text: string }>; isError?: boolean };
-  expect(result.content[0]!.text).toBe('无法读取这份资料的原文件，请重新上传后再试。');
+  // No locale on the tool: the product default, which is Arabic in Alostad.
+  expect(result.content[0]!.text).toBe('تعذّرت قراءة الملف الأصلي. ارفعه مجددًا ثم أعد المحاولة.');
   expect(result.isError).toBe(true);
 }
 

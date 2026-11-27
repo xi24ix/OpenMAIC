@@ -44,6 +44,6 @@ describe('balanced interactive outline prompt', () => {
     expect(p!.system).toContain('Outro Scene (optional motion-graphics finale)');
     expect(p!.system).toContain('NEVER put the animation-explainer first');
     expect(p!.system).not.toContain('Intro Scene');
-    expect(p!.user).toContain('~50% slide scenes');
+    expect(p!.user).toContain('~40% slide scenes');
   });
 });

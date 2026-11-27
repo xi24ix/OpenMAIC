@@ -903,7 +903,8 @@
     "voiceInputDisabled": "Đã tắt nhập bằng giọng nói",
     "textInput": "Nhập bằng chữ",
     "stopRecording": "Dừng ghi âm",
-    "startRecording": "Bắt đầu ghi âm"
+    "startRecording": "Bắt đầu ghi âm",
+    "askTeacherPlaceholder": "Ask the teacher about this scene…"
   },
   "pbl": {
     "emptyProject": "Chưa tạo dự án nào. Hãy tạo trong lúc soạn bài học.",

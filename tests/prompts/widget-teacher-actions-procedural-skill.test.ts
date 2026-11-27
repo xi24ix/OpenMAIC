@@ -89,6 +89,8 @@ describe('procedural-skill widget action selector contract', () => {
         successCriteria: ['Device is ready for use'],
         errorConsequences: ['Unsafe state requires recheck'],
         languageDirective: 'Teach in English.',
+        // The fork's content templates carry a `{{designDirective}}` slot; the generator always fills it.
+        designDirective: '',
       }),
     );
 

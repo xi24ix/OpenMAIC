@@ -311,7 +311,7 @@
     "lectureNotes": {
       "empty": "Notes will appear here after lecture playback",
       "emptyHint": "Press play to start the lecture",
-      "pageLabel": "Page {{n}}",
+      "pageLabel": "Scene {{n}}",
       "currentPage": "Current",
       "jumpToLine": "Jump to this line",
       "jumpUnavailable": "Jump unavailable for this line"
@@ -903,7 +903,8 @@
     "voiceInputDisabled": "Voice input disabled",
     "textInput": "Text input",
     "stopRecording": "Stop recording",
-    "startRecording": "Start recording"
+    "startRecording": "Start recording",
+    "askTeacherPlaceholder": "Ask the teacher about this scene…"
   },
   "pbl": {
     "emptyProject": "PBL project has not been generated yet. Please create via course generation.",
@@ -2460,9 +2461,9 @@
         "perFile": "Up to {{document}} per document or image, {{media}} per audio or video"
       },
       "usage": {
-        "summary": "Used {{used}} of {{max}} · {{count}} of {{maxCount}} files",
-        "fileStorage": "File storage, counted separately: {{used}} of {{max}} (includes parsed content and course media)",
-        "fileStorageUnlimited": "File storage, counted separately: {{used}} used (includes parsed content and course media)"
+        "summary": "Storage used: {{used}} of {{max}} · Files: {{count}} of {{maxCount}}",
+        "fileStorage": "Separate storage for parsed content and lesson media: {{used}} of {{max}}",
+        "fileStorageUnlimited": "Separate storage for parsed content and lesson media: {{used}} used"
       },
       "empty": {
         "title": "Your knowledge base is empty",
@@ -2849,7 +2850,7 @@
   },
   "profile": {
     "title": "Profile",
-    "defaultNickname": "Learner",
+    "defaultNickname": "Teacher",
     "chooseAvatar": "Choose Avatar",
     "uploadAvatar": "Upload",
     "bioPlaceholder": "Tell us about yourself — the AI teacher will personalize lessons for you...",

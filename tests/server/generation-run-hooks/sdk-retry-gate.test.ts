@@ -90,7 +90,9 @@ describe('the SDK retry layer and a host failure', () => {
     const outline = () =>
       generateOutlines(
         {
-          requirements: { requirement: 'Teach photosynthesis' },
+          // Skips Alostad's requirement-enrichment call (one extra request
+          // before the outline): the counts below are the outline step's own.
+          requirements: { requirement: 'Teach photosynthesis', requirementPrepared: true },
           model: {
             model: model(),
             modelInfo: { capabilities: {} },
@@ -107,9 +109,11 @@ describe('the SDK retry layer and a host failure', () => {
         },
       ).catch((error: unknown) => error);
 
-    // Without a classifier: the step's three attempts, each retried by the SDK.
+    // Without a classifier: the step's three attempts. Alostad's outline step
+    // owns the whole budget (`maxRetries: 0` on the stream), so the SDK does not
+    // multiply them.
     await outline();
-    expect(requests).toHaveBeenCalledTimes(9);
+    expect(requests).toHaveBeenCalledTimes(3);
 
     requests.mockReset();
     resetGenerationRunHooksForTests();

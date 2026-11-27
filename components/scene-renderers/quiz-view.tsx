@@ -153,7 +153,7 @@ function QuizCover({
   const { t } = useI18n();
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-4 relative overflow-hidden">
+    <div className="w-full min-h-full flex flex-col items-center justify-center gap-4 px-4 py-6 relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute top-0 right-0 p-6 opacity-[0.03]">
         <PieChart className="w-52 h-52 text-violet-500" />
@@ -166,7 +166,7 @@ function QuizCover({
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-        className="w-16 h-16 bg-gradient-to-br from-violet-100 to-purple-50 dark:from-violet-900/50 dark:to-purple-900/30 rounded-2xl flex items-center justify-center shadow-lg shadow-violet-100 dark:shadow-violet-900/30 ring-1 ring-violet-200/50 dark:ring-violet-700/50"
+        className="w-16 h-16 shrink-0 bg-gradient-to-br from-violet-100 to-purple-50 dark:from-violet-900/50 dark:to-purple-900/30 rounded-2xl flex items-center justify-center shadow-lg shadow-violet-100 dark:shadow-violet-900/30 ring-1 ring-violet-200/50 dark:ring-violet-700/50"
       >
         <PieChart className="w-8 h-8 text-violet-500" />
       </motion.div>
@@ -185,7 +185,7 @@ function QuizCover({
         initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.2 }}
-        className="flex gap-5 text-sm z-10"
+        className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm z-10"
       >
         <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
           <div className="w-7 h-7 rounded-lg bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
@@ -212,10 +212,10 @@ function QuizCover({
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={onStart}
-        className="mt-1 px-8 py-2.5 bg-gradient-to-r from-violet-500 to-purple-500 text-white rounded-full font-medium shadow-lg shadow-violet-200/50 dark:shadow-violet-900/50 hover:shadow-violet-300/50 transition-shadow z-10 flex items-center gap-2"
+        className="mt-1 min-h-11 shrink-0 px-8 py-2.5 bg-gradient-to-r from-violet-500 to-purple-500 text-white rounded-full font-medium shadow-lg shadow-violet-200/50 dark:shadow-violet-900/50 hover:shadow-violet-300/50 transition-shadow z-10 flex items-center gap-2"
       >
         {t('quiz.startQuiz')}
-        <ChevronRight className="w-4 h-4" />
+        <ChevronRight className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
       </motion.button>
     </div>
   );
@@ -252,7 +252,7 @@ function SingleChoiceQuestion({
               disabled={disabled}
               onClick={() => !disabled && onChange(opt.value)}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all text-sm',
+                'flex min-h-12 items-center gap-3 px-4 py-3 rounded-xl border text-start transition-all text-sm',
                 // Default state
                 !isReview &&
                   !selected &&
@@ -294,11 +294,14 @@ function SingleChoiceQuestion({
               </span>
               <span
                 className={cn(
-                  'flex-1',
+                  'flex-1 min-w-0 text-start',
                   isReview && !isCorrectOpt && !selected && 'text-gray-400 dark:text-gray-500',
                 )}
               >
-                <QuizMathText text={opt.label} />
+                {/* Aligned with the UI; the label's own direction orders its text. */}
+                <bdi>
+                  <QuizMathText text={opt.label} />
+                </bdi>
               </span>
               {isReview && isCorrectOpt && (
                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -362,7 +365,7 @@ function MultipleChoiceQuestion({
               disabled={disabled}
               onClick={() => toggle(opt.value)}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all text-sm',
+                'flex min-h-12 items-center gap-3 px-4 py-3 rounded-xl border text-start transition-all text-sm',
                 !isReview &&
                   !isSelected &&
                   'border-gray-200 dark:border-gray-600 hover:border-violet-200 dark:hover:border-violet-700 hover:bg-violet-50/50 dark:hover:bg-violet-900/30',
@@ -399,11 +402,13 @@ function MultipleChoiceQuestion({
               </span>
               <span
                 className={cn(
-                  'flex-1',
+                  'flex-1 min-w-0 text-start',
                   isReview && !isCorrectOpt && !isSelected && 'text-gray-400 dark:text-gray-500',
                 )}
               >
-                <QuizMathText text={opt.label} />
+                <bdi>
+                  <QuizMathText text={opt.label} />
+                </bdi>
               </span>
               {isReview && isCorrectOpt && (
                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -449,18 +454,19 @@ function ShortAnswerQuestion({
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
             placeholder={t('quiz.inputPlaceholder')}
+            dir="auto"
             className="w-full min-h-[100px] p-3 pb-10 rounded-xl border border-gray-200 dark:border-gray-600 text-sm resize-none focus:outline-none focus:border-violet-300 dark:focus:border-violet-600 focus:ring-2 focus:ring-violet-100 dark:focus:ring-violet-900/50 transition-all disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:bg-gray-800/50 dark:text-gray-200 dark:placeholder:text-gray-500"
           />
           <SpeechButton
             size="sm"
             disabled={disabled}
-            className="absolute bottom-3 left-3"
+            className="absolute bottom-3 start-3"
             onTranscription={(text) => {
               const cur = valueRef.current ?? '';
               onChange(cur + (cur ? ' ' : '') + text);
             }}
           />
-          <span className="absolute bottom-3 right-3 text-xs text-gray-300 dark:text-gray-600">
+          <span className="absolute bottom-3 end-3 text-xs text-gray-300 dark:text-gray-600">
             {(value ?? '').length} {t('quiz.charCount')}
           </span>
         </div>
@@ -487,7 +493,7 @@ function ShortAnswerQuestion({
                   <QuizMathText text={result.aiComment} />
                 </p>
               </div>
-              <span className="ml-auto text-xs font-bold text-violet-600 dark:text-violet-400 shrink-0">
+              <span className="ms-auto text-xs font-bold text-violet-600 dark:text-violet-400 shrink-0">
                 {result.earned}/{question.points ?? 1}
                 {t('quiz.pointsSuffix')}
               </span>
@@ -520,7 +526,7 @@ function QuestionCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
       className={cn(
-        'bg-white dark:bg-gray-800 rounded-2xl border p-5 relative overflow-hidden',
+        'bg-white dark:bg-gray-800 rounded-2xl border p-4 sm:p-5 relative overflow-hidden',
         !isReview && 'border-gray-150 dark:border-gray-700 shadow-sm',
         isReview &&
           result.status === 'correct' &&
@@ -533,7 +539,7 @@ function QuestionCard({
       {/* Left accent */}
       <div
         className={cn(
-          'absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl',
+          'absolute start-0 top-0 bottom-0 w-1 rounded-s-2xl',
           !isReview && 'bg-violet-400',
           isReview && result.status === 'correct' && 'bg-emerald-400',
           isReview && result.status === 'incorrect' && 'bg-red-400',
@@ -558,8 +564,11 @@ function QuestionCard({
           >
             {index + 1}
           </span>
-          <div>
-            <div className="text-sm font-medium text-gray-800 dark:text-gray-100 leading-relaxed">
+          <div className="min-w-0">
+            <div
+              dir="auto"
+              className="text-start text-[15px] sm:text-sm font-medium text-gray-800 dark:text-gray-100 leading-relaxed"
+            >
               <QuizMathText text={question.question} allowDisplayMode />
             </div>
             <p className="text-xs text-gray-400 mt-0.5">
@@ -574,7 +583,7 @@ function QuestionCard({
           </div>
         </div>
         {isReview && (
-          <div className="shrink-0 ml-2">
+          <div className="shrink-0 ms-2">
             {result.status === 'correct' && <CheckCircle2 className="w-6 h-6 text-emerald-500" />}
             {result.status === 'incorrect' && <XCircle className="w-6 h-6 text-red-400" />}
           </div>
@@ -586,7 +595,10 @@ function QuestionCard({
 
       {/* Analysis (review only) */}
       {isReview && question.analysis && (
-        <div className="mt-3 p-3 rounded-lg bg-blue-50/70 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+        <div
+          dir="auto"
+          className="mt-3 p-3 rounded-lg bg-blue-50/70 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 text-start text-[13px] sm:text-xs text-blue-700 dark:text-blue-300 leading-relaxed"
+        >
           <span className="font-medium">{t('quiz.analysis')}</span>
           <QuizMathText text={question.analysis} allowDisplayMode />
         </div>
@@ -880,7 +892,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
         <button
           type="button"
           onClick={() => setHydrationVersion((version) => version + 1)}
-          className="flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700"
+          className="flex min-h-11 items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700"
         >
           <RotateCcw className="h-4 w-4" />
           {t('quiz.retry')}
@@ -906,7 +918,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, x: -20 }}
-            className="flex-1"
+            className="flex-1 min-h-0 overflow-y-auto"
           >
             <QuizCover
               questionCount={questions.length}
@@ -925,13 +937,13 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             className="flex-1 flex flex-col min-h-0"
           >
             {/* Header bar */}
-            <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur shrink-0">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-2 sm:py-3 border-b border-gray-100 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur shrink-0">
               <div className="flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-violet-500" />
                 <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
                   {t('quiz.answering')}
                 </span>
-                <span className="text-xs text-gray-400 ml-1">
+                <span className="text-xs text-gray-400 ms-1" dir="ltr">
                   {
                     Object.keys(answers).filter((k) => {
                       const a = answers[k];
@@ -947,7 +959,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
                 onClick={() => void handleSubmit()}
                 disabled={!allAnswered}
                 className={cn(
-                  'px-4 py-1.5 rounded-lg text-xs font-medium transition-all',
+                  'shrink-0 px-4 py-1.5 rounded-lg text-xs font-medium transition-all max-[1100px]:min-h-11 max-[1100px]:text-sm',
                   allAnswered
                     ? 'bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-sm hover:shadow-md hover:shadow-violet-200/50 dark:hover:shadow-violet-900/50 active:scale-[0.97]'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed',
@@ -958,7 +970,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             </div>
 
             {/* Questions */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4">
               {questions.map((q, i) => {
                 if (q.type === 'single') {
                   return (
@@ -1002,7 +1014,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="flex-1 flex flex-col items-center justify-center gap-5"
+            className="flex-1 flex flex-col items-center justify-center gap-5 px-4"
           >
             <motion.div
               animate={{ rotate: 360 }}
@@ -1041,7 +1053,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             className="flex-1 flex flex-col min-h-0"
           >
             {/* Header bar */}
-            <div className="flex items-center justify-between px-6 py-3 border-b border-gray-100 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur shrink-0">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-2 sm:py-3 border-b border-gray-100 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur shrink-0">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                 <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
@@ -1052,7 +1064,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
                 type="button"
                 onClick={() => void handleRetry()}
                 disabled={retrying}
-                className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex shrink-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-[1100px]:min-h-11 max-[1100px]:px-2 max-[1100px]:text-sm"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {t('quiz.retry')}
@@ -1060,7 +1072,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
             </div>
 
             {/* Results */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4">
               <ScoreBanner score={earnedScore} total={totalPoints} results={results} />
 
               {questions.map((q, i) => {

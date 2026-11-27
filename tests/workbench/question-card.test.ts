@@ -8,7 +8,7 @@
  * apart on screen: a live card with clickable options versus a retired one whose
  * buttons are disabled.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ChatTimeline } from '@/components/workbench/chat/chat-timeline';
@@ -29,6 +29,15 @@ import {
 } from '@/components/workbench/chat/question-card-state';
 import { defaultWorkbenchTranslator } from '@/lib/i18n/workbench';
 import type { ChatNode } from '@/lib/workbench/session-store';
+
+// Written against upstream's default interface language (zh-CN); Alostad's is
+// ar-SA. See tests/helpers/upstream-default-locale.ts.
+vi.mock('@/lib/i18n/types', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).zhDefaultLocale(importOriginal),
+);
+vi.mock('@/lib/i18n/locales', async (importOriginal) =>
+  (await import('../helpers/upstream-default-locale')).withZhLocale(importOriginal),
+);
 
 const options = [
   { id: 'plan-a', label: '按章节' },

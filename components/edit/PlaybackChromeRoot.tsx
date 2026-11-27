@@ -2214,6 +2214,11 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 }
                 onPickWhiteboardElement={handlePickWhiteboardElement}
                 onCancelElementPick={() => setElementPickActive(false)}
+                currentActionIndex={currentPlaybackActionIndex}
+                canJumpToAction={canJumpToAction}
+                onJumpToAction={(sceneId, actionIndex) => {
+                  void handleJumpToAction(sceneId, actionIndex);
+                }}
                 hideToolbar={mode === 'playback' || (isPresenting && !controlsVisible)}
                 isPendingScene={isPendingScene}
                 isGenerationFailed={

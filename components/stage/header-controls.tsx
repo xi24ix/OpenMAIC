@@ -16,11 +16,13 @@ import {
   Settings,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useTheme } from '@/lib/hooks/use-theme';
+import { usePhoneLayout } from '@/lib/hooks/use-phone-layout';
 import { useStageStore } from '@/lib/store';
 import { useMediaGenerationStore } from '@/lib/store/media-generation';
 import { useExportPPTX } from '@/lib/export/use-export-pptx';
@@ -143,6 +145,10 @@ export function HeaderControls({
 }: HeaderControlsProps) {
   const { t } = useI18n();
   const { theme, setTheme } = useTheme();
+  // On the phone player this header's last control is the only way out of the
+  // classroom, so it reads as one: a 44px close button rather than the
+  // desktop's "collapse into the workspace" glyph.
+  const isPhone = usePhoneLayout();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [videoDialogOpen, setVideoDialogOpen] = useState(false);
 
@@ -208,16 +214,22 @@ export function HeaderControls({
             type="button"
             data-testid="classroom-open-in-workspace"
             onClick={onOpenInWorkspace}
-            aria-label={t('stage.openInWorkspace')}
-            title={t('stage.openInWorkspaceHint')}
+            aria-label={isPhone ? t('workspace.backToWorkspace') : t('stage.openInWorkspace')}
+            title={isPhone ? t('workspace.backToWorkspace') : t('stage.openInWorkspaceHint')}
             className={cn(
               'inline-flex shrink-0 items-center justify-center rounded-lg border shadow-sm transition-colors',
               'bg-white/80 dark:bg-gray-800/70 border-gray-200/70 dark:border-gray-700/60',
               'text-violet-600 dark:text-violet-300 hover:border-violet-300 dark:hover:border-violet-500/50',
               compact ? 'size-8' : 'size-9',
+              // Phone player (≤1100px, see `usePhoneLayout`): a full touch target.
+              'max-[1100px]:size-11 max-[1100px]:rounded-xl',
             )}
           >
-            <Minimize2 className="size-4" aria-hidden="true" />
+            {isPhone ? (
+              <X className="size-5" aria-hidden="true" />
+            ) : (
+              <Minimize2 className="size-4" aria-hidden="true" />
+            )}
           </button>
         ) : null}
       </div>
@@ -235,6 +247,7 @@ export function HeaderControls({
           title={anyExporting ? t('export.exporting') : exportLabel}
           className={cn(
             'aurora-export shrink-0 p-2 rounded-full transition-all',
+            'max-[1100px]:inline-flex max-[1100px]:size-11 max-[1100px]:items-center max-[1100px]:justify-center',
             canExport && !anyExporting
               ? 'text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm'
               : 'text-gray-300 dark:text-gray-600 cursor-not-allowed opacity-50',

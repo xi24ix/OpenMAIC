@@ -33,7 +33,8 @@ describe('browser narration locale', () => {
     });
     setModelSettingsViewForTests({ tts: { registryId: 'browser-native-tts' } });
     useSettingsStore.setState({ ttsVoice: 'default', ttsVoiceProviderId: 'browser-native-tts' });
-    await i18n.changeLanguage('de-DE');
+    // The two interface languages Alostad ships: start in English, switch to Arabic.
+    await i18n.changeLanguage('en-US');
     const engine = new PlaybackEngine(
       [
         {
@@ -42,7 +43,7 @@ describe('browser narration locale', () => {
           type: 'slide',
           order: 1,
           actions: [
-            { id: 'speech', type: 'speech', text: 'Guten Morgen. 你好，這是一段測試語音。' },
+            { id: 'speech', type: 'speech', text: 'Good morning. مرحبًا، هذا مقطع صوتي للاختبار.' },
           ],
         } as Scene,
       ],
@@ -61,11 +62,11 @@ describe('browser narration locale', () => {
     );
     engine.start();
     await vi.waitFor(() => expect(spoken).toHaveLength(1));
-    expect(spoken[0].lang).toBe('de-DE');
-    await i18n.changeLanguage('zh-TW');
+    expect(spoken[0].lang).toBe('en-US');
+    await i18n.changeLanguage('ar-SA');
     (spoken[0].onend as () => void)?.();
     await vi.waitFor(() => expect(spoken).toHaveLength(2));
-    expect(spoken[1].lang).toBe('zh-TW');
+    expect(spoken[1].lang).toBe('ar-SA');
     engine.stop();
 
     useSettingsStore.setState({ ttsVoice: 'english' });

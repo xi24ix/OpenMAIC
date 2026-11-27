@@ -311,7 +311,7 @@
     "lectureNotes": {
       "empty": "ستظهر الملاحظات هنا بعد تشغيل المحاضرة",
       "emptyHint": "اضغط تشغيل لبدء المحاضرة",
-      "pageLabel": "الصفحة {{n}}",
+      "pageLabel": "المشهد {{n}}",
       "currentPage": "الحالية",
       "jumpToLine": "الانتقال إلى هذه الجملة",
       "jumpUnavailable": "الانتقال غير متاح لهذه الجملة"
@@ -903,7 +903,8 @@
     "voiceInputDisabled": "الإدخال الصوتي معطّل",
     "textInput": "إدخال نصي",
     "stopRecording": "إيقاف التسجيل",
-    "startRecording": "بدء التسجيل"
+    "startRecording": "بدء التسجيل",
+    "askTeacherPlaceholder": "اسأل المعلّم عن هذا المشهد…"
   },
   "pbl": {
     "emptyProject": "لم يُولَّد مشروع التعلّم القائم على المشاريع بعد. أنشئه عبر توليد الدرس.",
@@ -2460,9 +2461,9 @@
         "perFile": "حتى {{document}} لكل مستند أو صورة، و{{media}} لكل ملف صوتي أو فيديو"
       },
       "usage": {
-        "summary": "المستخدم {{used}} من {{max}} · {{count}} من {{maxCount}} ملفات",
-        "fileStorage": "مساحة تخزين ملفات منفصلة: المستخدم {{used}} من {{max}} (تشمل المحتوى المحلَّل ووسائط الدروس)",
-        "fileStorageUnlimited": "مساحة تخزين ملفات منفصلة: المستخدم {{used}} (تشمل المحتوى المحلَّل ووسائط الدروس)"
+        "summary": "المساحة المستخدمة: {{used}} من {{max}} · الملفات: {{count}} من {{maxCount}}",
+        "fileStorage": "مساحة إضافية للمحتوى المحلَّل ووسائط الدروس: {{used}} من {{max}}",
+        "fileStorageUnlimited": "مساحة إضافية للمحتوى المحلَّل ووسائط الدروس: {{used}}"
       },
       "empty": {
         "title": "قاعدة المعرفة فارغة",
@@ -2512,9 +2513,13 @@
       },
       "folder": {
         "new": "مجلد جديد",
-        "items": "العناصر: {{count}}",
+        "items": "{{count}} عنصر",
         "items_one": "عنصر واحد",
-        "items_other": "{{count}} عنصر"
+        "items_other": "{{count}} عنصر",
+        "items_zero": "فارغ",
+        "items_two": "عنصران",
+        "items_few": "{{count}} عناصر",
+        "items_many": "{{count}} عنصرًا"
       },
       "dialog": {
         "cancel": "إلغاء",
@@ -2526,16 +2531,22 @@
         "materialCourses": "لا يتأثر المحتوى المحفوظ بالفعل في أي درس.",
         "cannotUndo": "لا يمكن التراجع عن هذا الإجراء.",
         "folderTitle": "حذف المجلد «{{name}}»؟",
-        "folderContents": "سيتم نقل {{count}} من الملفات إلى المستوى الأعلى. لن يتم حذف أي ملف."
+        "folderContents": "سيُنقل {{count}} ملف إلى المستوى الأعلى. لن يُحذف أي ملف.",
+        "folderContents_zero": "المجلد فارغ. لن يُحذف أي ملف.",
+        "folderContents_one": "سيُنقل ملف واحد إلى المستوى الأعلى. لن يُحذف أي ملف.",
+        "folderContents_two": "سيُنقل ملفان إلى المستوى الأعلى. لن يُحذف أي ملف.",
+        "folderContents_few": "ستُنقل {{count}} ملفات إلى المستوى الأعلى. لن يُحذف أي ملف.",
+        "folderContents_many": "سيُنقل {{count}} ملفًا إلى المستوى الأعلى. لن يُحذف أي ملف.",
+        "folderContents_other": "سيُنقل {{count}} ملف إلى المستوى الأعلى. لن يُحذف أي ملف."
       },
       "conversationFailure": {
         "serviceUnavailable": "لم تُهيأ خدمة تحليل لهذا النوع من الملفات. اطلب من المسؤول تهيئتها."
       }
     },
     "untitledCourse": "درس بلا عنوان",
-    "sceneCount": "{{count}} مشاهد",
+    "sceneCount": "{{count}} مشهد",
     "sceneCount_one": "مشهد واحد",
-    "sceneCount_other": "{{count}} مشاهد",
+    "sceneCount_other": "{{count}} مشهد",
     "courseLinkHint": "افتح «{{name}}» في اللوحة المجاورة",
     "courseLinkOpen": "فتح",
     "courseLinkMore": "و{{count}} دروس أخرى",
@@ -2590,7 +2601,12 @@
       "justNow": "الآن",
       "minutesAgo": "قبل {{count}} د",
       "hoursAgo": "قبل {{count}} س",
-      "daysAgo": "قبل {{count}} يوم"
+      "daysAgo": "قبل {{count}} يوم",
+      "daysAgo_one": "قبل يوم",
+      "daysAgo_two": "قبل يومين",
+      "daysAgo_few": "قبل {{count}} أيام",
+      "daysAgo_many": "قبل {{count}} يومًا",
+      "daysAgo_other": "قبل {{count}} يوم"
     },
     "sessionStatus": {
       "connecting": "جارٍ الاتصال",
@@ -2845,11 +2861,15 @@
       "openMenu": "فتح التنقل",
       "closeMenu": "إغلاق التنقل"
     },
-    "newLesson": "درس جديد"
+    "newLesson": "درس جديد",
+    "sceneCount_zero": "بلا مشاهد",
+    "sceneCount_two": "مشهدان",
+    "sceneCount_few": "{{count}} مشاهد",
+    "sceneCount_many": "{{count}} مشهدًا"
   },
   "profile": {
     "title": "الملف الشخصي",
-    "defaultNickname": "متعلّم",
+    "defaultNickname": "معلّم",
     "chooseAvatar": "اختر صورة رمزية",
     "uploadAvatar": "رفع",
     "bioPlaceholder": "أخبرنا عن نفسك — سيقوم المعلّم الذكي بتخصيص الدروس لك...",

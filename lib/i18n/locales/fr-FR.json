@@ -903,7 +903,8 @@
     "voiceInputDisabled": "Saisie vocale désactivée",
     "textInput": "Saisie au clavier",
     "stopRecording": "Arrêter l’enregistrement",
-    "startRecording": "Démarrer l’enregistrement"
+    "startRecording": "Démarrer l’enregistrement",
+    "askTeacherPlaceholder": "Ask the teacher about this scene…"
   },
   "pbl": {
     "emptyProject": "Le projet n’a pas encore été généré. Veuillez le créer via la génération de cours.",

@@ -165,12 +165,15 @@ export function LectureNotesView({
             </div>
 
             {/* Scene title */}
-            <h4 className="text-[13px] font-bold text-gray-800 dark:text-gray-100 mb-1.5 leading-snug pl-4">
+            <h4
+              dir="auto"
+              className="text-[13px] font-bold text-gray-800 dark:text-gray-100 mb-1.5 leading-snug ps-4 text-start"
+            >
               {note.sceneTitle}
             </h4>
 
             {/* Ordered items: spotlight/laser inline at sentence start, discussion as card */}
-            <div className="pl-4 space-y-1">
+            <div className="ps-4 space-y-1">
               {(() => {
                 // Build render rows: group inline actions (spotlight/laser) with next speech,
                 // but render discussion as its own block
@@ -226,7 +229,10 @@ export function LectureNotesView({
                         className="my-1.5 flex items-start gap-1.5 rounded-md border border-amber-200/60 dark:border-amber-700/30 bg-amber-50/60 dark:bg-amber-900/10 px-2 py-1.5"
                       >
                         <MessageSquare className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <span className="text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+                        <span
+                          dir="auto"
+                          className="min-w-0 flex-1 text-start text-[11px] leading-snug text-amber-800 dark:text-amber-300"
+                        >
                           {row.label}
                         </span>
                       </div>
@@ -262,6 +268,10 @@ export function LectureNotesView({
                       <button
                         key={row.actionId}
                         type="button"
+                        // Model-authored text: its own direction decides the
+                        // base direction and which edge `text-start` means, so
+                        // the leading action icon sits at the inline start.
+                        dir="auto"
                         data-speech-target={
                           (isActiveSpeech && target?.sceneId === note.sceneId) || undefined
                         }
@@ -270,7 +280,7 @@ export function LectureNotesView({
                         title={jumpTitle}
                         onClick={() => onJumpToAction?.(note.sceneId, row.actionIndex)}
                         className={cn(
-                          'block w-full text-left rounded-md px-1 py-0.5 text-[12px] leading-[1.8] transition-colors',
+                          'block w-full text-start rounded-md px-1 py-0.5 text-[12px] leading-[1.8] transition-colors',
                           isActiveSpeech
                             ? 'bg-purple-100/80 text-purple-800 dark:bg-purple-900/35 dark:text-purple-200'
                             : 'text-gray-700 dark:text-gray-300',
@@ -287,7 +297,7 @@ export function LectureNotesView({
                   return (
                     <p
                       key={i}
-                      className="text-[12px] leading-[1.8] text-gray-700 dark:text-gray-300"
+                      className="text-start text-[12px] leading-[1.8] text-gray-700 dark:text-gray-300"
                     >
                       {content}
                     </p>
