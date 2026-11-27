@@ -1963,7 +1963,8 @@ export async function generateSceneActions(
     // undefined for them, so name the concept and design idea from it.
     const explainerOutline =
       outline.widgetType === 'animation-explainer' ? outline.widgetOutline : undefined;
-    const config = outline.interactiveConfig ??
+    const config =
+      outline.interactiveConfig ??
       (explainerOutline
         ? {
             conceptName: explainerOutline.concept || outline.title,

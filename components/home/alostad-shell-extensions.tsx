@@ -26,8 +26,14 @@ export function AlostadShellExtensions({ children }: { readonly children?: React
   const value = useMemo<WorkbenchShellExtensions>(
     () => ({
       homeSurface: ({ onOpenChat }) => <ClassicHomePage embedded onOpenChat={onOpenChat} />,
+      // The lesson every new library starts with: Alostad's own Arabic sample
+      // (Ohm's law, one scene per lesson method) instead of upstream's
+      // English guide. Built by `scripts/build-sample-lesson.mjs`.
+      guideCourse: { src: '/sample-lessons/ohm-law/ar.json' },
     }),
     [],
   );
-  return <WorkbenchShellExtensionsProvider value={value}>{children}</WorkbenchShellExtensionsProvider>;
+  return (
+    <WorkbenchShellExtensionsProvider value={value}>{children}</WorkbenchShellExtensionsProvider>
+  );
 }

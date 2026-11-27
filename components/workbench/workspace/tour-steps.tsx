@@ -68,7 +68,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: 'options',
     view: 'home',
     target: [
-      [`${HOME} .w3-chips .w3-chip-slot:nth-child(1)`, `${HOME} .w3-chips .w3-chip-slot:nth-child(2)`],
+      [
+        `${HOME} .w3-chips .w3-chip-slot:nth-child(1)`,
+        `${HOME} .w3-chips .w3-chip-slot:nth-child(2)`,
+      ],
     ],
   },
   {

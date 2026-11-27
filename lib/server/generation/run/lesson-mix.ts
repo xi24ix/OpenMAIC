@@ -160,9 +160,7 @@ export function ensureEngagementRhythm(
     const concept = current.description?.trim() || current.title?.trim() || 'the lesson map';
     const method =
       methodRotation.length > 0 ? methodRotation[widgetIndex % methodRotation.length]! : null;
-    const widgetType = method
-      ? methodWidgetType(method)
-      : rotation[widgetIndex % rotation.length]!;
+    const widgetType = method ? methodWidgetType(method) : rotation[widgetIndex % rotation.length]!;
     widgetIndex += 1;
     conversions += 1;
     result[i] = {

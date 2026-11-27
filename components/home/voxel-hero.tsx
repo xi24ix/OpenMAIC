@@ -131,7 +131,9 @@ export function VoxelHero({
 
   // The composer's hint block: the placeholder copy, one line per <p> (intro
   // line first, then the quoted examples — the design's exact rhythm).
-  const hintLines = t('upload.requirementPlaceholder').split('\n').filter((line) => line.trim());
+  const hintLines = t('upload.requirementPlaceholder')
+    .split('\n')
+    .filter((line) => line.trim());
   const hasText = requirement.trim().length > 0;
 
   return (
@@ -174,7 +176,10 @@ export function VoxelHero({
         <section className="w3-composer w3-rise" style={{ '--d': '.5s' } as React.CSSProperties}>
           <svg className="w3-spark" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10 1 L12.4 8.6 L20 11 L12.4 13.4 L10 21 L7.6 13.4 L0 11 L7.6 8.6Z" />
-            <path d="M19.5 14 L20.5 17 L23.5 18 L20.5 19 L19.5 22 L18.5 19 L15.5 18 L18.5 17Z" opacity=".85" />
+            <path
+              d="M19.5 14 L20.5 17 L23.5 18 L20.5 19 L19.5 22 L18.5 19 L15.5 18 L18.5 17Z"
+              opacity=".85"
+            />
           </svg>
           <div className={cn('w3-field', hasText && 'has-text')}>
             <textarea

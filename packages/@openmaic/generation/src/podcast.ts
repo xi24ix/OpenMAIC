@@ -106,7 +106,9 @@ function speakerOf(value: unknown): PodcastSpeaker | null {
 }
 
 function kindOf(value: unknown): PodcastTurnKind | undefined {
-  const raw = text(value, 40).toLowerCase().replace(/[\s_-]/g, '');
+  const raw = text(value, 40)
+    .toLowerCase()
+    .replace(/[\s_-]/g, '');
   if (raw === 'hook') return 'hook';
   if (raw === 'didyouknow') return 'didYouKnow';
   if (raw === 'recap') return 'recap';
@@ -269,8 +271,8 @@ h1{font-size:clamp(17px,2.4vw,24px);font-weight:800;line-height:1.35;min-width:0
 .host[data-speaker=student] .avatar{background:linear-gradient(135deg,#d9ccff,#a78bfa)}
 .avatar svg{width:30px;height:30px}
 .who{min-width:0}
-.name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.role{font-size:13px;color:#b9bfe8}
+.name{display:block;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role{display:block;font-size:13px;color:#b9bfe8}
 .eq{display:flex;align-items:flex-end;gap:3px;height:16px;margin-top:6px;visibility:hidden}
 .host.on .eq{visibility:visible}
 .eq i{display:block;width:3px;border-radius:2px;background:currentColor;height:30%}
@@ -312,7 +314,7 @@ h1{font-size:clamp(17px,2.4vw,24px);font-weight:800;line-height:1.35;min-width:0
 .fill{height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#a78bfa,#f4796b);transition:width .35s}
 [dir=rtl] .fill{background:linear-gradient(270deg,#a78bfa,#f4796b)}
 .count{font-size:13px;color:#b9bfe8;min-width:44px;text-align:center}
-.all{font-size:13px;white-space:nowrap}
+.all{display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
 @media (max-width:640px){
   .studio{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   .hosts{flex-direction:row}
@@ -435,6 +437,9 @@ const ICON_STEP =
 const ICON_BACK =
   '<svg class="flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
 
+const ICON_LIST =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
+
 const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
 
 /** The complete podcast page for a script: one self-contained HTML document. */
@@ -473,7 +478,7 @@ export function renderPodcastHtml(script: PodcastScript): string {
   <button class="btn" id="next" type="button" aria-label="${escapeHtml(labels.next)}">${ICON_STEP}</button>
   <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
   <span class="count" id="count" dir="ltr"></span>
-  <button class="btn all" id="all" type="button" aria-label="${escapeHtml(labels.showAll)}" title="${escapeHtml(labels.showAll)}">☰<span>&nbsp;${escapeHtml(labels.showAll)}</span></button>
+  <button class="btn all" id="all" type="button" aria-label="${escapeHtml(labels.showAll)}" title="${escapeHtml(labels.showAll)}">${ICON_LIST}<span>${escapeHtml(labels.showAll)}</span></button>
 </footer>
 <script type="application/json" id="widget-config">${scriptJson(podcastWidgetConfig(script))}</script>
 <script>${PAGE_SCRIPT}</script>

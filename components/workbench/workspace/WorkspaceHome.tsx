@@ -27,12 +27,8 @@
  * feed of other people's courses, so by default nothing follows the composer.
  */
 
-import { useEffect, useState } from 'react';
-import { Github, Star } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { useWorkbenchShellExtensions } from '@/lib/workbench/shell-extensions';
-import { OPENMAIC_GITHUB_URL } from '@/lib/workbench/shell-links';
-import { GITHUB_STARS_ENDPOINT, formatStarCount } from '@/lib/workbench/github-stars';
 import { useBrand, useIsDesktop } from '@/lib/brand/brand-context';
 import { AlostadLogo } from '@/components/brand/alostad-logo';
 import { ProLaunchPanel, type PromptSeed } from '@/components/workbench/ProLaunchPanel';
@@ -108,10 +104,7 @@ export function WorkspaceHome({
                   </span>
                 </div>
               ) : (
-                <AlostadLogo
-                  size="pro"
-                  data-testid="pro-workspace-hero-logo"
-                />
+                <AlostadLogo size="pro" data-testid="pro-workspace-hero-logo" />
               )}
             </div>
 
@@ -122,17 +115,6 @@ export function WorkspaceHome({
               >
                 {t('home.slogan')}
               </p>
-              <a
-                href={OPENMAIC_GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="pro-workspace-hero-github"
-                className="ws-gh-pill"
-              >
-                <Github className="size-3.5" aria-hidden="true" />
-                GitHub
-                <GitHubStarCount />
-              </a>
             </div>
           </div>
 
@@ -178,34 +160,5 @@ export function WorkspaceHome({
         </section>
       </div>
     </main>
-  );
-}
-
-/**
- * The repository's star count, appended to the GitHub pill. Until it arrives,
- * or when it cannot be had, nothing renders, so the pill looks as it always did.
- */
-function GitHubStarCount() {
-  const [stars, setStars] = useState<number | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(GITHUB_STARS_ENDPOINT, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { stars?: unknown } | null) => {
-        if (typeof body?.stars === 'number') setStars(body.stars);
-      })
-      .catch(() => {
-        // The count is decoration; the pill stands without it.
-      });
-    return () => controller.abort();
-  }, []);
-
-  if (stars === null) return null;
-  return (
-    <span className="ws-gh-stars" data-testid="pro-workspace-hero-github-stars">
-      <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-      {formatStarCount(stars)}
-    </span>
   );
 }

@@ -155,8 +155,20 @@
   width: calc(var(--w) * var(--u));
   height: calc(var(--h, var(--w)) * var(--u));
   background: var(--c);
-  -webkit-mask-image: radial-gradient(closest-side, #000 0, rgba(0, 0, 0, 0.42) 28%, rgba(0, 0, 0, 0.13) 62%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 0, rgba(0, 0, 0, 0.42) 28%, rgba(0, 0, 0, 0.13) 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    #000 0,
+    rgba(0, 0, 0, 0.42) 28%,
+    rgba(0, 0, 0, 0.13) 62%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000 0,
+    rgba(0, 0, 0, 0.42) 28%,
+    rgba(0, 0, 0, 0.13) 62%,
+    transparent 100%
+  );
   mix-blend-mode: screen;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -304,8 +316,10 @@
   width: calc(120 * var(--u));
   height: calc(120 * var(--u));
   background:
-    linear-gradient(90deg, transparent, rgba(200, 215, 255, 0.9), transparent) center / 100% 2px no-repeat,
-    linear-gradient(0deg, transparent, rgba(200, 215, 255, 0.9), transparent) center / 2px 100% no-repeat;
+    linear-gradient(90deg, transparent, rgba(200, 215, 255, 0.9), transparent) center / 100% 2px
+      no-repeat,
+    linear-gradient(0deg, transparent, rgba(200, 215, 255, 0.9), transparent) center / 2px 100%
+      no-repeat;
   mix-blend-mode: screen;
   transform: translate(-50%, -50%);
   animation: w3-flare 6s ease-in-out infinite;
@@ -341,7 +355,9 @@
   mix-blend-mode: screen;
   opacity: 0.32;
   animation: w3-fall var(--t, 1.2s) linear infinite;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(180deg, #000 80%, transparent);
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent),
+    linear-gradient(180deg, #000 80%, transparent);
   mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
 }
 @keyframes w3-fall {
@@ -359,8 +375,7 @@
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
   background-repeat: no-repeat;
-  background-size:
-    calc(1672 * var(--u)) calc(941 * var(--u));
+  background-size: calc(1672 * var(--u)) calc(941 * var(--u));
   background-position: calc(var(--x) * var(--u) * -1) calc(var(--y) * var(--u) * -1);
   -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent);
   mask-image: radial-gradient(closest-side, #000 74%, transparent);
@@ -380,7 +395,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 44%, transparent 62%, rgba(8, 6, 30, calc(0.19 + var(--n) * 0.2)) 100%);
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    transparent 62%,
+    rgba(8, 6, 30, calc(0.19 + var(--n) * 0.2)) 100%
+  );
 }
 .w3-wash {
   inset: 0;
@@ -496,7 +515,8 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 4px 12px rgba(10, 8, 50, 0.55)) drop-shadow(0 0 26px rgba(120, 100, 255, 0.3));
+  filter: drop-shadow(0 4px 12px rgba(10, 8, 50, 0.55))
+    drop-shadow(0 0 26px rgba(120, 100, 255, 0.3));
 }
 .w3-headline .w3-hl {
   background: linear-gradient(90deg, #f7787f 0%, #f66a4a 38%, #f8aa88 100%);
@@ -1377,4 +1397,3 @@ html.voxel-style [data-radix-popper-content-wrapper] > * {
    embedded preview browsers and OS-level "animations off" all report it,
    which froze the world into a dead painting (components/voxel/
    world-scene.tsx keeps the same decision for its JS motion). */
-

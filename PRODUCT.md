@@ -17,8 +17,10 @@ projects, quizzes, narration/video export.
   icon in the top-right pill (home) or the workspace rail utilities. No other
   languages ship; the i18n registry (`lib/i18n/locales.ts`) is the source of
   truth and `i18next`'s `supportedLngs` derives from it.
-- Layout stays **left-to-right** in both languages (explicit product decision —
-  RTL is out of scope until requested).
+- Layout follows the language: **right-to-left in Arabic**, left-to-right in
+  English. The server renders `lang`/`dir` from the visitor's explicit choice
+  (the `locale` cookie) and Arabic otherwise; the browser's `Accept-Language`
+  does not move a visitor off Arabic.
 
 ## Access & ownership
 
@@ -42,6 +44,36 @@ projects, quizzes, narration/video export.
   twelve built-in classroom-design skills and attaches up to five `skillIds` to
   a generation run. The outline step resolves them server-side; the skill bodies
   never reach the browser.
+
+## Home, workspace shell and lesson methods
+
+- **One front door.** With the workbench on (`NEXT_PUBLIC_WORKBENCH_ENABLED`
+  at build time and `OPENMAIC_AGENT_RUNTIME_ENABLED` at run time) `/` is the
+  upstream workspace shell — the rail with search, **My lessons**, the
+  **knowledge base** and the conversations — and its home surface is Alostad's
+  own voxel home (`components/home/alostad-shell-extensions.tsx` fills the
+  shell's `homeSurface` slot with `ClassicHomePage`). "New lesson" in the rail
+  returns to it; "New chat" opens the shell's conversation composer. With the
+  workbench off, `/` is the same home as a full page.
+- **Lesson methods library.** Under the prompt box the methods bar offers five
+  ways to teach a lesson — interactive simulation, educational game, 3D model,
+  podcast dialogue, mind map — as one-tap tiles, and "شاهد الطرق" opens the
+  library dialog with a looping preview of each. Every picked method becomes
+  **one scene of its own** in the generated lesson, for free prompts and
+  curriculum lessons alike: the picks ride the run input (`methods`), the
+  outline prompt carries a directive for them, and
+  `lib/server/generation/run/method-coverage.ts` guarantees the result whatever
+  the model answers. No pick = the engine's own mix.
+- **Podcast scenes** are a widget type of their own: the model writes a
+  two-voice script, a fixed page renders it, and narration alternates voices
+  when the deployment advertises a second one.
+- **Sample lesson.** Every new library starts with «قانون أوم» (Grade 10
+  physics), an authored lesson with one scene per method
+  (`scripts/build-sample-lesson.mjs` → `public/sample-lessons/ohm-law/ar.json`).
+- **First-run tour.** On a first desktop visit a short tour walks the prompt
+  box, the curriculum picker, the options, the methods bar and Create, then
+  the rail (`components/workbench/workspace/tour-steps.tsx`); it can be
+  replayed from the account menu.
 
 ## Brand commitments
 

@@ -48,3 +48,20 @@ pills) are tolerated as secondary chrome, not brand.
   ambient glows are brand-tinted (`#2f3b96` at 12%, `#f4796b` at 12%).
 - The access-code gate card keeps its mesh-gradient backdrop, re-keyed to
   `--primary` / `--brand-coral` / `--brand-ink`.
+
+## Workspace shell skin
+
+The shell (rail, My lessons, knowledge base, tour) is upstream's and ships a
+violet accent. `app/alostad-shell.css` re-keys it without touching upstream's
+stylesheets: `--ws-accent` becomes navy (`#2f3b96`) in light and periwinkle
+(`#9aa3f5`) in dark, and the one primary action — "New lesson" in the rail,
+"Next" in the tour — takes the hero CTA's coral gradient. Under the voxel
+style the world stays the background plate behind the home surface and the
+rail floats over it as glass.
+
+## Lesson method colours
+
+Each method keeps one accent everywhere it appears (bar tile, library card,
+lesson-shape pill, chips): simulation coral `#f4796b`, game amber `#f5b942`,
+3D model sky `#5ec8e5`, podcast violet `#a78bfa`, mind map mint `#5fd39a`
+(`lib/lesson-methods/catalog.ts`). On an accent fill the ink is `#10142e`.

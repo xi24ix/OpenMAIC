@@ -267,9 +267,7 @@ export function LessonShape({
                   ? 'text-[#10142e]'
                   : 'border border-border/70 bg-muted/40 text-muted-foreground',
               )}
-              style={
-                scene.method ? { background: lessonMethod(scene.method).accent } : undefined
-              }
+              style={scene.method ? { background: lessonMethod(scene.method).accent } : undefined}
             >
               {Icon && <Icon className="size-3" aria-hidden="true" />}
               {scene.label}

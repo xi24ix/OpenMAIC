@@ -1195,6 +1195,8 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
   useEffect(() => {
     startNewConversationRef.current = startNewConversation;
   });
+  // A stable callback for the host's home surface ("chat with Alostad").
+  const [openChatStable] = useState(() => () => startNewConversationRef.current());
   useEffect(() => {
     const mac = isMacPlatform();
     const onKeyDown = (event: KeyboardEvent) => {
@@ -2272,7 +2274,7 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
             data-testid="workspace-home-surface"
             className="ws-home-surface relative flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden"
           >
-            {shellExtensions.homeSurface({ onOpenChat: startNewConversation })}
+            {shellExtensions.homeSurface({ onOpenChat: openChatStable })}
           </main>
         ) : render.home ? (
           <WorkspaceHome

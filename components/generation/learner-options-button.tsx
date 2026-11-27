@@ -38,7 +38,12 @@ export function readLearnerOptions(): LearnerOptions {
       return {
         audience: parsed.audience ?? DEFAULT_LEARNER_OPTIONS.audience,
         supportProfile: parsed.supportProfile ?? DEFAULT_LEARNER_OPTIONS.supportProfile,
-        teachingStyle: parsed.teachingStyle ?? DEFAULT_LEARNER_OPTIONS.teachingStyle,
+        // The game style became the «لعبة» method of the methods bar: a stored
+        // pick reads as interactive here (the methods bar carries the game).
+        teachingStyle:
+          parsed.teachingStyle === 'game'
+            ? 'interactive'
+            : (parsed.teachingStyle ?? DEFAULT_LEARNER_OPTIONS.teachingStyle),
       };
     }
   } catch {
@@ -164,7 +169,10 @@ type LearnerOptionsButtonProps = Omit<
  * of toggles, so the composer stays one line.
  */
 export const LearnerOptionsButton = forwardRef<HTMLButtonElement, LearnerOptionsButtonProps>(
-  function LearnerOptionsButton({ value, onChange, disabled, className, triggerLabel, ...buttonProps }, ref) {
+  function LearnerOptionsButton(
+    { value, onChange, disabled, className, triggerLabel, ...buttonProps },
+    ref,
+  ) {
     const { t } = useI18n();
     const customized =
       value.audience !== DEFAULT_LEARNER_OPTIONS.audience ||
@@ -225,15 +233,15 @@ export const LearnerOptionsButton = forwardRef<HTMLButtonElement, LearnerOptions
           sideOffset={6}
           className="relative w-80 max-w-[calc(100vw-1.5rem)] space-y-4 p-4"
         >
-        {/* centered popovers sit far from their trigger — an explicit close */}
-        <PopoverClose
-          className={cn(
-            'absolute end-2 top-2 z-10 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground',
-          )}
-          aria-label={t('common.close')}
-        >
-          <X className="size-3.5" />
-        </PopoverClose>
+          {/* centered popovers sit far from their trigger — an explicit close */}
+          <PopoverClose
+            className={cn(
+              'absolute end-2 top-2 z-10 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground',
+            )}
+            aria-label={t('common.close')}
+          >
+            <X className="size-3.5" />
+          </PopoverClose>
           <div className="space-y-1">
             <p className="text-sm font-semibold text-foreground">{t('composerLearner.title')}</p>
             <p className="text-xs leading-snug text-foreground/90">
@@ -271,7 +279,6 @@ export const LearnerOptionsButton = forwardRef<HTMLButtonElement, LearnerOptions
             options={[
               { value: 'classic', label: t('composerLearner.styleClassic') },
               { value: 'interactive', label: t('composerLearner.styleInteractive') },
-              { value: 'game', label: t('composerLearner.styleGame') },
               { value: 'animation', label: t('composerLearner.styleAnimation') },
             ]}
           />
