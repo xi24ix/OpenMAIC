@@ -88,6 +88,54 @@ export function fitGenUiViewport(
   };
 }
 
+/**
+ * A page that lays itself out for any size declares it:
+ * `<meta name="maic-viewport" content="responsive">`. Such a page is given its
+ * slot's real pixels instead of the scaled 1280×720 logical viewport, which is
+ * what makes it usable on a phone: scaled, a 15px label on a 360px-wide slot
+ * renders at about 4px. The fixed podcast page and Alostad's authored sample
+ * widgets declare it; generated pages do not, and keep the logical viewport.
+ */
+const GENUI_RESPONSIVE_META =
+  /<meta\b(?=[^>]*\bname\s*=\s*["']maic-viewport["'])(?=[^>]*\bcontent\s*=\s*["']responsive["'])[^>]*>/i;
+
+/** Narrowest viewport a responsive page is asked to lay out for; smaller slots scale. */
+export const GENUI_RESPONSIVE_MIN_WIDTH = 340;
+
+/** The marker a responsive page carries in its head. */
+export const GENUI_RESPONSIVE_META_TAG = '<meta name="maic-viewport" content="responsive">';
+
+export function isResponsiveGenUiPage(html: string | null | undefined): boolean {
+  return !!html && GENUI_RESPONSIVE_META.test(html);
+}
+
+/**
+ * Fit a responsive page: its viewport IS the slot (scale 1), down to
+ * {@link GENUI_RESPONSIVE_MIN_WIDTH}, below which the frame scales like any
+ * other. The page scrolls its own overflow, so content reports change nothing.
+ */
+export function fitResponsiveGenUiViewport(slot: ClientBox): FittedGenUiViewport {
+  if (slot.width <= 0 || slot.height <= 0) {
+    return {
+      scale: 0,
+      baseScale: 0,
+      atFloor: false,
+      width: GENUI_RESPONSIVE_MIN_WIDTH,
+      height: GENUI_RESPONSIVE_MIN_WIDTH,
+      box: { left: slot.left, top: slot.top, width: 0, height: 0 },
+    };
+  }
+  const scale = Math.min(1, slot.width / GENUI_RESPONSIVE_MIN_WIDTH);
+  return {
+    scale,
+    baseScale: scale,
+    atFloor: false,
+    width: slot.width / scale,
+    height: slot.height / scale,
+    box: { left: slot.left, top: slot.top, width: slot.width, height: slot.height },
+  };
+}
+
 /** What the injected fit script posts each time the page's layout settles. */
 export interface GenUiContentReport {
   /** The page's own viewport when it measured (`innerWidth`/`innerHeight`). */

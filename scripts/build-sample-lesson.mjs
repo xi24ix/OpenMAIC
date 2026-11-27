@@ -40,7 +40,18 @@ const AUDIO = '/sample-lessons/ohm-law/audio';
 const NOW = 1795824000000;
 const STAGE_ID = 'sample-ohm-law-ar';
 
-const widget = (name) => readFileSync(join(SRC, `${name}.html`), 'utf8');
+/**
+ * A hand-built widget page, marked responsive: the classroom then gives it its
+ * slot's real pixels instead of the scaled 1280×720 logical viewport generated
+ * pages get (`lib/interactive/logical-viewport.ts`), so it is usable on a phone.
+ */
+const RESPONSIVE_META = '<meta name="maic-viewport" content="responsive">';
+const widget = (name) => {
+  const html = readFileSync(join(SRC, `${name}.html`), 'utf8');
+  if (html.includes('name="maic-viewport"')) return html;
+  if (!/<head[^>]*>/i.test(html)) throw new Error(`${name}.html has no <head>`);
+  return html.replace(/<head[^>]*>/i, (head) => `${head}\n${RESPONSIVE_META}`);
+};
 
 /** The widget config a page embeds (`<script id="widget-config">`), or `{ type }`. */
 function widgetConfigOf(html, type) {
@@ -476,7 +487,7 @@ const scenes = [
       speech('البطارية تدفع الإلكترونات في الدائرة، مثل مضخّة تدفع الماء.'),
       setState({ focus: 'resistor', resistance: 'high' }),
       speech(
-        'عند المقاومة يضيق الطريق. لاحظوا كيف تتباطأ الإلكترونات وتسخن المقاومة حين تكون عالية.',
+        'عند المقاومة تتصادم الإلكترونات بذرّات المادة فتتباطأ. كلما كبرت المقاومة قلّ التيار في الدائرة كلها.',
       ),
       setState({ focus: 'lamp' }),
       speech('ولأن التيار قلّ، خفت المصباح. غيّروا المقاومة إلى منخفضة وشاهدوا الفرق.'),

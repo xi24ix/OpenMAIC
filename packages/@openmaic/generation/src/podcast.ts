@@ -455,6 +455,7 @@ export function renderPodcastHtml(script: PodcastScript): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="maic-viewport" content="responsive">
 <title>${escapeHtml(script.title)}</title>
 <style>${PAGE_STYLE}</style>
 </head>

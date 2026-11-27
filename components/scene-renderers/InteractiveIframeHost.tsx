@@ -13,7 +13,11 @@ import {
   useInteractiveIframePool,
   type IframePoolEntry,
 } from '@/lib/store/interactive-iframe-pool';
-import { GENUI_LOGICAL_HEIGHT, GENUI_LOGICAL_WIDTH } from '@/lib/interactive/logical-viewport';
+import {
+  GENUI_LOGICAL_HEIGHT,
+  GENUI_LOGICAL_WIDTH,
+  isResponsiveGenUiPage,
+} from '@/lib/interactive/logical-viewport';
 import {
   GENUI_FIT_REPORT_REQUEST,
   GENUI_FIT_SCROLL_REQUEST,
@@ -325,7 +329,7 @@ function PooledIframe({
   );
   const documentToken = entry.srcDoc ? `srcDoc:${entry.srcDoc}` : `src:${entry.src ?? ''}`;
   const rect = entry.rect;
-  const fit = useGenUiFit(rect, documentToken);
+  const fit = useGenUiFit(rect, documentToken, isResponsiveGenUiPage(entry.srcDoc));
   const handleFitMessage = fit.handleMessage;
   // A new fit key restarts the fit; the page only re-posts when its own size
   // changes, so ask for its current extent.

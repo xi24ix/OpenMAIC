@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مهندس الدوائر: لعبة قانون أوم</title>
+<style>
+  :root {
+    --bg: #0b1030;
+    --text: #eef0ff;
+    --muted: #b9bfe8;
+    --coral: #f4796b;
+    --peri: #a78bfa;
+    --peri2: #7d87e6;
+    --mint: #5fd39a;
+    --amber: #f5b942;
+    --sky: #5ec8e5;
+    --card: rgba(255, 255, 255, .06);
+    --line: rgba(255, 255, 255, .1);
+    --ink: #1a0f12;
+    --dial: clamp(180px, 41vh, 292px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background:
+      radial-gradient(60% 46% at 50% -6%, rgba(244, 121, 107, .20), transparent 70%),
+      radial-gradient(75% 55% at 50% 108%, rgba(125, 135, 230, .28), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .sr-only { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-block; }
+
+  #app {
+    height: 100%;
+    min-height: 500px;
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 8px 12px;
+  }
+  .hud-items { display: flex; align-items: center; gap: 8px; }
+  .hud-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .05);
+  }
+  .hud-item svg { width: 22px; height: 22px; flex: none; }
+  .hud-label { color: var(--muted); font-size: 15px; }
+  .hud-val { font-size: 22px; font-weight: 800; line-height: 1; }
+  .hud-val small { font-size: 16px; font-weight: 700; color: var(--muted); }
+  .ico-bolt { fill: var(--amber); }
+  .ico-flame { fill: #8088bd; transition: fill .2s ease-out; }
+  #hud-streak.on .ico-flame { fill: var(--amber); }
+  #hud-streak.hot .ico-flame { fill: var(--coral); }
+  #hud-streak.bump .ico-flame, #hud-streak.bump .hud-val { animation: pop .35s ease-out; }
+  #score.bump { animation: pop .35s ease-out; display: inline-block; }
+  #score-pop {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: calc(100% + 6px);
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--mint);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 6;
+  }
+  #score-pop.go { animation: rise .9s ease-out; }
+  #lives { gap: 5px; }
+  #lives svg { width: 24px; height: 24px; }
+  .heart path { fill: var(--coral); stroke: var(--coral); stroke-width: 1.6; stroke-linejoin: round; transition: fill .25s ease-out, stroke .25s ease-out; }
+  .heart.lost path { fill: transparent; stroke: #6f76a8; }
+  .heart.losing { animation: heartloss .5s ease-out; }
+  .heart.gain { animation: pop .45s ease-out; }
+
+  .timer-row { flex: 1 1 280px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #timer {
+    flex: 1;
+    height: 14px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .1);
+    overflow: hidden;
+  }
+  #timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--sky), var(--mint));
+  }
+  #timer.warn #timer-fill { background: var(--amber); }
+  #timer.danger #timer-fill { background: var(--coral); animation: blink .5s ease-in-out infinite alternate; }
+  #timer.paused #timer-fill { opacity: .45; }
+  .timer-num { min-width: 52px; font-weight: 800; font-size: 18px; text-align: center; }
+  .timer-num.danger { color: var(--coral); }
+  .timer-num small { font-weight: 600; font-size: 15px; color: var(--muted); }
+
+  /* ---------- Stage ---------- */
+  #stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 12px;
+    min-height: 0;
+  }
+  #task-card { display: flex; flex-direction: column; min-height: 0; padding: 14px 16px 12px; }
+  #task-card.shake { animation: shake .36s ease-out; }
+  .task-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .eyebrow { color: var(--muted); font-size: 15px; }
+  #task-prompt { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.35; }
+  #task-prompt .q { color: var(--coral); }
+  .pips { display: flex; gap: 8px; flex: none; }
+  .pip { width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+  .pip.now { background: transparent; box-shadow: inset 0 0 0 3px var(--text); }
+  .pip.ok { background: var(--mint); }
+  .pip.bad { background: var(--coral); }
+  .pip.skip { background: var(--amber); }
+  .circuit-wrap {
+    flex: 1;
+    min-height: 0;
+    margin-top: 10px;
+    border-radius: 14px;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #circuit { width: 100%; height: 100%; max-width: 780px; direction: ltr; display: block; }
+  #circuit text { font-family: inherit; }
+  .wire { fill: none; stroke: #cfd4ff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: var(--amber); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 3 15; opacity: 0; }
+  #circuit.live .flow { opacity: 1; animation: flow .5s linear infinite; }
+  .comp { fill: none; stroke: #eef0ff; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s ease-out; }
+  .sign { fill: var(--muted); font-size: 15px; font-weight: 700; }
+  #ammeter circle { fill: #141a45; stroke: #eef0ff; stroke-width: 3; transition: stroke .2s ease-out; }
+  #ammeter text { fill: #eef0ff; font-size: 17px; font-weight: 800; }
+  #circuit[data-find="I"] #ammeter circle { stroke: var(--coral); }
+  #circuit[data-find="I"] #ammeter text { fill: var(--coral); }
+  #circuit[data-find="V"] #battery .comp { stroke: var(--coral); }
+  #circuit[data-find="R"] #resistor { stroke: var(--coral); }
+  .lamp-glow { opacity: 0; transition: opacity .3s ease-out; }
+  .lamp-rays { stroke: var(--amber); stroke-width: 3; stroke-linecap: round; opacity: 0; transition: opacity .3s ease-out; }
+  .lamp-bulb { fill: #141a45; stroke: #eef0ff; stroke-width: 3; transition: fill .25s ease-out, stroke .25s ease-out; }
+  .lamp-x { stroke: #eef0ff; stroke-width: 2.5; stroke-linecap: round; transition: stroke .25s ease-out; }
+  #circuit.lamp-on .lamp-glow, #circuit.lamp-on .lamp-rays { opacity: 1; }
+  #circuit.lamp-on .lamp-bulb { fill: var(--amber); stroke: #ffe3a1; }
+  #circuit.lamp-on .lamp-x { stroke: #6a4500; }
+  #circuit.lamp-on #lamp { animation: lampon .45s ease-out; }
+  #circuit.flicker .lamp-glow { animation: flicker .7s linear; }
+  #circuit.flicker .lamp-bulb { animation: flickerbulb .7s linear; }
+  .tag rect { fill: #1b2152; stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; transition: fill .2s ease-out, stroke .2s ease-out; }
+  .tag-label { fill: var(--muted); font-size: 13.5px; text-anchor: middle; }
+  .tag-val { fill: var(--text); font-size: 20px; font-weight: 800; text-anchor: middle; }
+  .tag.unknown rect { fill: #3a2340; stroke: var(--coral); stroke-width: 2.5; stroke-dasharray: 6 4; }
+  .tag.unknown .tag-val { fill: var(--coral); }
+  .tag.solved rect { fill: #173d3c; stroke: var(--mint); stroke-width: 2.5; stroke-dasharray: none; }
+  .tag.solved .tag-val { fill: var(--mint); }
+  .tag.revealed rect { fill: #3d3320; stroke: var(--amber); stroke-width: 2.5; stroke-dasharray: none; }
+  .tag.revealed .tag-val { fill: var(--amber); }
+
+  /* ---------- Controls ---------- */
+  #controls { position: relative; min-height: 0; padding: 16px 20px; }
+  #ctl-inner {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  #controls.showing-result #ctl-inner { visibility: hidden; }
+  #dial-title { margin: 0; font-size: 18px; font-weight: 700; }
+  #dial-title .q { color: var(--coral); }
+  .dial-row { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; }
+  #answer-dial {
+    width: var(--dial);
+    height: var(--dial);
+    flex: none;
+    border-radius: 50%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02) 62%, transparent 63%);
+  }
+  #answer-dial.dragging { cursor: grabbing; }
+  #answer-dial.nudge { animation: wobble .4s ease-out; }
+  #answer-dial[aria-disabled="true"] { cursor: default; }
+  #answer-dial svg { width: 100%; height: 100%; display: block; direction: ltr; pointer-events: none; }
+  #answer-dial text { font-family: inherit; }
+  .d-track { fill: none; stroke: rgba(255, 255, 255, .13); stroke-width: 15; stroke-linecap: round; }
+  .d-fill { fill: none; stroke: var(--coral); stroke-width: 15; stroke-linecap: round; }
+  .d-ticks line { stroke: rgba(255, 255, 255, .5); stroke-width: 2; stroke-linecap: round; }
+  .d-ticks line.long { stroke: #eef0ff; stroke-width: 2.5; }
+  .d-labels text { fill: var(--muted); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .d-knob { fill: #fff; stroke: var(--coral); stroke-width: 5; }
+  .d-name { fill: var(--muted); font-size: 15px; text-anchor: middle; }
+  .d-value { fill: var(--text); font-size: 46px; font-weight: 800; text-anchor: middle; }
+  .d-value .unit { font-size: 24px; fill: var(--coral); }
+  .step-btn {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .09);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform .15s ease-out, background .15s ease-out;
+    position: relative;
+    z-index: 1;
+    margin-inline: -14px;
+  }
+  .step-btn:hover { background: rgba(255, 255, 255, .15); }
+  .step-btn:active { transform: scale(.92); background: rgba(244, 121, 107, .3); }
+  #dial-hint { margin: 0; color: var(--muted); font-size: 15px; text-align: center; transition: color .2s ease-out; }
+  #dial-hint.alert { color: var(--amber); font-weight: 700; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 10px 26px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform .15s ease-out, filter .15s ease-out;
+  }
+  .btn.primary { background: var(--coral); color: var(--ink); box-shadow: 0 8px 22px rgba(244, 121, 107, .28); }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.primary:active { transform: translateY(1px) scale(.985); }
+  .btn svg { width: 22px; height: 22px; flex: none; }
+  .btn.wide { width: 100%; max-width: 400px; }
+
+  .result {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 20px;
+    text-align: center;
+    border-radius: inherit;
+    animation: screenin .25s ease-out;
+  }
+  .ok-badge {
+    width: 72px; height: 72px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(95, 211, 154, .16);
+    border: 2px solid var(--mint);
+    animation: pop .4s ease-out;
+  }
+  .ok-badge svg { width: 40px; height: 40px; fill: none; stroke: var(--mint); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ok-title { font-size: 24px; font-weight: 800; color: var(--mint); }
+  .ok-points { font-size: 46px; font-weight: 800; line-height: 1; }
+  .ok-break { color: var(--muted); font-size: 16px; }
+  .ok-streak { color: var(--amber); font-weight: 700; font-size: 16px; }
+  .ex-head { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .ex-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(244, 121, 107, .16); border: 2px solid var(--coral); flex: none; }
+  .ex-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--coral); stroke-width: 3; stroke-linecap: round; }
+  #explain.neutral .ex-icon { background: rgba(245, 185, 66, .16); border-color: var(--amber); }
+  #explain.neutral .ex-icon svg { stroke: var(--amber); }
+  #explain-title { font-size: 21px; font-weight: 800; }
+  #explain-yours { color: var(--muted); font-size: 16px; }
+  .ex-answer { font-size: 17px; }
+  .ex-answer .num { font-size: 34px; font-weight: 800; color: var(--amber); margin-inline: 10px; vertical-align: middle; }
+  #explain-text {
+    margin: 0;
+    width: 100%;
+    max-width: 400px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid var(--line);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.7;
+  }
+  #explain-text .num { font-weight: 800; color: var(--text); }
+
+  /* ---------- Screens ---------- */
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    border-radius: 18px;
+    background: rgba(11, 16, 48, .88);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    overflow: auto;
+    animation: screenin .3s ease-out;
+  }
+  .panel {
+    width: min(100%, 520px);
+    padding: 26px 26px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  }
+  .panel h1, .panel h2 { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.3; }
+  .panel p { margin: 0; font-size: 17px; color: var(--muted); }
+  .emblem {
+    width: 92px; height: 92px; border-radius: 26px;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, rgba(244, 121, 107, .28), rgba(125, 135, 230, .28));
+    border: 1px solid rgba(255, 255, 255, .2);
+  }
+  .emblem svg { width: 60px; height: 60px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 99px;
+    background: rgba(255, 255, 255, .07); border: 1px solid var(--line);
+    font-size: 15px; font-weight: 600;
+  }
+  .chip b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--peri2); color: #fff; font-size: 14px; }
+  .formula {
+    direction: ltr; unicode-bidi: isolate;
+    display: inline-block;
+    padding: 6px 16px; border-radius: 12px;
+    background: rgba(167, 139, 250, .16); border: 1px solid rgba(167, 139, 250, .4);
+    font-size: 22px; font-weight: 800; white-space: nowrap;
+  }
+  .next-round { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .next-round strong { font-size: 20px; color: var(--text); }
+  .bonus-life { color: var(--mint) !important; font-weight: 700; }
+  .stars { display: flex; gap: 8px; direction: ltr; }
+  .stars svg { width: 52px; height: 52px; }
+  .stars path { fill: transparent; stroke: #6f76a8; stroke-width: 1.6; stroke-linejoin: round; }
+  .stars .lit path { fill: var(--amber); stroke: var(--amber); }
+  .stars .lit { animation: pop .45s ease-out backwards; }
+  .stars .lit:nth-child(2) { animation-delay: .15s; }
+  .stars .lit:nth-child(3) { animation-delay: .3s; }
+  .final-score { font-size: 60px; font-weight: 800; line-height: 1; }
+  .final-score small { font-size: 18px; font-weight: 600; color: var(--muted); margin-inline-start: 6px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .stat { padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  .stat .num { color: var(--text); font-weight: 800; font-size: 18px; margin-inline: 8px 0; margin-left: 0; margin-right: 8px; }
+  #review { width: 100%; padding: 12px 14px; border-radius: 14px; background: rgba(245, 185, 66, .1); border: 1px solid rgba(245, 185, 66, .35); display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 16px; color: var(--text); }
+  #review.clean { background: rgba(95, 211, 154, .1); border-color: rgba(95, 211, 154, .35); }
+  #review .row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  #review .formula { font-size: 19px; padding: 4px 12px; }
+
+  /* ---------- Teacher spotlight ---------- */
+  .tw-ring {
+    position: fixed; z-index: 60; pointer-events: none;
+    border: 3px solid var(--amber);
+    box-shadow: 0 0 0 4px rgba(245, 185, 66, .28), 0 0 22px rgba(245, 185, 66, .5);
+    animation: ring 1.1s ease-in-out infinite;
+  }
+  .tw-tip {
+    position: fixed; z-index: 61; pointer-events: none;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 8px 12px; border-radius: 10px;
+    background: var(--amber); color: var(--ink);
+    font-size: 15px; font-weight: 700; line-height: 1.5;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .4);
+  }
+
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(16px); } 20% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(0); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+  @keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 60% { transform: rotate(6deg); } }
+  @keyframes flow { to { stroke-dashoffset: -18; } }
+  @keyframes flicker { 0% { opacity: 0; } 12% { opacity: .8; } 24% { opacity: .1; } 40% { opacity: .65; } 55% { opacity: 0; } 70% { opacity: .35; } 100% { opacity: 0; } }
+  @keyframes flickerbulb { 0%, 24%, 55%, 100% { fill: #141a45; } 12%, 40% { fill: #b98722; } 70% { fill: #6b5220; } }
+  @keyframes lampon { 0% { transform: translate(316px, 127px) scale(.8); } 60% { transform: translate(316px, 127px) scale(1.12); } 100% { transform: translate(316px, 127px) scale(1); } }
+  @keyframes heartloss { 0% { transform: scale(1); } 35% { transform: scale(1.4) rotate(-10deg); } 100% { transform: scale(1); } }
+  @keyframes blink { from { opacity: 1; } to { opacity: .55; } }
+  @keyframes screenin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes ring { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.035); opacity: .7; } }
+
+  body.is-hidden * { animation-play-state: paused !important; }
+
+  /* ---------- Narrow / phone ---------- */
+  @media (max-width: 860px) {
+    :root { --dial: clamp(150px, min(100vw - 190px, 29vh), 230px); }
+    #app { padding: 10px 12px; gap: 8px; min-height: 620px; }
+    #hud { padding: 6px 8px; gap: 6px; }
+    .hud-items { width: 100%; justify-content: space-between; gap: 6px; }
+    .hud-item { padding: 4px 9px; gap: 6px; }
+    .hud-label { display: none; }
+    #hud-round .hud-label { display: inline; }
+    .hud-val { font-size: 20px; }
+    #lives svg { width: 21px; height: 21px; }
+    .timer-row { flex-basis: 100%; }
+    #timer { height: 12px; }
+    #stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+    #task-card { padding: 10px 12px 8px; }
+    #task-prompt { font-size: 20px; }
+    .circuit-wrap { margin-top: 6px; }
+    #controls { padding: 10px 12px 12px; }
+    #ctl-inner { gap: 8px; }
+    #dial-title { display: none; }
+    .dial-row { gap: 6px; }
+    .step-btn { margin-inline: 0; }
+    .panel { padding: 20px 16px; gap: 12px; }
+    .panel h1, .panel h2 { font-size: 27px; }
+    .stars svg { width: 46px; height: 46px; }
+    .final-score { font-size: 52px; }
+    .result { gap: 10px; padding: 10px 12px; }
+    .ok-badge { width: 60px; height: 60px; }
+    .ok-points { font-size: 40px; }
+    .ex-answer .num { font-size: 30px; }
+    #explain-text { padding: 9px 12px; font-size: 16px; }
+  }
+  @media (max-width: 370px) {
+    .hud-item { padding: 4px 7px; }
+    #hud-round .hud-label { display: none; }
+  }
+  @media (min-width: 861px) and (max-width: 1040px) {
+    #stage { grid-template-columns: minmax(0, 1fr) 400px; }
+    :root { --dial: clamp(170px, 36vh, 230px); }
+  }
+  @media (min-width: 861px) and (max-height: 600px) {
+    #dial-title { display: none; }
+    .btn { min-height: 48px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: .001ms !important;
+    }
+    #circuit.live .flow { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud" class="card" aria-label="لوحة اللعب">
+    <div class="hud-items">
+      <div class="hud-item" id="hud-round">
+        <span class="hud-label">الجولة</span>
+        <span class="hud-val num"><span id="round-num">1</span><small>/<span id="round-total">3</span></small></span>
+      </div>
+      <div class="hud-item" id="hud-score">
+        <svg class="ico-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.6h5.6L8.9 22l9.6-12.2h-5.9z"/></svg>
+        <span class="hud-label">النقاط</span>
+        <span class="hud-val num" id="score">0</span>
+        <span id="score-pop" class="num" aria-hidden="true"></span>
+      </div>
+      <div class="hud-item" id="hud-streak">
+        <svg class="ico-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 1.5c.4 3.4-1.700 5.300-3.500 7.400C7.200 11 5.500 13 5.500 15.800a6.500 6.500 0 0 0 13 0c0-2.400-1-4.400-2.300-6-.3 1.400-1.100 2.500-2.300 3.100.600-4.200-.200-8.200-1.400-11.400z"/></svg>
+        <span class="hud-label">السلسلة</span>
+        <span class="hud-val num" id="streak">0</span>
+      </div>
+      <div class="hud-item" id="lives" role="img" aria-label="المحاولات المتبقية 3 من 3"></div>
+    </div>
+    <div class="timer-row">
+      <div id="timer" role="progressbar" aria-label="الوقت المتبقي بالثواني" aria-valuemin="0" aria-valuemax="25" aria-valuenow="25">
+        <div id="timer-fill"></div>
+      </div>
+      <span class="timer-num" id="timer-label"><span class="num" id="timer-num">25</span> <small>ث</small></span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="task-card" class="card" aria-label="بطاقة الدائرة">
+      <div class="task-head">
+        <div>
+          <div class="eyebrow" id="round-name"></div>
+          <h2 id="task-prompt"></h2>
+        </div>
+        <div class="pips" id="task-pips" aria-hidden="true"></div>
+      </div>
+      <div class="circuit-wrap">
+        <svg id="circuit" viewBox="0 0 360 254" role="img" aria-label="دائرة كهربائية" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="glowGrad">
+              <stop offset="0" stop-color="#f5b942" stop-opacity=".85"/>
+              <stop offset=".45" stop-color="#f5b942" stop-opacity=".35"/>
+              <stop offset="1" stop-color="#f5b942" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- الأسلاك: المسار مع اتجاه التيار الاصطلاحي (من القطب الموجب) -->
+          <path class="wire" d="M44 120V82Q44 70 56 70H140"/>
+          <path class="wire" d="M220 70H304Q316 70 316 82V108"/>
+          <path class="wire" d="M316 146V172Q316 184 304 184H197"/>
+          <path class="wire" d="M163 184H56Q44 184 44 172V134"/>
+          <path class="flow" d="M44 120V82Q44 70 56 70H140"/>
+          <path class="flow" d="M220 70H304Q316 70 316 82V108"/>
+          <path class="flow" d="M316 146V172Q316 184 304 184H197"/>
+          <path class="flow" d="M163 184H56Q44 184 44 172V134"/>
+          <!-- المقاومة -->
+          <path id="resistor" class="comp" stroke-width="3.5" d="M140 70 146.700 59 160 81 173.300 59 186.700 81 200 59 213.300 81 220 70"/>
+          <!-- البطارية -->
+          <g id="battery">
+            <line class="comp" stroke-width="3.5" x1="25" y1="120" x2="63" y2="120"/>
+            <line class="comp" stroke-width="7" x1="34" y1="134" x2="54" y2="134"/>
+            <text class="sign" x="14" y="113" text-anchor="middle">+</text>
+            <text class="sign" x="14" y="147" text-anchor="middle">−</text>
+          </g>
+          <!-- المصباح -->
+          <g id="lamp" transform="translate(316 127)">
+            <circle class="lamp-glow" r="43" fill="url(#glowGrad)"/>
+            <g class="lamp-rays">
+              <line x1="25" y1="0" x2="33" y2="0"/><line x1="-25" y1="0" x2="-33" y2="0"/>
+              <line x1="17.700" y1="-17.700" x2="23.300" y2="-23.300"/><line x1="-17.700" y1="-17.700" x2="-23.300" y2="-23.300"/>
+              <line x1="17.700" y1="17.700" x2="23.300" y2="23.300"/><line x1="-17.700" y1="17.700" x2="-23.300" y2="23.300"/>
+            </g>
+            <circle class="lamp-bulb" r="19"/>
+            <path class="lamp-x" d="M-13.400-13.400 13.400 13.400M13.400-13.400-13.400 13.400"/>
+          </g>
+          <!-- الأميتر -->
+          <g id="ammeter">
+            <circle cx="180" cy="184" r="17"/>
+            <text x="180" y="190" text-anchor="middle">A</text>
+          </g>
+          <!-- بطاقات القيم -->
+          <g class="tag" id="tag-R" transform="translate(134 5)">
+            <rect width="92" height="46" rx="12"/>
+            <text class="tag-label" x="46" y="17">المقاومة</text>
+            <text class="tag-val" x="46" y="38" id="val-R"></text>
+          </g>
+          <g class="tag" id="tag-V" transform="translate(72 104)">
+            <rect width="92" height="46" rx="12"/>
+            <text class="tag-label" x="46" y="17">الجهد</text>
+            <text class="tag-val" x="46" y="38" id="val-V"></text>
+          </g>
+          <g class="tag" id="tag-I" transform="translate(134 206)">
+            <rect width="92" height="46" rx="12"/>
+            <text class="tag-label" x="46" y="17">التيار</text>
+            <text class="tag-val" x="46" y="38" id="val-I"></text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section id="controls" class="card" aria-label="لوحة التحكم">
+      <div id="ctl-inner">
+        <p id="dial-title"></p>
+        <div class="dial-row" dir="ltr">
+          <button type="button" class="step-btn" id="dec-btn" aria-label="إنقاص القيمة">−</button>
+          <div id="answer-dial" role="slider" tabindex="0" aria-label="قرص القيمة المجهولة" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+            <svg viewBox="0 0 264 264" aria-hidden="true">
+              <path class="d-track" id="d-track"/>
+              <path class="d-fill" id="d-fill"/>
+              <g class="d-ticks" id="d-ticks"></g>
+              <g class="d-labels" id="d-labels"></g>
+              <text class="d-name" id="d-name" x="132" y="96"></text>
+              <text class="d-value" x="132" y="150"><tspan id="d-num">0</tspan><tspan class="unit" dx="7" id="d-unit">A</tspan></text>
+              <circle class="d-knob" id="d-knob" r="12"/>
+            </svg>
+          </div>
+          <button type="button" class="step-btn" id="inc-btn" aria-label="زيادة القيمة">+</button>
+        </div>
+        <p id="dial-hint">اسحب القرص أو اضغط <span class="num">−</span> و <span class="num">+</span></p>
+        <button type="button" class="btn primary wide" id="submit-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.300 6.800a8 8 0 1 0 11.400 0"/></svg>
+          شغّل الدائرة
+        </button>
+      </div>
+
+      <div id="result-ok" class="result" hidden role="status">
+        <div class="ok-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500 9.500 17 19 7.500"/></svg></div>
+        <div class="ok-title">أضاء المصباح!</div>
+        <div class="ok-points num" id="ok-total">+10</div>
+        <div class="ok-break" id="ok-break"></div>
+        <div class="ok-streak" id="ok-streak" hidden></div>
+      </div>
+
+      <div id="explain" class="result" hidden role="status">
+        <div class="ex-head">
+          <span class="ex-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="explain-icon" d="M6 6l12 12M18 6 6 18"/></svg></span>
+          <span id="explain-title">ليس تمامًا</span>
+          <span id="explain-yours"></span>
+        </div>
+        <div class="ex-answer">القيمة الصحيحة<span class="num" id="explain-value"></span></div>
+        <p id="explain-text"></p>
+        <button type="button" class="btn primary wide" id="next-btn">التالي</button>
+      </div>
+    </section>
+
+    <!-- شاشة البداية -->
+    <div class="screen" id="start-screen">
+      <div class="panel">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 60 60" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="30" cy="30" r="24" stroke="#eef0ff" stroke-width="3" stroke-dasharray="118 33" transform="rotate(-70 30 30)"/>
+            <path d="M33 12 19 33h10l-2 15 14-21H31z" fill="#f5b942"/>
+          </svg>
+        </div>
+        <h1>مهندس الدوائر</h1>
+        <p>أدِر القرص إلى القيمة الناقصة، ثم شغّل الدائرة قبل انتهاء الوقت.</p>
+        <div class="chips" aria-label="جولات اللعبة">
+          <span class="chip"><b class="num">1</b>أوجد التيار</span>
+          <span class="chip"><b class="num">2</b>أوجد الجهد</span>
+          <span class="chip"><b class="num">3</b>أوجد المقاومة</span>
+        </div>
+        <button type="button" class="btn primary wide" id="start-btn" onclick="startGame()">ابدأ</button>
+      </div>
+    </div>
+
+    <!-- بطاقة بين الجولات -->
+    <div class="screen" id="round-screen" hidden>
+      <div class="panel">
+        <div class="ok-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500 9.500 17 19 7.500"/></svg></div>
+        <h2 id="round-done-title"></h2>
+        <p id="round-done-stats"></p>
+        <p class="bonus-life" id="round-bonus" hidden>أداء بلا أخطاء: استعدت محاولة!</p>
+        <div class="next-round">
+          <strong id="round-next-name"></strong>
+          <span class="formula" id="round-next-formula"></span>
+        </div>
+        <button type="button" class="btn primary wide" id="round-btn">ابدأ الجولة</button>
+      </div>
+    </div>
+
+    <!-- الشاشة النهائية -->
+    <div class="screen" id="final-screen" hidden>
+      <div class="panel">
+        <div class="stars" id="stars" role="img" aria-label="النجوم"></div>
+        <h2 id="final-title"></h2>
+        <div class="final-score"><span class="num" id="final-score">0</span><small>نقطة</small></div>
+        <div class="stats">
+          <span class="stat">إجابات صحيحة<span class="num" id="final-correct">0/9</span></span>
+          <span class="stat">أطول سلسلة<span class="num" id="final-streak">0</span></span>
+        </div>
+        <div id="review"></div>
+        <button type="button" class="btn primary wide" id="replay-btn" onclick="startGame()">العب مجددًا</button>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="live" class="sr-only" aria-live="polite"></div>
+
+<script type="application/json" id="widget-config">{"type":"game","gameType":"puzzle","title":"مهندس الدوائر","rounds":3,"scoring":{"correctPoints":10,"speedBonus":5}}</script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   قائمة المهام: يستطيع المعلّم تعديلها أو الإضافة إليها بحرّية.
+   - round : رقم الجولة (1 أو 2 أو 3).
+   - find  : الكمية المجهولة: 'I' التيار، 'V' الجهد، 'R' المقاومة.
+   - اكتب الكميتين المعلومتين فقط (V بالفولت، I بالأمبير، R بالأوم).
+     الإجابة تُحسب تلقائيًا من قانون أوم V = I × R، فلا تكتبها.
+   - اختياري: max أكبر قيمة على القرص، و step مقدار الخطوة.
+   تختار اللعبة 3 مهام عشوائية من كل جولة في كل مرة.
+   ===================================================================== */
+const TASKS = [
+  // الجولة 1: أوجد التيار (إجابات أعداد صحيحة)
+  { round: 1, find: 'I', V: 12, R: 4 },
+  { round: 1, find: 'I', V: 10, R: 2 },
+  { round: 1, find: 'I', V: 24, R: 6 },
+  { round: 1, find: 'I', V: 18, R: 9 },
+  // الجولة 2: أوجد الجهد
+  { round: 2, find: 'V', I: 2, R: 6 },
+  { round: 2, find: 'V', I: 3, R: 5 },
+  { round: 2, find: 'V', I: 4, R: 5 },
+  { round: 2, find: 'V', I: 2, R: 9 },
+  // الجولة 3: أوجد المقاومة ومهام متنوعة (إجابات عشرية)
+  { round: 3, find: 'R', V: 5, I: 2 },
+  { round: 3, find: 'R', V: 9, I: 2 },
+  { round: 3, find: 'R', V: 6, I: 4 },
+  { round: 3, find: 'I', V: 6, R: 12 },
+  { round: 3, find: 'V', I: 1.5, R: 5 }
+];
+
+const TASKS_PER_ROUND = 3;   // عدد المهام في كل جولة
+const TASK_SECONDS = 25;     // زمن كل مهمة بالثواني
+const MAX_LIVES = 3;         // عدد المحاولات
+
+let CORRECT_POINTS = 10;
+let SPEED_BONUS = 5;
+
+const QTY = {
+  I: { name: 'شدة التيار', short: 'التيار', unit: 'A', unitName: 'أمبير', formula: 'I = V ÷ R', words: 'التيار = الجهد ÷ المقاومة', op: '÷', a: 'V', b: 'R' },
+  V: { name: 'فرق الجهد', short: 'الجهد', unit: 'V', unitName: 'فولت', formula: 'V = I × R', words: 'الجهد = التيار × المقاومة', op: '×', a: 'I', b: 'R' },
+  R: { name: 'المقاومة', short: 'المقاومة', unit: 'Ω', unitName: 'أوم', formula: 'R = V ÷ I', words: 'المقاومة = الجهد ÷ التيار', op: '÷', a: 'V', b: 'I' }
+};
+const ROUND_INFO = {
+  1: { name: 'أوجد التيار', formula: 'I = V ÷ R' },
+  2: { name: 'أوجد الجهد', formula: 'V = I × R' },
+  3: { name: 'أوجد المقاومة', formula: 'R = V ÷ I' }
+};
+
+const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500s-7.300-4.500-9.300-9C1.300 8.300 3.200 4.800 6.700 4.800c2 0 3.500 1 5.300 3 1.800-2 3.300-3 5.300-3 3.500 0 5.400 3.500 4 6.700-2 4.500-9.300 9-9.300 9z"/></svg>';
+const STAR = '<path d="M12 2.600l2.900 5.900 6.500.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/>';
+
+const G = {
+  phase: 'start',          // start | playing | correct | explain | between | final
+  deck: [], rounds: [],
+  roundIdx: 0, taskIdx: 0,
+  score: 0, streak: 0, best: 0, lives: MAX_LIVES, correct: 0,
+  mistakes: { I: 0, V: 0, R: 0 },
+  roundCorrect: 0, roundMistakes: 0, pips: [],
+  task: null, answer: 0, spec: { max: 10, step: 1 }, value: 0, touched: false,
+  remaining: TASK_SECONDS, paused: false, explainKind: null,
+  pending: 0
+};
+
+const $ = function (id) { return document.getElementById(id); };
+let els = {};
+let rafId = 0, lastT = 0, lastSec = -1, hintTimer = 0;
+
+/* ---------- helpers ---------- */
+function fmt(n) { return String(Math.round(n * 100) / 100); }
+function num(html) { return '<span class="num" dir="ltr">' + html + '</span>'; }
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function pos(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
+function isValid(t) {
+  if (!t || !QTY[t.find]) return false;
+  const q = QTY[t.find];
+  return pos(t[q.a]) && pos(t[q.b]);
+}
+function solve(t) {
+  if (t.find === 'I') return t.V / t.R;
+  if (t.find === 'V') return t.I * t.R;
+  return t.V / t.I;
+}
+function dialSpec(t, ans) {
+  let step = pos(t.step) ? t.step : (t.round >= 3 ? 0.5 : 1);
+  const fits = function (s) { return Math.abs(ans / s - Math.round(ans / s)) < 1e-6; };
+  if (!fits(step)) step = [0.5, 0.25, 0.1, 0.05, 0.01].find(fits) || 0.01;
+  let max = pos(t.max) ? t.max : ({ I: 10, V: t.round >= 3 ? 12 : 24, R: 10 })[t.find];
+  if (ans > max) max = Math.ceil(ans * 1.4 / 5) * 5;
+  return { max: max, step: step };
+}
+function say(text) { els.live.textContent = ''; els.live.textContent = text; }
+function restartAnim(el, cls) { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+function clearPending() { clearTimeout(G.pending); G.pending = 0; }
+function focusIfActive(el) {
+  // لا ننتزع التركيز من الصفحة الحاضنة: ننقله فقط إذا كان داخل هذه الصفحة أصلًا
+  try { if (document.hasFocus()) el.focus({ preventScroll: true }); } catch (e) {}
+}
+
+/* ---------- deck / state ---------- */
+function buildDeck() {
+  const valid = TASKS.filter(isValid);
+  G.rounds = Array.from(new Set(valid.map(function (t) { return t.round; }))).sort(function (a, b) { return a - b; });
+  G.deck = G.rounds.map(function (r) {
+    return shuffle(valid.filter(function (t) { return t.round === r; })).slice(0, TASKS_PER_ROUND);
+  });
+}
+function totalTasks() { return G.deck.reduce(function (s, r) { return s + r.length; }, 0); }
+function resetGame() {
+  clearPending();
+  buildDeck();
+  G.roundIdx = 0; G.taskIdx = 0;
+  G.score = 0; G.streak = 0; G.best = 0; G.lives = MAX_LIVES; G.correct = 0;
+  G.mistakes = { I: 0, V: 0, R: 0 };
+  G.roundCorrect = 0; G.roundMistakes = 0; G.pips = [];
+  G.paused = false;
+  els.timer.classList.remove('paused');
+}
+function roundInfo(idx) {
+  const r = G.rounds[idx];
+  const first = G.deck[idx] && G.deck[idx][0];
+  return ROUND_INFO[r] || { name: 'أوجد ' + QTY[first.find].short, formula: QTY[first.find].formula };
+}
+
+/* ---------- global entry points ---------- */
+function startGame() {
+  resetGame();
+  if (!G.deck.length) return;
+  hideScreens();
+  renderHud();
+  loadTask();
+  focusIfActive(els.dial);
+}
+
+function jumpToRound(n) {
+  if (G.phase === 'start' || G.phase === 'final' || !G.deck.length) resetGame();
+  if (!G.deck.length) return;
+  let idx = G.rounds.indexOf(n);
+  if (idx < 0) idx = Math.min(G.deck.length - 1, Math.max(0, n - 1));
+  clearPending();
+  G.roundIdx = idx; G.taskIdx = 0;
+  G.roundCorrect = 0; G.roundMistakes = 0; G.pips = [];
+  hideScreens();
+  renderHud();
+  loadTask();
+}
+
+/* ---------- task flow ---------- */
+function loadTask() {
+  clearPending();
+  const t = G.deck[G.roundIdx][G.taskIdx];
+  G.task = t;
+  G.answer = solve(t);
+  G.spec = dialSpec(t, G.answer);
+  G.value = 0; G.touched = false;
+  G.remaining = TASK_SECONDS; lastSec = -1;
+  G.explainKind = null;
+  G.phase = 'playing';
+  renderTask();
+  renderTimer();
+}
+
+function renderTask() {
+  const t = G.task, q = QTY[t.find], info = roundInfo(G.roundIdx);
+  els.roundName.innerHTML = 'الجولة ' + num(G.roundIdx + 1) + ' · ' + info.name;
+  els.prompt.innerHTML = 'أوجد <span class="q">' + q.name + '</span> ' + num(t.find);
+  els.dialTitle.innerHTML = 'اضبط <span class="q">' + q.name + '</span> ثم شغّل الدائرة';
+  els.roundNum.textContent = G.roundIdx + 1;
+  els.roundTotal.textContent = G.deck.length;
+  renderPips();
+
+  // circuit
+  const c = els.circuit;
+  c.classList.remove('live', 'lamp-on', 'flicker');
+  c.setAttribute('data-find', t.find);
+  ['I', 'V', 'R'].forEach(function (k) {
+    const tag = $('tag-' + k);
+    tag.classList.remove('unknown', 'solved', 'revealed');
+    if (k === t.find) { tag.classList.add('unknown'); $('val-' + k).textContent = '?'; }
+    else $('val-' + k).textContent = fmt(t[k]) + ' ' + QTY[k].unit;
+  });
+  c.setAttribute('aria-label', 'دائرة كهربائية: ' + ['V', 'R', 'I'].map(function (k) {
+    return QTY[k].short + ' ' + (k === t.find ? 'مجهول' : fmt(t[k]) + ' ' + QTY[k].unitName);
+  }).join('، '));
+
+  // dial
+  renderDialScale();
+  els.dName.textContent = q.name;
+  els.dUnit.textContent = q.unit;
+  els.dial.setAttribute('aria-label', 'قرص ' + q.name);
+  els.dial.setAttribute('aria-valuemax', G.spec.max);
+  els.dial.setAttribute('aria-disabled', 'false');
+  renderDialValue();
+  showResult(null);
+  resetHint();
+}
+
+function renderPips() {
+  const n = G.deck[G.roundIdx].length;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const cls = G.pips[i] ? G.pips[i] : (i === G.taskIdx && G.phase !== 'start' ? 'now' : '');
+    html += '<span class="pip ' + cls + '"></span>';
+  }
+  els.pips.innerHTML = html;
+}
+
+function showResult(which) {
+  els.resultOk.hidden = which !== 'ok';
+  els.explain.hidden = which !== 'explain';
+  els.controls.classList.toggle('showing-result', !!which);
+  els.dial.setAttribute('aria-disabled', which ? 'true' : 'false');
+}
+
+function resetHint() {
+  clearTimeout(hintTimer);
+  els.hint.classList.remove('alert');
+  els.hint.innerHTML = 'اسحب القرص أو اضغط ' + num('−') + ' و ' + num('+');
+}
+
+function submitAnswer() {
+  if (G.phase !== 'playing') return;
+  if (!G.touched) {
+    // لا نعاقب ضغطة غير مقصودة قبل تحريك القرص
+    els.hint.classList.add('alert');
+    els.hint.textContent = 'أدِر القرص أولًا لتختار قيمة';
+    restartAnim(els.dial, 'nudge');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(resetHint, 1800);
+    return;
+  }
+  if (Math.abs(G.value - G.answer) < 1e-6) onCorrect();
+  else onFail('wrong');
+}
+
+function onCorrect() {
+  const t = G.task, q = QTY[t.find];
+  const bonus = Math.max(0, Math.round(SPEED_BONUS * G.remaining / TASK_SECONDS));
+  const gained = CORRECT_POINTS + bonus;
+  G.phase = 'correct';
+  G.score += gained;
+  G.streak += 1; G.best = Math.max(G.best, G.streak);
+  G.correct += 1; G.roundCorrect += 1;
+  G.pips[G.taskIdx] = 'ok';
+
+  els.circuit.classList.add('live', 'lamp-on');
+  const tag = $('tag-' + t.find);
+  tag.classList.remove('unknown'); tag.classList.add('solved');
+  $('val-' + t.find).textContent = fmt(G.answer) + ' ' + q.unit;
+
+  els.okTotal.textContent = '+' + gained;
+  els.okBreak.innerHTML = bonus > 0
+    ? num(CORRECT_POINTS) + ' للإجابة + ' + num(bonus) + ' للسرعة'
+    : num(CORRECT_POINTS) + ' للإجابة الصحيحة';
+  els.okStreak.hidden = G.streak < 2;
+  els.okStreak.innerHTML = 'سلسلة من ' + num(G.streak) + ' إجابات متتالية';
+  showResult('ok');
+  renderHud();
+  renderPips();
+  els.scorePop.textContent = '+' + gained;
+  restartAnim(els.scorePop, 'go');
+  restartAnim(els.score, 'bump');
+  restartAnim(els.hudStreak, 'bump');
+  say('إجابة صحيحة. ' + gained + ' نقطة.');
+  clearPending();
+  G.pending = setTimeout(advance, 1200);
+}
+
+function explainHtml(t) {
+  const q = QTY[t.find];
+  return q.words + ' = ' + num(fmt(t[q.a]) + ' ' + q.op + ' ' + fmt(t[q.b]) + ' = ' + fmt(G.answer) + ' ' + q.unit);
+}
+
+function onFail(kind) {   // kind: wrong | timeout
+  const t = G.task, q = QTY[t.find];
+  G.phase = 'explain'; G.explainKind = kind;
+  G.lives = Math.max(0, G.lives - 1);
+  G.streak = 0;
+  G.mistakes[t.find] += 1; G.roundMistakes += 1;
+  G.pips[G.taskIdx] = 'bad';
+
+  if (kind === 'wrong') restartAnim(els.circuit, 'flicker');
+  restartAnim(els.card, 'shake');
+  fillExplain(kind);
+  renderHud(true);
+  renderPips();
+  say((kind === 'timeout' ? 'انتهى الوقت. ' : 'إجابة غير صحيحة. ') + 'القيمة الصحيحة ' + fmt(G.answer) + ' ' + q.unitName + '.');
+}
+
+function fillExplain(kind) {
+  const t = G.task, q = QTY[t.find];
+  const tag = $('tag-' + t.find);
+  tag.classList.remove('unknown', 'solved'); tag.classList.add('revealed');
+  $('val-' + t.find).textContent = fmt(G.answer) + ' ' + q.unit;
+
+  els.explain.classList.toggle('neutral', kind !== 'wrong');
+  els.explainIcon.setAttribute('d', kind === 'wrong' ? 'M6 6l12 12M18 6 6 18'
+    : kind === 'timeout' ? 'M12 6v6l4 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'
+    : 'M12 17v.500M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400');
+  els.explainTitle.textContent = kind === 'wrong' ? 'المصباح لم يُضئ' : kind === 'timeout' ? 'انتهى الوقت' : 'طريقة الحل';
+  els.explainYours.innerHTML = kind === 'wrong' ? 'إجابتك ' + num(fmt(G.value) + ' ' + q.unit) : '';
+  els.explainYours.hidden = kind !== 'wrong';
+  els.explainValue.textContent = fmt(G.answer) + ' ' + q.unit;
+  els.explainText.innerHTML = explainHtml(t);
+  els.nextBtn.textContent = (kind !== 'reveal' && G.lives <= 0) ? 'اعرض النتيجة' : 'التالي';
+  showResult('explain');
+  focusIfActive(els.nextBtn);
+}
+
+function revealAnswer() {
+  if (G.phase === 'start') startGame();
+  if (G.phase !== 'playing') return;
+  G.phase = 'explain'; G.explainKind = 'reveal';
+  G.pips[G.taskIdx] = 'skip';
+  G.streak = 0;
+  els.circuit.classList.add('live', 'lamp-on');
+  fillExplain('reveal');
+  renderHud();
+  renderPips();
+}
+
+function hideReveal() {
+  if (G.phase !== 'explain' || G.explainKind !== 'reveal') return;
+  G.phase = 'playing'; G.explainKind = null;
+  G.pips[G.taskIdx] = undefined;
+  const t = G.task;
+  els.circuit.classList.remove('live', 'lamp-on');
+  const tag = $('tag-' + t.find);
+  tag.classList.remove('revealed'); tag.classList.add('unknown');
+  showResult(null);
+  renderDialValue();
+  renderPips();
+}
+
+function nextAfterExplain() {
+  if (G.phase !== 'explain') return;
+  if (G.lives <= 0 && G.explainKind !== 'reveal') { showFinal(false); return; }
+  advance();
+}
+
+function advance() {
+  clearPending();
+  G.taskIdx += 1;
+  if (G.taskIdx < G.deck[G.roundIdx].length) { loadTask(); focusIfActive(els.dial); return; }
+  if (G.roundIdx >= G.deck.length - 1) { showFinal(true); return; }
+  showBetween();
+}
+
+function showBetween() {
+  G.phase = 'between';
+  const done = G.roundIdx + 1, n = G.deck[G.roundIdx].length;
+  const bonus = G.roundMistakes === 0 && G.roundCorrect === n && G.lives < MAX_LIVES;
+  if (bonus) G.lives += 1;
+  const next = roundInfo(G.roundIdx + 1);
+  els.roundDoneTitle.innerHTML = 'أنهيت الجولة ' + num(done);
+  els.roundDoneStats.innerHTML = 'أصلحت ' + num(G.roundCorrect + ' / ' + n) + ' من الدوائر';
+  els.roundBonus.hidden = !bonus;
+  els.roundNextName.innerHTML = 'الجولة ' + num(done + 1) + ': ' + next.name;
+  els.roundNextFormula.textContent = next.formula;
+  els.roundBtn.innerHTML = 'ابدأ الجولة ' + num(done + 1);
+  renderHud(false, bonus);
+  els.roundScreen.hidden = false;
+  focusIfActive(els.roundBtn);
+}
+
+function continueRound() {
+  if (G.phase !== 'between') return;
+  G.roundIdx += 1; G.taskIdx = 0;
+  G.roundCorrect = 0; G.roundMistakes = 0; G.pips = [];
+  hideScreens();
+  renderHud();
+  loadTask();
+  focusIfActive(els.dial);
+}
+
+function showFinal(won) {
+  clearPending();
+  G.phase = 'final';
+  const total = totalTasks();
+  const stars = (won && G.correct >= total - 1) ? 3 : (G.correct >= Math.ceil(total * 0.55) ? 2 : 1);
+  let html = '';
+  for (let i = 1; i <= 3; i++) html += '<svg viewBox="0 0 24 24" class="' + (i <= stars ? 'lit' : '') + '" aria-hidden="true">' + STAR + '</svg>';
+  els.stars.innerHTML = html;
+  els.stars.setAttribute('aria-label', stars + ' من 3 نجوم');
+  els.finalTitle.textContent = !won ? 'محاولة جيدة، جرّب مرة أخرى!' : (stars === 3 ? 'مهندس بارع!' : 'أنجزت المهمة!');
+  els.finalScore.textContent = G.score;
+  els.finalCorrect.textContent = G.correct + ' / ' + total;
+  els.finalStreak.textContent = G.best;
+
+  const missed = ['I', 'V', 'R'].filter(function (k) { return G.mistakes[k] > 0; })
+    .sort(function (a, b) { return G.mistakes[b] - G.mistakes[a]; });
+  if (missed.length) {
+    els.review.className = '';
+    els.review.innerHTML = '<span>راجع قبل المحاولة القادمة:</span>' + missed.map(function (k) {
+      return '<div class="row"><span>' + QTY[k].words + '</span><span class="formula" dir="ltr">' + QTY[k].formula + '</span></div>';
+    }).join('');
+  } else if (G.correct >= total) {
+    els.review.className = 'clean';
+    els.review.innerHTML = '<span>بلا أي خطأ! أتقنت قانون أوم بصوره الثلاث.</span>';
+  } else {
+    els.review.className = '';
+    els.review.innerHTML = '<div class="row"><span>تذكّر قانون أوم:</span><span class="formula" dir="ltr">V = I × R</span></div>';
+  }
+  els.roundScreen.hidden = true;
+  els.finalScreen.hidden = false;
+  say('انتهت اللعبة. مجموعك ' + G.score + ' نقطة.');
+  focusIfActive(els.replayBtn);
+}
+
+function hideScreens() {
+  els.startScreen.hidden = true;
+  els.roundScreen.hidden = true;
+  els.finalScreen.hidden = true;
+}
+
+/* ---------- HUD ---------- */
+function renderHud(lostLife, gainedLife) {
+  els.score.textContent = G.score;
+  els.streak.textContent = G.streak;
+  els.hudStreak.classList.toggle('on', G.streak >= 1);
+  els.hudStreak.classList.toggle('hot', G.streak >= 3);
+  els.hudStreak.setAttribute('aria-label', 'السلسلة ' + G.streak);
+  els.roundNum.textContent = Math.min(G.roundIdx + 1, Math.max(1, G.deck.length));
+  els.roundTotal.textContent = G.deck.length || 3;
+  let html = '';
+  for (let i = 0; i < MAX_LIVES; i++) html += HEART;
+  els.lives.innerHTML = html;
+  const hearts = els.lives.querySelectorAll('.heart');
+  hearts.forEach(function (h, i) {
+    if (i >= G.lives) h.classList.add('lost');
+    if (lostLife && i === G.lives) h.classList.add('losing');
+    if (gainedLife && i === G.lives - 1) h.classList.add('gain');
+  });
+  els.lives.setAttribute('aria-label', 'المحاولات المتبقية ' + G.lives + ' من ' + MAX_LIVES);
+}
+
+function renderTimer() {
+  const f = Math.max(0, Math.min(1, G.remaining / TASK_SECONDS));
+  els.timerFill.style.width = (f * 100).toFixed(2) + '%';
+  const s = Math.ceil(G.remaining);
+  if (s !== lastSec) {
+    lastSec = s;
+    els.timerNum.textContent = s;
+    els.timer.setAttribute('aria-valuenow', s);
+    els.timer.classList.toggle('warn', s <= 10 && s > 5);
+    els.timer.classList.toggle('danger', s <= 5);
+    els.timerLabel.classList.toggle('danger', s <= 5);
+  }
+}
+
+function setPaused(p) {
+  G.paused = !!p;
+  els.timer.classList.toggle('paused', G.paused);
+}
+
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  const dt = Math.min(250, Math.max(0, now - lastT));
+  lastT = now;
+  if (G.phase !== 'playing' || G.paused) return;
+  G.remaining -= dt / 1000;
+  if (G.remaining <= 0) {
+    G.remaining = 0;
+    renderTimer();
+    onFail('timeout');
+    return;
+  }
+  renderTimer();
+}
+function startLoop() { cancelAnimationFrame(rafId); lastT = performance.now(); rafId = requestAnimationFrame(frame); }
+function stopLoop() { cancelAnimationFrame(rafId); rafId = 0; }
+
+/* ---------- dial ---------- */
+const DC = 132, DR = 84, A0 = 135, SWEEP = 270;
+function pt(r, deg) {
+  const a = deg * Math.PI / 180;
+  return [(DC + r * Math.cos(a)).toFixed(2), (DC + r * Math.sin(a)).toFixed(2)];
+}
+function arcPath(r, d0, d1) {
+  const p0 = pt(r, d0), p1 = pt(r, d1);
+  return 'M' + p0[0] + ' ' + p0[1] + 'A' + r + ' ' + r + ' 0 ' + (d1 - d0 > 180 ? 1 : 0) + ' 1 ' + p1[0] + ' ' + p1[1];
+}
+function renderDialScale() {
+  const max = G.spec.max, step = G.spec.step;
+  const n = Math.max(1, Math.round(max / step));
+  const every = Math.ceil(n / 60);
+  const labels = {};
+  const whole = function (x) { return Math.abs(x - Math.round(x)) < 1e-6; };
+  const gap = [0.5, 1, 2, 2.5, 3, 4, 5, 6, 10, 20, 25, 50, 100].find(function (c) {
+    return max / c <= 6 && whole(max / c) && whole(c / step);
+  }) || max;
+  for (let v = 0; v <= max + 1e-9; v += gap) labels[Math.round(v / step)] = v;
+  let ticks = '', texts = '';
+  for (let i = 0; i <= n; i++) {
+    const isLabel = Object.prototype.hasOwnProperty.call(labels, i);
+    if (i % every !== 0 && !isLabel) continue;
+    const v = i * step, deg = A0 + SWEEP * i / n;
+    const isWhole = step < 1 && whole(v);
+    const a = pt(96, deg), b = pt(isLabel ? 106 : (isWhole ? 103 : 100), deg);
+    ticks += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"' + (isLabel ? ' class="long"' : '') + '/>';
+    if (isLabel) {
+      const p = pt(120, deg);
+      texts += '<text x="' + p[0] + '" y="' + p[1] + '">' + fmt(labels[i]) + '</text>';
+    }
+  }
+  els.dTicks.innerHTML = ticks;
+  els.dLabels.innerHTML = texts;
+  els.dTrack.setAttribute('d', arcPath(DR, A0, A0 + SWEEP));
+}
+function renderDialValue() {
+  const q = QTY[G.task.find];
+  const f = G.spec.max ? G.value / G.spec.max : 0;
+  const deg = A0 + SWEEP * f;
+  const k = pt(DR, deg);
+  els.dKnob.setAttribute('cx', k[0]); els.dKnob.setAttribute('cy', k[1]);
+  if (f > 0.002) { els.dFill.setAttribute('d', arcPath(DR, A0, deg)); els.dFill.style.display = ''; }
+  else els.dFill.style.display = 'none';
+  els.dNum.textContent = fmt(G.value);
+  els.dial.setAttribute('aria-valuenow', G.value);
+  els.dial.setAttribute('aria-valuetext', fmt(G.value) + ' ' + q.unitName);
+  if (G.phase === 'playing' || G.phase === 'start') {
+    $('val-' + G.task.find).textContent = G.touched ? fmt(G.value) + ' ' + q.unit : '?';
+  }
+}
+function setValue(v, user) {
+  if (G.phase !== 'playing') return;
+  const max = G.spec.max, step = G.spec.step;
+  v = Math.min(max, Math.max(0, Number(v) || 0));
+  v = +(Math.round(v / step) * step).toFixed(4);
+  G.value = Math.min(max, v);
+  if (user) {
+    G.touched = true;
+    if (els.hint.classList.contains('alert')) resetHint();
+  }
+  renderDialValue();
+}
+function nudge(dir) { setValue(G.value + dir * G.spec.step, true); }
+
+function bindDial() {
+  const dial = els.dial;
+  let dragging = false;
+  function move(e, initial) {
+    const r = dial.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < r.width * 0.1) return;
+    const rel = ((Math.atan2(dy, dx) * 180 / Math.PI - A0) % 360 + 360) % 360;
+    const f = rel <= SWEEP ? rel / SWEEP : (rel > SWEEP + (360 - SWEEP) / 2 ? 0 : 1);
+    const cur = G.spec.max ? G.value / G.spec.max : 0;
+    if (!initial && Math.abs(f - cur) > 0.55) return;   // لا نقفز بين الطرفين عبر الفجوة
+    setValue(f * G.spec.max, true);
+  }
+  dial.addEventListener('pointerdown', function (e) {
+    if (G.phase !== 'playing' || e.button > 0) return;
+    dragging = true;
+    dial.classList.add('dragging');
+    try { dial.setPointerCapture(e.pointerId); } catch (err) {}
+    move(e, true);
+  });
+  dial.addEventListener('pointermove', function (e) { if (dragging) move(e, false); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+    dial.addEventListener(ev, function () { dragging = false; dial.classList.remove('dragging'); });
+  });
+  dial.addEventListener('keydown', function (e) {
+    if (G.phase !== 'playing') return;
+    const s = G.spec.step;
+    let handled = true;
+    switch (e.key) {
+      case 'ArrowUp': case 'ArrowRight': setValue(G.value + s, true); break;
+      case 'ArrowDown': case 'ArrowLeft': setValue(G.value - s, true); break;
+      case 'PageUp': setValue(G.value + 5 * s, true); break;
+      case 'PageDown': setValue(G.value - 5 * s, true); break;
+      case 'Home': setValue(0, true); break;
+      case 'End': setValue(G.spec.max, true); break;
+      case 'Enter': submitAnswer(); break;
+      default: handled = false;
+    }
+    if (handled) e.preventDefault();
+  });
+}
+function bindStep(btn, dir) {
+  let t1 = 0, t2 = 0;
+  function stop() { clearTimeout(t1); clearInterval(t2); }
+  btn.addEventListener('pointerdown', function (e) {
+    if (e.button > 0 || G.phase !== 'playing') return;
+    stop();
+    nudge(dir);
+    t1 = setTimeout(function () { t2 = setInterval(function () { nudge(dir); }, 85); }, 420);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+  btn.addEventListener('click', function (e) { if (e.detail === 0) nudge(dir); });   // لوحة المفاتيح
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+}
+
+/* ---------- teacher spotlight (HIGHLIGHT / ANNOTATE) ---------- */
+const spots = new Map();
+function clearSpot(key) {
+  const s = spots.get(key);
+  if (!s) return;
+  clearInterval(s.iv); clearTimeout(s.to);
+  s.ring.remove(); if (s.tip) s.tip.remove();
+  spots.delete(key);
+}
+function query(sel) {
+  if (typeof sel !== 'string' || !sel) return null;
+  try { return document.querySelector(sel); } catch (e) { return null; }
+}
+function spotlight(sel, content, ms) {
+  const el = query(sel);
+  if (!el) return false;
+  clearSpot(sel);
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+  const ring = document.createElement('div');
+  ring.className = 'tw-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  let tip = null;
+  if (content != null && String(content).trim()) {
+    tip = document.createElement('div');
+    tip.className = 'tw-tip';
+    tip.setAttribute('dir', 'auto');
+    tip.setAttribute('role', 'status');
+    tip.textContent = String(content);
+  }
+  document.body.appendChild(ring);
+  if (tip) document.body.appendChild(tip);
+  function place() {
+    const r = el.getBoundingClientRect();
+    const visible = r.width > 0 || r.height > 0;
+    ring.style.display = visible ? '' : 'none';
+    if (tip) tip.style.display = visible ? '' : 'none';
+    if (!visible) return;
+    const pad = 6;
+    ring.style.left = (r.left - pad) + 'px';
+    ring.style.top = (r.top - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px';
+    ring.style.height = (r.height + pad * 2) + 'px';
+    const br = getComputedStyle(el).borderRadius;
+    ring.style.borderRadius = (br && br.indexOf('%') >= 0) ? br : ((parseFloat(br) || 10) + pad) + 'px';
+    if (tip) {
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const below = r.bottom + 14, above = r.top - th - 14;
+      // العنصر في النصف السفلي: نضع التلميح فوقه حتى لا يغطي الأزرار
+      let top = (r.top + r.height / 2 > vh * 0.55 && above >= 8) ? above : below;
+      if (top + th > vh - 8) top = above;
+      if (top < 8) top = Math.max(8, Math.min(vh - th - 8, r.top + 10));
+      const left = Math.max(8, Math.min(vw - tw - 8, r.left + r.width / 2 - tw / 2));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+  }
+  place();
+  spots.set(sel, {
+    ring: ring, tip: tip,
+    iv: setInterval(place, 150),
+    to: setTimeout(function () { clearSpot(sel); }, ms)
+  });
+  return true;
+}
+function revealElement(sel) {
+  const el = query(sel);
+  if (!el) return;
+  if (el === els.explain) { revealAnswer(); }
+  else { el.hidden = false; el.removeAttribute('hidden'); el.classList.remove('hidden'); }
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+}
+
+function applyState(s) {
+  if (!s || typeof s !== 'object') return;
+  if (s.start === true) startGame();
+  if (s.round != null && isFinite(Number(s.round))) jumpToRound(Math.round(Number(s.round)));
+  if ('paused' in s) setPaused(s.paused);
+  if (typeof s.value === 'number' && isFinite(s.value)) setValue(s.value, true);
+  if (s.submit === true) submitAnswer();
+  if (s.showAnswer === true) revealAnswer();
+  else if (s.showAnswer === false) hideReveal();
+}
+
+window.addEventListener('message', function (event) {
+  var data = event.data || {};
+  if (typeof data !== 'object') return;
+  switch (data.type) {
+    case 'SET_WIDGET_STATE':
+      applyState(data.state);
+      break;
+    case 'HIGHLIGHT_ELEMENT':
+      spotlight(data.target, data.content, 2500);
+      break;
+    case 'ANNOTATE_ELEMENT':
+      spotlight(data.target, data.content, 4000);
+      break;
+    case 'REVEAL_ELEMENT':
+      revealElement(data.target);
+      break;
+  }
+});
+
+/* ---------- init ---------- */
+document.addEventListener('DOMContentLoaded', function () {
+  els = {
+    live: $('live'), card: $('task-card'), circuit: $('circuit'), controls: $('controls'),
+    roundName: $('round-name'), prompt: $('task-prompt'), pips: $('task-pips'),
+    roundNum: $('round-num'), roundTotal: $('round-total'),
+    score: $('score'), scorePop: $('score-pop'), streak: $('streak'), hudStreak: $('hud-streak'), lives: $('lives'),
+    timer: $('timer'), timerFill: $('timer-fill'), timerNum: $('timer-num'), timerLabel: $('timer-label'),
+    dial: $('answer-dial'), dialTitle: $('dial-title'), hint: $('dial-hint'),
+    dTrack: $('d-track'), dFill: $('d-fill'), dTicks: $('d-ticks'), dLabels: $('d-labels'),
+    dKnob: $('d-knob'), dName: $('d-name'), dNum: $('d-num'), dUnit: $('d-unit'),
+    submit: $('submit-btn'), resultOk: $('result-ok'), okTotal: $('ok-total'), okBreak: $('ok-break'), okStreak: $('ok-streak'),
+    explain: $('explain'), explainIcon: $('explain-icon'), explainTitle: $('explain-title'), explainYours: $('explain-yours'),
+    explainValue: $('explain-value'), explainText: $('explain-text'), nextBtn: $('next-btn'),
+    startScreen: $('start-screen'), roundScreen: $('round-screen'), finalScreen: $('final-screen'),
+    roundDoneTitle: $('round-done-title'), roundDoneStats: $('round-done-stats'), roundBonus: $('round-bonus'),
+    roundNextName: $('round-next-name'), roundNextFormula: $('round-next-formula'), roundBtn: $('round-btn'),
+    stars: $('stars'), finalTitle: $('final-title'), finalScore: $('final-score'), finalCorrect: $('final-correct'),
+    finalStreak: $('final-streak'), review: $('review'), replayBtn: $('replay-btn')
+  };
+
+  try {
+    const cfg = JSON.parse($('widget-config').textContent);
+    if (cfg && cfg.scoring) {
+      if (pos(cfg.scoring.correctPoints)) CORRECT_POINTS = cfg.scoring.correctPoints;
+      if (typeof cfg.scoring.speedBonus === 'number' && cfg.scoring.speedBonus >= 0) SPEED_BONUS = cfg.scoring.speedBonus;
+    }
+  } catch (e) {}
+  els.timer.setAttribute('aria-valuemax', TASK_SECONDS);
+
+  bindDial();
+  bindStep($('dec-btn'), -1);
+  bindStep($('inc-btn'), 1);
+  els.submit.addEventListener('click', submitAnswer);
+  els.nextBtn.addEventListener('click', nextAfterExplain);
+  els.roundBtn.addEventListener('click', continueRound);
+
+  // معاينة خلف شاشة البداية (المؤقّت متوقف حتى يبدأ اللعب)
+  resetGame();
+  if (G.deck.length) {
+    G.task = G.deck[0][0];
+    G.answer = solve(G.task);
+    G.spec = dialSpec(G.task, G.answer);
+    G.phase = 'start';
+    renderTask();
+    renderTimer();
+  }
+  renderHud();
+
+  document.addEventListener('visibilitychange', function () {
+    document.body.classList.toggle('is-hidden', document.hidden);
+    if (document.hidden) stopLoop(); else startLoop();
+  });
+  if (!document.hidden) startLoop();
+});
+</script>
+</body>
+</html>
