@@ -65,3 +65,38 @@ vi.mock('@/lib/utils/fetch-event-source', async (importOriginal) => {
     }),
   };
 });
+
+/**
+ * Alostad tracks its production `openmaic.yml` at the repository root (the
+ * deployment's own provider configuration, naming its secrets as `${VAR}`).
+ * Upstream ships no such file, and its suites assume a working directory
+ * without one: read from the repo root, the tracked file either stops every
+ * configuration load ("environment variable ... is not set") or, with the
+ * variables exported, configures providers the test never declared.
+ *
+ * So the unit suite never reads THAT file implicitly: a load that would fall
+ * back to `<repo>/openmaic.yml` answers "no file", exactly as on a clean
+ * upstream checkout. Everything explicit still reads the real thing — a test
+ * that names a file through `OPENMAIC_CONFIG`, one that runs in a directory of
+ * its own, and `tests/server/model-config/deployment-config.test.ts`, which
+ * parses the tracked file on purpose.
+ */
+vi.mock('@/lib/server/model-config/openmaic-yml', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/server/model-config/openmaic-yml')>();
+  const repoRoot = resolve(__dirname, '..');
+  const loadModelConfigFile: typeof actual.loadModelConfigFile = (
+    env = process.env,
+    cwd = process.cwd(),
+  ) => {
+    if (!env.OPENMAIC_CONFIG?.trim() && resolve(cwd) === repoRoot) return null;
+    return actual.loadModelConfigFile(env, cwd);
+  };
+  return {
+    ...actual,
+    loadModelConfigFile,
+    // Mirrors the original, which calls the loader directly.
+    validateModelConfiguration: () => {
+      loadModelConfigFile();
+    },
+  };
+});

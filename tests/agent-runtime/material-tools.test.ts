@@ -612,7 +612,7 @@ describe('material agent tools', () => {
         ensureOwnerExtraction: vi.fn().mockResolvedValue({ status: 'failed', queued: false }),
         waitPollIntervalMs: 1,
         waitForDelay: vi.fn().mockResolvedValue(undefined),
-        locale: () => locale,
+        locale: () => locale as never,
       });
       const results = [
         await tool(tools, 'list_materials').execute('c1', { scope: 'library' } as never),
@@ -666,7 +666,7 @@ describe('material agent tools', () => {
             }),
           }),
           readText: vi.fn(),
-          locale: () => 'zh-CN',
+          locale: () => 'zh-CN' as never,
         }),
         'read_material',
       );
@@ -723,7 +723,7 @@ describe('material agent tools', () => {
         }),
       }),
       readText,
-      locale: () => 'zh-CN',
+      locale: () => 'zh-CN' as never,
     });
     const result = await tool(tools, 'read_material').execute('c1', {
       materialId: 'src_a',
@@ -801,7 +801,7 @@ describe('material agent tools', () => {
       buildMaterialTools({
         sessionId: 'ses_1',
         getMaterial: vi.fn().mockResolvedValue(null),
-        locale: () => locale,
+        locale: () => locale as never,
       }),
       'read_material',
     );

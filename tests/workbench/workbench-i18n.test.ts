@@ -133,7 +133,7 @@ describe('workbench copy covers every supported locale', () => {
 
     const overlayLocales = supportedLocales
       .map((locale) => locale.code)
-      .filter((code) => code !== 'zh-CN' && code !== 'en-US');
+      .filter((code) => (code as string) !== 'zh-CN' && code !== 'en-US');
     // Alostad ships ar-SA + en-US, so exactly one supported locale (ar-SA)
     // still reads its raw overlay file here.
     expect(overlayLocales).toHaveLength(1);

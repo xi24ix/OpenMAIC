@@ -450,8 +450,10 @@ const scenes = [
         'الآن دوركم. هذه دائرة حقيقية تتحكّمون فيها. أجيبوا أولًا عن سؤال التوقّع، ثم جرّبوا.',
       ),
       highlight('#predict', 'توقّع أولًا، ثم تحقّق بالتجربة.'),
-      setState({ unlock: true, resistance: 4, voltage: 12 }),
+      // 6 V then 10 V on 4 Ω: a demo that leaves the «3 A» challenge unsolved.
+      setState({ unlock: true, resistance: 4, voltage: 6 }),
       highlight('#v-slider', 'حرّك فرق الجهد.'),
+      setState({ voltage: 10 }),
       speech(
         'حرّكْ فرقَ الجُهد… فيزداد التيار، ويتوهّج المصباح، ويرتسم أمامك خطٌّ مستقيم.',
         'raise-voltage.mp3',

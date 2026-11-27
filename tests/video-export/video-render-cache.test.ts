@@ -228,7 +228,7 @@ describe('video render ZIP retry cache', () => {
     options().setOptions({ resolution: '1080p', burnInSubtitles: false });
     await start();
     expect(mocks.build).toHaveBeenCalledOnce();
-    await start('fr-FR');
+    await start('fr-FR' as never);
     expect(mocks.build).toHaveBeenCalledTimes(2);
   });
 

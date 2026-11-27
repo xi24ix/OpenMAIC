@@ -1275,19 +1275,34 @@ html.voxel-style .voxel-page .aurora-brand {
     height: auto;
     flex-wrap: wrap;
     justify-content: flex-start;
-    gap: 10px;
-  }
-  .w3-chips {
     gap: 8px;
-    flex-wrap: wrap;
+  }
+  /* One flowing set of controls: the chips join the row's own wrap (instead
+     of wrapping as a block under the paperclip), with the two round buttons
+     first, so a phone gets two even rows rather than three ragged ones. */
+  .w3-chips {
+    display: contents;
+  }
+  .w3-row > .w3-attach-slot {
+    order: 0;
+  }
+  .w3-row .w3-chip-slot {
+    order: 2;
+  }
+  .w3-row .w3-chip-slot.w3-chip-mic {
+    order: 1;
   }
   .w3-chips .w3-chip-slot > button {
-    padding: 0 11px 3px;
-    font-size: 13px;
-    height: 40px;
+    padding: 0 12px 3px;
+    font-size: 13.5px;
+    height: 44px;
   }
   .w3-chips .w3-chip-slot.w3-chip-mic > button {
-    width: 40px;
+    width: 44px;
+  }
+  .w3-row > .w3-attach-slot button {
+    width: 44px;
+    height: 44px;
   }
 
   .w3-row > .w3-attach-slot button {
@@ -1360,6 +1375,22 @@ html.voxel-style .voxel-page .aurora-brand {
     display: none;
   }
 }
+/* Narrow phones: the two text chips of the second row must fit side by side. */
+@media (max-width: 430px) {
+  .w3-row {
+    gap: 6px;
+  }
+  .w3-chips .w3-chip-slot > button {
+    padding: 0 9px 3px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .w3-chips .w3-chip-slot > button svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
 /* Inside the workspace shell the world stays the background plate: the
    shell's own canvas gradient steps aside while the Alostad home is the home
    surface, and the rail floats over the world as glass. */

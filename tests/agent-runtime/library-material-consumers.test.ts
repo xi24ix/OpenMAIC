@@ -345,7 +345,7 @@ describe('material media error wording', () => {
       const media = buildMaterialMediaTool({
         sessionId: 'ses-1',
         ownerId: ACCOUNT,
-        locale: () => locale,
+        locale: () => locale as never,
         resolveMaterial: resolve,
         storeAsset: vi.fn().mockResolvedValue({ status: 'refused', reason: 'storage-full' }),
       });

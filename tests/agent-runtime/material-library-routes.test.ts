@@ -487,7 +487,7 @@ describe('material library routes and tools (PGlite)', () => {
       const tools = buildMaterialLibraryTools({
         ownerId: ACCOUNT,
         sessionId: 'ses-run',
-        locale: () => locale,
+        locale: () => locale as never,
       });
       const run = (name: string, args: Record<string, unknown>) =>
         tools.find((tool) => tool.name === name)!.execute('call', args as never);

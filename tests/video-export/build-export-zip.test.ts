@@ -128,7 +128,7 @@ describe('buildExportZip app boundary', () => {
     const quizLayout = { measureQuestionList: vi.fn() };
     mocks.createQuizLayoutProbe.mockResolvedValue(quizLayout);
 
-    await buildExportZip({ resolution: '4k', locale: 'zh-CN' });
+    await buildExportZip({ resolution: '4k', locale: 'zh-CN' as never });
 
     expect(mocks.createQuizLayoutProbe).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -136,7 +136,7 @@ describe('buildExportZip app boundary', () => {
         width: 3840,
         height: 2160,
         locale: 'zh-CN',
-        labels: getVideoExportCoverLabels('zh-CN'),
+        labels: getVideoExportCoverLabels('zh-CN' as never),
       }),
     );
     expect(mocks.compileVideoTimeline).toHaveBeenCalledWith(
@@ -178,7 +178,7 @@ describe('buildExportZip app boundary', () => {
     mocks.accessDocument.mockResolvedValue(undefined);
     process.env[ENV_KEY] = ' OFF ';
 
-    await buildExportZip({ resolution: '720p', locale: 'zh-CN' });
+    await buildExportZip({ resolution: '720p', locale: 'zh-CN' as never });
 
     expect(warn).not.toHaveBeenCalled();
     expect(mocks.emitHyperframes.mock.calls[0][1]).toMatchObject({ cta: null });

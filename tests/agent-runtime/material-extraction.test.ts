@@ -359,7 +359,7 @@ describe('uploaded material extraction lifecycle', () => {
       const listing = buildMaterialTools({
         sessionId: 'session-1',
         listMaterials: (sessionId) => materials.listMaterials(sessionId),
-        locale: () => locale,
+        locale: () => locale as never,
       }).find((candidate) => candidate.name === 'list_materials')!;
       const wire = JSON.stringify(await listing.execute('list', {} as never));
       expect(wire).toContain('"reasonCode":"service_unavailable"');
@@ -536,7 +536,7 @@ describe('document parsing service unavailable (session chain)', () => {
 });
 
 it('tells the model a page-limit refusal in the page words, with the stored counts', async () => {
-  const zh = await materialModelCopy('zh-CN');
+  const zh = await materialModelCopy('zh-CN' as never);
   expect(zh.failure('too_many_pages', 'library', { pages: 461, maxPages: 200 })).toEqual({
     reasonCode: 'too_many_pages',
     reason: '页数过多',

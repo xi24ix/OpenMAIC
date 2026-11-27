@@ -159,7 +159,7 @@ describe('I18nProvider setLocale', () => {
       root.render(enApp());
     });
 
-    act(() => switchTo('ru-RU'));
+    act(() => switchTo('ru-RU' as never));
     await waitFor(() => expect(document.cookie).toContain('locale=en-US'));
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(container.querySelector('span')?.dataset.locale).toBe('en-US');
@@ -169,7 +169,7 @@ describe('I18nProvider setLocale', () => {
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('ru-RU'), expect.any(Error));
 
     failing.clear();
-    act(() => switchTo('ru-RU'));
+    act(() => switchTo('ru-RU' as never));
     await waitFor(() => expect(container.querySelector('span')?.dataset.locale).toBe('ru-RU'));
     expect(document.documentElement.lang).toBe('ru-RU');
     expect(document.cookie).toContain('locale=ru-RU');
@@ -183,7 +183,7 @@ describe('I18nProvider setLocale', () => {
     });
     expect(container.textContent).toBe('Hi, Ada');
 
-    act(() => switchTo('ja-JP'));
+    act(() => switchTo('ja-JP' as never));
     // The choice is persisted at once, so a reload during the load keeps it.
     expect(document.cookie).toContain('locale=ja-JP');
     expect(localStorage.getItem('locale')).toBe('ja-JP');
@@ -201,8 +201,8 @@ describe('I18nProvider setLocale', () => {
       root.render(enApp());
     });
 
-    act(() => switchTo('ko-KR'));
-    act(() => switchTo('de-DE'));
+    act(() => switchTo('ko-KR' as never));
+    act(() => switchTo('de-DE' as never));
     await waitFor(() => expect(container.querySelector('span')?.dataset.locale).toBe('de-DE'));
 
     await act(async () => releaseKo());

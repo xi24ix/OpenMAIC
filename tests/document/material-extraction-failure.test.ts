@@ -113,7 +113,7 @@ describe('failed PDF page range', () => {
       expect(copy.failure('pages_failed').guidance).not.toContain('{{');
     }
     expect(
-      (await materialModelCopy('zh-CN')).failure('pages_failed', 'library', {
+      (await materialModelCopy('zh-CN' as never)).failure('pages_failed', 'library', {
         firstPage: 101,
         lastPage: 150,
       }).guidance,

@@ -27,7 +27,9 @@ describe('exercise lesson skill discovery', () => {
     // en-US supplies the base English copy. `skillTitle` must resolve to that
     // same string rather than the key.
     const resource = workbenchResourceFor(code);
-    const localized = resource.skill?.title?.[handle];
+    const localized = (resource as { skill?: { title?: Record<string, string> } }).skill?.title?.[
+      handle
+    ] as string;
 
     expect(typeof localized).toBe('string');
     expect(localized.trim()).not.toBe('');

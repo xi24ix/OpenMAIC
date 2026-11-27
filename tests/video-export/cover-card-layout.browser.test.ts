@@ -614,7 +614,7 @@ const SCENARIOS: Scenario[] = [
       name: `PBL CJK at ${frame}`,
       kind: 'pbl',
       frame,
-      locale: 'zh-CN',
+      locale: 'zh-CN' as never,
       content: CONTENT.cjk,
       cta: DEFAULT_CTA,
       titleDirection: 'ltr',
@@ -704,7 +704,7 @@ const SCENARIOS: Scenario[] = [
       name: `PBL burn-in subtitles at ${frame}`,
       kind: 'pbl',
       frame,
-      locale: 'zh-CN',
+      locale: 'zh-CN' as never,
       content: CONTENT.cjk,
       cta: WWW_CTA,
       titleDirection: 'ltr',
@@ -1237,8 +1237,8 @@ describe('Quiz/PBL cover cards in a real browser', () => {
         content: { title: fixture.title, questions },
         width: frame.width,
         height: frame.height,
-        locale: 'ru-RU',
-        labels: getVideoExportCoverLabels('ru-RU'),
+        locale: 'ru-RU' as never,
+        labels: getVideoExportCoverLabels('ru-RU' as never),
       });
       expect(surface.requiredFontLoads).toEqual(
         expect.arrayContaining([

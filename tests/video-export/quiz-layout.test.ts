@@ -93,8 +93,8 @@ describe('app-side Quiz layout probe', () => {
         scenes: [source],
         width: 1280,
         height: 720,
-        locale: 'zh-CN',
-        labels: getVideoExportCoverLabels('zh-CN'),
+        locale: 'zh-CN' as never,
+        labels: getVideoExportCoverLabels('zh-CN' as never),
       },
       vi.fn().mockRejectedValue(new Error('font timeout')),
     );
