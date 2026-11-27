@@ -3,6 +3,13 @@
  * byte cap and checked into their typed shapes. A failure's message is
  * caller-facing.
  */
+import {
+  LESSON_METHOD_IDS,
+  MAX_LESSON_METHODS,
+  isLessonMethodId,
+  normalizeLessonMethods,
+  type LessonMethodId,
+} from '@/lib/lesson-methods/catalog';
 import { capBodyStream } from '@/lib/server/capped-stream';
 import { normalizeSceneOutlines } from '@/lib/server/generation/outline-schema';
 import { MAX_CLASSROOM_MATERIALS } from '@/lib/server/classroom-materials';
@@ -251,6 +258,21 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
   const requirementPrepared = optionalBoolean(body.requirementPrepared, 'requirementPrepared');
   if (!requirementPrepared.ok) return requirementPrepared;
 
+  let methods: LessonMethodId[] = [];
+  if (body.methods !== undefined) {
+    if (
+      !Array.isArray(body.methods) ||
+      body.methods.length > MAX_LESSON_METHODS ||
+      body.methods.some((id) => !isLessonMethodId(id))
+    ) {
+      return {
+        ok: false,
+        message: `methods must be an array of at most ${MAX_LESSON_METHODS} of: ${LESSON_METHOD_IDS.join(', ')}`,
+      };
+    }
+    methods = normalizeLessonMethods(body.methods);
+  }
+
   let agents: GenerationRunInput['agents'] = { mode: 'auto' };
   if (body.agents !== undefined) {
     const value = record(body.agents);
@@ -343,6 +365,7 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
         ? { supportProfile: supportProfile.value }
         : {}),
       ...(teachingStyle.value ? { teachingStyle: teachingStyle.value } : {}),
+      ...(methods.length > 0 ? { methods } : {}),
       ...(requirementPrepared.value ? { requirementPrepared: true } : {}),
       outlineReview,
       ...(voice ? { voice } : {}),

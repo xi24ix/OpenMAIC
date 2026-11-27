@@ -60,6 +60,16 @@ export interface DiscussionRequest {
 }
 
 interface RoundtableProps {
+  /**
+   * The host skins the dock as a fixed card and owns its box. The Aurora
+   * classroom does (app/aurora.css): 148px floating over the bottom of the
+   * stage on desktop, the 56px controls bar alone at ≤1100px, with the stage's
+   * bottom padding reserved to match. Upstream's dock box (`useDockBox`: a
+   * stored height, a drag edge, and a fold that sends the conversation over the
+   * stage) then stands down — its inline height would override that stylesheet
+   * at every width — and the dock offers no fold or resize.
+   */
+  readonly fixedDock?: boolean;
   readonly onMobileBack?: () => void;
   readonly mobile?: boolean;
   readonly mobileComposerHost?: HTMLElement | null;
@@ -147,22 +157,11 @@ interface RoundtableProps {
   readonly onClearElementReference?: () => void;
 }
 
-/**
- * The Aurora dock (app/aurora.css) is a fixed card: 148px floating over the
- * bottom of the stage on desktop, the 56px controls bar alone at ≤1100px. Its
- * box belongs to that stylesheet — the stage's bottom padding is reserved to
- * match — so upstream's dock box (`useDockBox`: a stored height, a drag edge
- * and a fold that sends the conversation over the stage) does not drive it:
- * an inline height would override the stylesheet at every width. Set this to
- * `false` to hand the dock back to `useDockBox` (aurora.css then needs folded
- * and resized states of its own).
- */
-const AURORA_FIXED_DOCK = true as boolean;
-
 // This must stay in sync with the non-presentation textarea's max-h-[100px] class.
 const NON_PRESENTATION_INPUT_MAX_HEIGHT_PX = 100;
 
 export function Roundtable({
+  fixedDock = false,
   onMobileBack,
   mobile = false,
   mobileComposerHost,
@@ -242,7 +241,7 @@ export function Roundtable({
   const isPhone = usePhoneLayout() && !mobile;
   const dockRef = useRef<HTMLDivElement>(null);
   const dockBox = useDockBox(dockRef, foldDock);
-  const dock: { collapsed: boolean; held: boolean; height: number | undefined } = AURORA_FIXED_DOCK
+  const dock: { collapsed: boolean; held: boolean; height: number | undefined } = fixedDock
     ? { collapsed: false, held: true, height: undefined }
     : dockBox;
   // A folded dock has no room for the conversation, so it goes over the stage: the same
@@ -773,9 +772,7 @@ export function Roundtable({
       nextOpensEnd={nextOpensEnd}
       dockCollapsed={dock.collapsed}
       onToggleDock={
-        mobile || isPresenting || AURORA_FIXED_DOCK
-          ? undefined
-          : () => setDockCollapsed(!dock.collapsed)
+        mobile || isPresenting || fixedDock ? undefined : () => setDockCollapsed(!dock.collapsed)
       }
     />
   );

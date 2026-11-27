@@ -1,3 +1,4 @@
+export * from './podcast.js';
 export type {
   AICallFn,
   AgentInfo,
@@ -103,7 +104,6 @@ export {
   buildCourseContext,
   buildLanguageText,
   buildVisionUserContent,
-  parseBase64DataUrl,
   formatAgentsForPrompt,
   formatImageDescription,
   formatImagePlaceholder,

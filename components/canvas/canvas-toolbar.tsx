@@ -131,7 +131,8 @@ export function CanvasToolbar({
   onToggleDock,
 }: CanvasToolbarProps) {
   const { t, locale } = useI18n();
-  const isArabic = locale.toLowerCase().startsWith('ar');
+  // `locale` is absent under a bare `useI18n` stub (unit tests): read it defensively.
+  const isArabic = (locale ?? '').toLowerCase().startsWith('ar');
   const PreviousIcon = isArabic ? ChevronRight : ChevronLeft;
   const NextIcon = isArabic ? ChevronLeft : ChevronRight;
   const remainingSoftCloseSeconds = useSoftCloseCountdown(softCloseDeadline);
@@ -151,11 +152,14 @@ export function CanvasToolbar({
   const phoneFullscreen = isPhone && !!isPresenting;
   const [trayOpen, setTrayOpen] = useState(false);
   useEffect(() => {
+    // jsdom (unit tests) ships no matchMedia — same guard as `usePhoneLayout`.
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 1100px)');
     const apply = () => {
-      if (!window.matchMedia('(max-width: 1100px)').matches) setTrayOpen(false);
+      if (!query.matches) setTrayOpen(false);
     };
-    window.matchMedia('(max-width: 1100px)').addEventListener('change', apply);
-    return () => window.matchMedia('(max-width: 1100px)').removeEventListener('change', apply);
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
   }, []);
   const effectiveVolume = ttsMuted ? 0 : ttsVolume;
 

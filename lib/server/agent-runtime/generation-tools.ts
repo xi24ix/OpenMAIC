@@ -62,10 +62,11 @@ const SceneParams = Type.Object({
         Type.Literal('code'),
         Type.Literal('game'),
         Type.Literal('visualization3d'),
+        Type.Literal('podcast'),
       ],
       {
         description:
-          'Interactive pages only: which widget to build. simulation = parameter explorer, diagram = flowchart/mindmap/hierarchy/system graph, code = programming challenge, game = quiz/puzzle/strategy/card/action, visualization3d = 3D scene. Defaults to simulation when omitted. procedural-skill stays gated behind task-engine mode and is not accepted here.',
+          'Interactive pages only: which widget to build. simulation = parameter explorer, diagram = flowchart/mindmap/hierarchy/system graph, code = programming challenge, game = quiz/puzzle/strategy/card/action, visualization3d = 3D scene, podcast = a short two-voice audio conversation (teacher and a curious student) about the idea of the page. Defaults to simulation when omitted. procedural-skill stays gated behind task-engine mode and is not accepted here.',
       },
     ),
   ),

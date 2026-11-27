@@ -147,7 +147,10 @@ export async function generateSceneActions(
   );
 
   // ── Speech ration: the prompts ask for quick pacing, this enforces it ──
-  const rationedActions = capSpeechActions(actions, outline.type);
+  // A podcast scene is exempt: its speeches are the conversation itself, one
+  // per scripted turn, and dropping the middle of a dialogue leaves nonsense.
+  const rationedActions =
+    outline.widgetType === 'podcast' ? actions : capSpeechActions(actions, outline.type);
   if (rationedActions.length !== actions.length) {
     log.info(
       `Speech ration for: "${outline.title}" — ${actions.length} → ${rationedActions.length} actions`,

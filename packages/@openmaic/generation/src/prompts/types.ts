@@ -14,6 +14,7 @@ export type PromptId =
   | 'visualization3d-content'
   | 'procedural-skill-content'
   | 'animation-explainer-content'
+  | 'podcast-content'
   | 'slide-actions'
   | 'quiz-actions'
   | 'interactive-actions'

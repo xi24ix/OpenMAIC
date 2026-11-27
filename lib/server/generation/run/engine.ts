@@ -41,8 +41,10 @@
  * owner-bound document store); a worker executing it loses its lease.
  */
 import { ModelAuthorizationError } from '@/lib/server/model-config/model-authorization';
+import { lessonMethodsDirective } from '@/lib/server/lesson-methods';
+import { ensureMethodCoverage } from './method-coverage';
 import { audioFailureKind, isVoiceUnavailableCode } from '@/lib/audio/provider-error';
-import { isAbortError } from '@openmaic/generation';
+import { isAbortError, PODCAST_COHOST_VOICE } from '@openmaic/generation';
 import type { Queryable } from '@openmaic/storage/document/pg';
 
 import { pickNarratorAgent, resolveServerAgentVoiceOptions } from '@/lib/audio/agent-voice-options';
@@ -98,6 +100,7 @@ import {
   clipProviderConfig,
   clipVoice,
   clipVoiceAfterMissingClone,
+  cohostVoice,
   narratorVoiceForGeneration,
   slotVoice,
 } from './narration-voice';
@@ -240,13 +243,15 @@ export function runRequirements(input: GenerationRunInput, webSearch: boolean): 
   // research query rewrite) honors what the user selected. The stored run
   // input keeps the raw requirement; only the prompt-facing view carries the
   // block.
-  const directives = learnerDirectiveBlock(input);
+  const directives = `${learnerDirectiveBlock(input)}${lessonMethodsDirective(input.methods)}`;
   return {
     requirement: directives ? `${directives}\n\n${input.requirement}` : input.requirement,
     ...(input.learnerProfile?.nickname ? { userNickname: input.learnerProfile.nickname } : {}),
     ...(input.learnerProfile?.bio ? { userBio: input.learnerProfile.bio } : {}),
     ...(webSearch ? { webSearch: true } : {}),
-    ...(input.interactive ? { interactiveMode: true } : {}),
+    // Picked methods are interactive scenes: they plan under the interactive
+    // outline prompt whether or not the caller also set the flag.
+    ...(input.interactive || (input.methods?.length ?? 0) > 0 ? { interactiveMode: true } : {}),
     ...(input.taskEngine ? { taskEngineMode: true } : {}),
     ...(input.teachingStyle ? { teachingStyle: input.teachingStyle } : {}),
     ...(input.requirementPrepared ? { requirementPrepared: true } : {}),
@@ -964,7 +969,8 @@ async function executeClaimedRun(
     // guarantee: an outline model that answers with the image prompt as the
     // scene's title gets learner-facing names in the teaching language.
     // The classroom opens on the fast scenes: the heavy animation-explainer
-    // (whoever wrote it first) moves to the end.
+    // (whoever wrote it first) moves to the end. Before the rhythm pass, the
+    // method guarantee gives every method the teacher picked its own scene.
     result = {
       ...result,
       outlines: await services.retitleOutlines(
@@ -973,8 +979,12 @@ async function executeClaimedRun(
           outlines: ensureSceneVisuals(
             ensureLessonMix(
               ensureEngagementRhythm(
-                moveExplainersToEnd(normalized.value.slice(0, input.maxScenes ?? 100)),
-                { teachingStyle: input.teachingStyle },
+                ensureMethodCoverage(
+                  moveExplainersToEnd(normalized.value.slice(0, input.maxScenes ?? 100)),
+                  input.methods,
+                  { maxScenes: input.maxScenes },
+                ),
+                { teachingStyle: input.teachingStyle, methods: input.methods },
               ),
               input.maxScenes,
             ),
@@ -1216,8 +1226,24 @@ async function executeClaimedRun(
         throw error;
       }
     };
+    // A podcast scene's student turns carry the co-host token: they are
+    // spoken in a second advertised voice when the deployment has one.
+    let cohost: ResolvedVoice | null | undefined;
+    const cohostFor = (action: SpeechAction): ResolvedVoice | undefined => {
+      if (action.voice !== PODCAST_COHOST_VOICE) return undefined;
+      if (cohost === undefined) {
+        const narrator = clipVoice({
+          target,
+          preference: input.voice,
+          bound,
+          unavailable: unavailableBindings,
+        })?.voice;
+        cohost = (narrator && cohostVoice(target, narrator)) ?? null;
+      }
+      return cohost ?? undefined;
+    };
     const narrateOne = async (action: SpeechAction) => {
-      const assetId = await narrate(action);
+      const assetId = await narrate(action, cohostFor(action));
       if (assetId) {
         allocated.push(assetId);
         action.audioId = assetId;

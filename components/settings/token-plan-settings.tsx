@@ -204,7 +204,7 @@ export function TokenPlanSettings({
   // The page opens on the side matching the interface language; mainland
   // plans are for the Simplified Chinese interface.
   const [region, setRegion] = useState<TokenPlanRegion>(
-    locale === 'zh-CN' ? 'domestic' : 'international',
+    (locale as string) === 'zh-CN' ? 'domestic' : 'international',
   );
 
   /** The plan's preset as the server offers it to the workspace (absent: the workspace cannot add it). */

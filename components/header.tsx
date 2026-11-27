@@ -43,7 +43,8 @@ export function Header({
   makeOwnCourseHref,
 }: HeaderProps) {
   const { t, locale } = useI18n();
-  const isArabic = locale.toLowerCase().startsWith('ar');
+  // `locale` is absent under a bare `useI18n` stub (unit tests): read it defensively.
+  const isArabic = (locale ?? '').toLowerCase().startsWith('ar');
   const router = useRouter();
   const searchParams = useSearchParams();
   const exitLabel = t(classroomExitLabelKey(searchParams));

@@ -21,6 +21,7 @@ import type {
   UserRequirements,
 } from '@/lib/types/generation';
 import { resolveVocationalActive } from '@/lib/config/feature-flags';
+import { withMethodBrief } from '@/lib/server/lesson-methods';
 import { MAX_VISION_IMAGES } from '@/lib/constants/generation';
 import { sortDocumentImagesForVision } from '@/lib/document/bundle';
 import { generatePBLV2Project } from '@/lib/pbl/v2/agents/planner';
@@ -102,9 +103,13 @@ export async function generateSceneContent(
 
   // ── Apply fallbacks ──
   const vocationalActive = resolveVocationalActive(requirements);
-  let effectiveOutline = applyOutlineFallbacks(outline, !!languageModel, {
-    allowProceduralSkill: vocationalActive,
-  });
+  // A scene the teacher's method pick produced is built to that method's
+  // quality bar (the methods library's brief), whatever its widget.
+  let effectiveOutline = withMethodBrief(
+    applyOutlineFallbacks(outline, !!languageModel, {
+      allowProceduralSkill: vocationalActive,
+    }),
+  );
 
   // A curriculum run may carry authenticated textbook visuals even when the
   // outline model describes a visual lesson without returning suggested ids.

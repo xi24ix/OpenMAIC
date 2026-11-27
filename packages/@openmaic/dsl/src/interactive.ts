@@ -8,7 +8,8 @@ export type WidgetType =
   | 'game'
   | 'visualization3d'
   | 'procedural-skill'
-  | 'animation-explainer';
+  | 'animation-explainer'
+  | 'podcast';
 
 /** Frozen set of every valid {@link WidgetType}. */
 export const WIDGET_TYPES = [
@@ -19,6 +20,7 @@ export const WIDGET_TYPES = [
   'visualization3d',
   'procedural-skill',
   'animation-explainer',
+  'podcast',
 ] as const satisfies readonly WidgetType[];
 
 // Compile-time exhaustiveness in both directions: `satisfies` above rejects an

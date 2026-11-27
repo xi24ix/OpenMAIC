@@ -45,6 +45,13 @@ import type { PromptId } from './prompts/types.js';
 import { buildPrompt, PROMPT_IDS } from './prompts/index.js';
 import { buildSlideContentPrompt } from './scene-prompts.js';
 import {
+  parsePodcastScript,
+  podcastActions,
+  podcastTurnsOf,
+  podcastWidgetConfig,
+  renderPodcastHtml,
+} from './podcast.js';
+import {
   formatAdditionalWidgetRequirements,
   formatWidgetVariables,
   resolveWidgetDesignIdea,
@@ -1307,6 +1314,37 @@ export async function generateWidgetContent(
     return null;
   }
 
+  // The podcast is the one widget whose page the model does not write: it
+  // writes the script, and the fixed studio page is rendered from it.
+  if (widgetType === 'podcast') {
+    const prompts = buildPrompt(PROMPT_IDS.PODCAST_CONTENT, {
+      title: outline.title,
+      concept: widgetOutline.concept || outline.title,
+      hook: typeof widgetOutline.hook === 'string' ? widgetOutline.hook : '',
+      description: outline.description,
+      keyPoints: (outline.keyPoints || []).map((p, i) => `${i + 1}. ${p}`).join('\n'),
+      additionalRequirements: formatAdditionalWidgetRequirements(outline, widgetType),
+      languageDirective: languageDirective || '',
+    });
+    if (!prompts) {
+      log.error(`Failed to build podcast prompt for: ${outline.title}`);
+      options.onFailure?.({ code: 'prompt-unavailable' });
+      return null;
+    }
+    log.info(`Generating podcast script for: ${outline.title}`);
+    const script = parsePodcastScript(await aiCall(prompts.system, prompts.user), outline.title);
+    if (!script) {
+      log.error(`Podcast script for "${outline.title}" is not a two-voice conversation`);
+      options.onFailure?.({ code: 'invalid-model-output' });
+      return null;
+    }
+    return {
+      html: renderPodcastHtml(script),
+      widgetType,
+      widgetConfig: podcastWidgetConfig(script) as unknown as WidgetConfig,
+    };
+  }
+
   // Select appropriate prompt based on widget type
   let promptId: PromptId;
   let variables: Record<string, unknown>;
@@ -1908,6 +1946,15 @@ export async function generateSceneActions(
     }
 
     return generateDefaultQuizActions(outline);
+  }
+
+  // A podcast's actions ARE its script: each turn moves the page to itself and
+  // is then spoken. No model call, and nothing for one to get wrong.
+  if (outline.type === 'interactive' && 'html' in content && content.widgetType === 'podcast') {
+    const turns = podcastTurnsOf(content.widgetConfig);
+    if (turns.length > 0) {
+      return podcastActions(turns, () => `action_${nanoid(8)}`);
+    }
   }
 
   if (outline.type === 'interactive' && 'html' in content) {

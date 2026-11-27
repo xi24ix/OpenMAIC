@@ -37,6 +37,9 @@ const CONSUMED_WIDGET_OUTLINE_KEYS: Record<WidgetType, readonly string[]> = {
     'beatCount',
     'groupId',
   ],
+  // The podcast script prompt renders concept/hook through its own slots; the
+  // method tag is bookkeeping, not a requirement.
+  podcast: ['concept', 'hook'],
 };
 
 const NAME_KEYS = ['name', 'label', 'title', 'id', 'variable', 'key'] as const;
@@ -185,6 +188,9 @@ export function formatAdditionalWidgetRequirements(
   }
 
   for (const [key, value] of Object.entries(outline.widgetOutline ?? {})) {
+    // `lessonMethod` tags which library method the scene realizes: bookkeeping
+    // for the app, never a design requirement.
+    if (key === 'lessonMethod') continue;
     if (consumed.has(key) || isBlank(value)) continue;
     // The fallback outline is `{ concept: title }`; repeating the title adds nothing.
     if (key === 'concept' && typeof value === 'string' && value.trim() === outline.title.trim()) {

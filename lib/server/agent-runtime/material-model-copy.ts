@@ -23,7 +23,9 @@ import {
 type PageCopy = (typeof enUS)['workspace']['knowledgeBase'];
 
 /** One loader per supported locale: only a whitelisted code ever names a file. */
-const LOADERS: Record<Locale, () => Promise<{ default: typeof enUS }>> = {
+// Keyed by string, not `Locale`: Alostad narrows `Locale` to ar-SA/en-US, while
+// the bundles of the upstream languages stay on disk and loadable by code.
+const LOADERS: Record<string, () => Promise<{ default: typeof enUS }>> = {
   'zh-CN': () => import('@/lib/i18n/locales/zh-CN.json'),
   'zh-TW': () => import('@/lib/i18n/locales/zh-TW.json'),
   'en-US': () => import('@/lib/i18n/locales/en-US.json'),

@@ -278,6 +278,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     // On phone layouts the plan/chat panels are overlay drawers (aurora.css
     // ≤1100px): start them collapsed so the slide owns the screen.
     useEffect(() => {
+      // jsdom (unit tests) ships no matchMedia — same guard as `usePhoneLayout`.
+      if (typeof window.matchMedia !== 'function') return;
       if (!window.matchMedia('(max-width: 1100px)').matches) return;
       if (!useSettingsStore.getState().sidebarCollapsed) setSidebarCollapsed(true);
       if (!useSettingsStore.getState().chatAreaCollapsed) setChatAreaCollapsed(true);
@@ -2260,6 +2262,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 )}
               >
                 <Roundtable
+                  // The `aurora-roundtable` wrapper above owns the dock's box.
+                  fixedDock={!mobile}
                   mobile={mobile}
                   onMobileBack={exitMobileClassroom}
                   mobileFocused={!mobileDockExpanded}

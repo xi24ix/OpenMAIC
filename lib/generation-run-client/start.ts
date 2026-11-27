@@ -5,6 +5,7 @@
  * the learner's choices only (agents, learner profile, narrator voice).
  */
 import { ttsSelection } from '@/lib/audio/tts-selection';
+import type { LessonMethodId } from '@/lib/lesson-methods/catalog';
 import type { ModelCapabilities } from '@/lib/model-settings/capabilities';
 import { useAgentRegistry, whenAgentRegistryLoaded } from '@/lib/orchestration/registry/store';
 import { useSettingsStore } from '@/lib/store/settings';
@@ -83,6 +84,8 @@ export async function startClassicRun(input: {
   supportProfile?: 'none' | 'autism' | 'adhd' | 'learning-difficulties';
   /** The composer's teaching-style pick beyond the plain interactive toggle. */
   teachingStyle?: 'game' | 'animation';
+  /** Lesson methods picked from the methods library; each becomes one scene. */
+  methods?: readonly LessonMethodId[];
   /** True when the requirement already came prepared (the curriculum picker). */
   requirementPrepared?: boolean;
   capabilities: ModelCapabilities;
@@ -107,8 +110,10 @@ export async function startClassicRun(input: {
     skillIds: [...(input.skillIds ?? [])],
     ...(input.maxScenes !== undefined ? { maxScenes: input.maxScenes } : {}),
     ...(input.sourceVisuals?.length ? { sourceVisuals: [...input.sourceVisuals] } : {}),
-    interactive: input.interactive,
+    // Method scenes are interactive scenes: a pick turns interactive planning on.
+    interactive: input.interactive || (input.methods?.length ?? 0) > 0,
     taskEngine: input.taskEngine,
+    ...(input.methods?.length ? { methods: [...input.methods] } : {}),
     ...(input.audience && input.audience !== 'student' ? { audience: input.audience } : {}),
     ...(input.supportProfile && input.supportProfile !== 'none'
       ? { supportProfile: input.supportProfile }

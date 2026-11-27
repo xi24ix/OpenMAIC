@@ -174,6 +174,37 @@ export function advertisedVoices(target: RunNarrationTarget) {
   );
 }
 
+/**
+ * The second voice of a podcast scene (the student's turns): another voice of
+ * the narrator's own provider that its model can speak, preferring one of a
+ * different gender so the two hosts are easy to tell apart by ear. Undefined
+ * when the deployment advertises no second voice — the student's turns are
+ * then spoken in the narrator's voice, and the page still shows who speaks.
+ */
+export function cohostVoice(
+  target: RunNarrationTarget,
+  narrator: ResolvedVoice,
+): ResolvedVoice | undefined {
+  const candidates = advertisedVoices(target).filter(
+    (voice) =>
+      voice.providerId === narrator.providerId &&
+      voice.voiceId !== narrator.voiceId &&
+      voiceServesModel(voice.providerId, voice.voiceId, target.modelId, target.connection.voices),
+  );
+  if (candidates.length === 0) return undefined;
+  const narratorGender = advertisedVoices(target).find(
+    (voice) => voice.providerId === narrator.providerId && voice.voiceId === narrator.voiceId,
+  )?.gender;
+  const pick =
+    candidates.find((voice) => narratorGender && voice.gender && voice.gender !== narratorGender) ??
+    candidates[0]!;
+  return {
+    providerId: pick.providerId as ResolvedVoice['providerId'],
+    ...(pick.modelId ? { modelId: pick.modelId } : {}),
+    voiceId: pick.voiceId,
+  };
+}
+
 /** The narrator voice the teacher is pinned to at agent generation. */
 export function narratorVoiceForGeneration(
   target: RunNarrationTarget,

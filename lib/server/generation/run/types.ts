@@ -8,6 +8,7 @@
  * start a run, follow its ordered event log and send it commands; none of them
  * drives the steps.
  */
+import type { LessonMethodId } from '@/lib/lesson-methods/catalog';
 import type { AgentInfo } from '@openmaic/generation';
 
 import type { AgentConfig } from '@/lib/orchestration/registry/types';
@@ -118,6 +119,13 @@ export interface GenerationRunInput {
    * absent = the standard mix.
    */
   teachingStyle?: 'game' | 'animation';
+  /**
+   * The lesson methods the teacher picked from the methods library (an
+   * interactive simulation, a game, a 3D model, a podcast dialogue, a mind
+   * map): each becomes one scene of its own. They imply interactive planning;
+   * absent or empty = the engine's own mix.
+   */
+  methods?: LessonMethodId[];
   /**
    * True when the caller already prepared a structured, curriculum-grounded
    * requirement (the curriculum picker): the requirement-enrichment call is

@@ -1220,6 +1220,7 @@ const WIDGET_KINDS: ReadonlyArray<readonly [WidgetType, string]> = [
   ['game', 'generation.widgetGame'],
   ['visualization3d', 'generation.widgetVisualization3d'],
   ['animation-explainer', 'generation.widgetAnimationExplainer'],
+  ['podcast', 'generation.widgetPodcast'],
 ];
 
 function InteractiveConfigDisclosure({

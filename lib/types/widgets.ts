@@ -222,6 +222,26 @@ export interface AnimationExplainerConfig extends WidgetConfigBase {
 
 // ==================== Union Types ====================
 
+// ==================== Podcast Widget ====================
+
+/**
+ * A two-voice conversation about the lesson: the script the fixed podcast
+ * page renders and the scene's speech actions are derived from
+ * (`@openmaic/generation`'s `podcast.ts`).
+ */
+export interface PodcastConfig extends WidgetConfigBase {
+  type: 'podcast';
+  title: string;
+  hosts: { teacher: string; student: string };
+  turns: Array<{
+    speaker: 'teacher' | 'student';
+    text: string;
+    kind?: 'hook' | 'didYouKnow' | 'recap';
+  }>;
+  takeaways: string[];
+  dir: 'rtl' | 'ltr';
+}
+
 export type WidgetConfig =
   | SimulationConfig
   | DiagramConfig
@@ -229,4 +249,5 @@ export type WidgetConfig =
   | GameConfig
   | Visualization3DConfig
   | ProceduralSkillConfig
-  | AnimationExplainerConfig;
+  | AnimationExplainerConfig
+  | PodcastConfig;
