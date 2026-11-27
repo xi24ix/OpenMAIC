@@ -2807,12 +2807,33 @@
           "body": "不想手動改？在對話裡直接說，例如「第 2 頁加一道練習」。"
         }
       },
-      "editDone": "開始編輯"
+      "editDone": "開始編輯",
+      "prompt": {
+        "title": "Write your lesson here",
+        "body": "Describe the topic and grade in your own words. The paperclip attaches a PDF to build the lesson from; the microphone lets you dictate."
+      },
+      "curriculum": {
+        "title": "Or pick from the curriculum",
+        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself."
+      },
+      "options": {
+        "title": "Tailor the lesson",
+        "body": "Lesson options set who the lesson is for, learning support and the narration voice. Teaching approach adds a pedagogy such as the Feynman method."
+      },
+      "methods": {
+        "title": "How should it be taught?",
+        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one."
+      },
+      "create": {
+        "title": "Create the lesson",
+        "body": "In a few minutes Alostad prepares a full lesson with narration and a quiz, and opens the classroom for you."
+      }
     },
     "mobile": {
       "openMenu": "開啟導覽",
       "closeMenu": "關閉導覽"
-    }
+    },
+    "newLesson": "New lesson"
   },
   "profile": {
     "title": "個人資料",

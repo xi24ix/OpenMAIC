@@ -24,7 +24,7 @@
  *   viewer removed it from My courses.
  */
 
-import { AtSign, Paperclip, Sparkles, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 export type TourView = 'home' | 'courses' | 'classroom';
 
@@ -42,17 +42,47 @@ export interface TourStep {
   readonly needsGuide?: boolean;
 }
 
-const HOME_COMPOSER = '[data-testid="pro-workspace-home"] .ws-composer';
+// Alostad's home surface inside the shell (`components/home/alostad-shell-extensions.tsx`):
+// the lesson composer of either interface style.
+const HOME = '[data-testid="workspace-home-surface"]';
 
+/**
+ * Alostad's first-run tour: the home is walked control by control (what to
+ * type, where the curriculum is, how the lesson is taught, what Create does),
+ * then the rail. The classroom steps play only when the sample lesson is in
+ * the library (`needsGuide`).
+ */
 export const TOUR_STEPS: readonly TourStep[] = [
   { id: 'welcome', view: 'home', target: null },
   {
-    id: 'start',
+    id: 'prompt',
+    view: 'home',
+    target: [[`${HOME} .w3-composer`], [`${HOME} .aurora-composer`]],
+  },
+  {
+    id: 'curriculum',
+    view: 'home',
+    target: [[`${HOME} [data-testid="curriculum-lesson-launcher"]`]],
+  },
+  {
+    id: 'options',
     view: 'home',
     target: [
-      ['[data-testid="pro-workspace-new-session"]', '[data-testid="pro-nav-search"]'],
-      ['[data-testid="pro-workspace-new-session-mini"]', '[data-testid="pro-nav-search-mini"]'],
+      [`${HOME} .w3-chips .w3-chip-slot:nth-child(1)`, `${HOME} .w3-chips .w3-chip-slot:nth-child(2)`],
     ],
+  },
+  {
+    id: 'methods',
+    view: 'home',
+    target: [
+      [`${HOME} [data-tour="lesson-methods-bar"]`],
+      [`${HOME} [data-testid="lesson-methods-trigger"]`],
+    ],
+  },
+  {
+    id: 'create',
+    view: 'home',
+    target: [[`${HOME} .w3-cta`], [`${HOME} [data-testid="home-generate"]`]],
   },
   // The rail item itself: clicking it is the step's way forward, as is Next.
   {
@@ -95,29 +125,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   { id: 'library', target: [['[data-testid="pro-nav-library"]']] },
   {
-    id: 'conversations',
-    target: [
-      [
-        '[data-testid="pro-nav-list-heading"]',
-        { selector: '[data-testid="pro-nav-list"] [data-testid^="pro-nav-session-"]', max: 4 },
-      ],
-      ['[data-testid="pro-nav-mini-sessions"]'],
-    ],
-  },
-  {
     id: 'account',
     target: [['[data-testid="pro-rail-utilities"]'], ['[data-testid="pro-rail-utilities-mini"]']],
-  },
-  {
-    id: 'try',
-    view: 'home',
-    target: [[HOME_COMPOSER]],
-    lines: [
-      { icon: Paperclip, key: 'workspace.tour.try.attach' },
-      { icon: AtSign, key: 'workspace.tour.try.mention' },
-      { icon: Sparkles, key: 'workspace.tour.try.skill' },
-    ],
-    action: 'examples',
   },
 ];
 

@@ -2807,12 +2807,33 @@
           "body": "Prefere não fazer à mão? Diga no chat, por exemplo “adicione um exercício na página 2”."
         }
       },
-      "editDone": "Começar a editar"
+      "editDone": "Começar a editar",
+      "prompt": {
+        "title": "Write your lesson here",
+        "body": "Describe the topic and grade in your own words. The paperclip attaches a PDF to build the lesson from; the microphone lets you dictate."
+      },
+      "curriculum": {
+        "title": "Or pick from the curriculum",
+        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself."
+      },
+      "options": {
+        "title": "Tailor the lesson",
+        "body": "Lesson options set who the lesson is for, learning support and the narration voice. Teaching approach adds a pedagogy such as the Feynman method."
+      },
+      "methods": {
+        "title": "How should it be taught?",
+        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one."
+      },
+      "create": {
+        "title": "Create the lesson",
+        "body": "In a few minutes Alostad prepares a full lesson with narration and a quiz, and opens the classroom for you."
+      }
     },
     "mobile": {
       "openMenu": "Abrir navegação",
       "closeMenu": "Fechar navegação"
-    }
+    },
+    "newLesson": "New lesson"
   },
   "profile": {
     "title": "Perfil",

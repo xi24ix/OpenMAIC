@@ -68,6 +68,7 @@ import {
   MessagesSquare,
   RefreshCw,
   Search,
+  Sparkles,
   SquareArrowOutUpRight,
   SquarePen,
   X,
@@ -201,6 +202,7 @@ export function WorkspaceRail({
   const drawer = variant === 'drawer';
   const { t } = useI18n();
   const brand = useBrand();
+  const lessonHome = Boolean(useWorkbenchShellExtensions().homeSurface);
 
   // ── Row maintenance: rename in place, delete after a question ────────
   // Which row is currently an input: two rows cannot be renamed at once.
@@ -386,6 +388,18 @@ export function WorkspaceRail({
             className="ws-mini-btn"
             onClick={onToggleCollapsed}
           />
+          {lessonHome ? (
+            <button
+              type="button"
+              data-testid="pro-workspace-new-lesson-mini"
+              onClick={onGoHome}
+              aria-label={t('workspace.newLesson')}
+              title={t('workspace.newLesson')}
+              className="ws-mini-btn ws-mini-btn-primary"
+            >
+              <Sparkles className="size-[18px]" aria-hidden="true" />
+            </button>
+          ) : null}
           <button
             type="button"
             data-testid="pro-workspace-new-session-mini"
@@ -556,7 +570,23 @@ export function WorkspaceRail({
 
       {/* New chat: the one raised object in the rail. It starts a conversation
           and leaves an open classroom where it is (`startNewConversation`). */}
-      <div className="shrink-0 px-2 pb-1.5 pt-1">
+      <div className="flex shrink-0 flex-col gap-1.5 px-2 pb-1.5 pt-1">
+        {/* A host with its own lesson home (Alostad): creating a lesson is the
+            rail's first action, a conversation the second. */}
+        {lessonHome ? (
+          <button
+            type="button"
+            data-testid="pro-workspace-new-lesson"
+            onClick={() => {
+              onGoHome();
+              onCloseDrawer?.();
+            }}
+            className="ws-new ws-new-lesson flex h-[40px] w-full min-w-0 items-center gap-2.5 rounded-[10px] px-[9px] text-[14px] font-semibold focus-visible:outline-none"
+          >
+            <Sparkles className="size-[18px] shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-start">{t('workspace.newLesson')}</span>
+          </button>
+        ) : null}
         <button
           type="button"
           data-testid="pro-workspace-new-session"

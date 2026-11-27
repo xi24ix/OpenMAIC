@@ -2712,24 +2712,24 @@
       "skip": "Skip",
       "prev": "Back",
       "next": "Next",
-      "done": "Type my own",
-      "count": "{{index}} / {{total}}",
+      "done": "Start now",
+      "count": "{{index}} of {{total}}",
       "openGuide": "Take the sample class",
       "welcome": {
-        "title": "Welcome to OpenMAIC",
-        "body": "Say what you want to learn, and OpenMAIC makes an interactive class with an AI teacher and classmates."
+        "title": "Welcome to Alostad",
+        "body": "Type the lesson topic, choose how it is taught, then press Create. This short tour shows what each control does."
       },
       "start": {
         "title": "Start here",
         "body": "New chat starts a new class. Search (⌘K) finds classes, chats and materials."
       },
       "courses": {
-        "title": "The sample class",
-        "body": "This 5-minute class was made with OpenMAIC too. Open it to see where a class happens."
+        "title": "The sample lesson",
+        "body": "A ready lesson on Ohm's law that uses all five methods. Open it to see what the classroom looks like."
       },
       "library": {
         "title": "Knowledge base",
-        "body": "Upload handouts and PDFs once, and reference them in any class."
+        "body": "Upload your books and files once, then use them in any lesson."
       },
       "conversations": {
         "title": "Chats",
@@ -2749,7 +2749,7 @@
       },
       "account": {
         "title": "Account and settings",
-        "body": "Profile, settings, language and theme are here, and so is this guide."
+        "body": "Profile, language, appearance and settings live here, and you can replay this tour from here."
       },
       "try": {
         "title": "Try a class now",
@@ -2773,8 +2773,8 @@
         }
       },
       "coursesNav": {
-        "title": "My courses",
-        "body": "Your finished classes live here. Click to take a look."
+        "title": "My lessons",
+        "body": "Every lesson you create is kept here. Click to take a look."
       },
       "openLook": "Open it",
       "edit": {
@@ -2807,12 +2807,33 @@
           "body": "Rather not do it by hand? Say it in the chat, like “add an exercise to page 2”."
         }
       },
-      "editDone": "Start editing"
+      "editDone": "Start editing",
+      "prompt": {
+        "title": "Write your lesson here",
+        "body": "Describe the topic and grade in your own words. The paperclip attaches a PDF to build the lesson from; the microphone lets you dictate."
+      },
+      "curriculum": {
+        "title": "Or pick from the curriculum",
+        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself."
+      },
+      "options": {
+        "title": "Tailor the lesson",
+        "body": "Lesson options set who the lesson is for, learning support and the narration voice. Teaching approach adds a pedagogy such as the Feynman method."
+      },
+      "methods": {
+        "title": "How should it be taught?",
+        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one."
+      },
+      "create": {
+        "title": "Create the lesson",
+        "body": "In a few minutes Alostad prepares a full lesson with narration and a quiz, and opens the classroom for you."
+      }
     },
     "mobile": {
       "openMenu": "Open navigation",
       "closeMenu": "Close navigation"
-    }
+    },
+    "newLesson": "New lesson"
   },
   "profile": {
     "title": "Profile",

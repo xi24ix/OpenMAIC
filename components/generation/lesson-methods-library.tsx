@@ -31,6 +31,7 @@ import {
 
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -383,10 +384,19 @@ export function LessonMethodsButton({
       </DialogTrigger>
       <DialogContent
         data-testid="lesson-methods-library"
+        // Its own close button, placed at the reading direction's end: the
+        // primitive's sits at the physical right, on top of an Arabic title.
+        showCloseButton={false}
         className="lesson-methods-library !flex max-h-[calc(100dvh-1rem)] w-full max-w-[calc(100vw-16px)] flex-col gap-0 overflow-hidden rounded-[24px] border-primary/10 p-0 sm:max-w-[min(1040px,calc(100vw-32px))] sm:rounded-[28px]"
       >
         <DialogHeader className="relative shrink-0 gap-1.5 border-b border-border/60 px-4 pb-3 pt-5 text-start sm:px-7 sm:pb-4 sm:pt-6">
-          <DialogTitle className="flex items-center gap-2 pe-10 text-lg font-bold leading-tight sm:text-xl">
+          <DialogClose
+            className="absolute end-3 top-3 grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:end-5 sm:top-5"
+            aria-label={t('lessonMethods.close')}
+          >
+            <X className="size-5" aria-hidden="true" />
+          </DialogClose>
+          <DialogTitle className="flex items-center gap-2 pe-12 text-lg font-bold leading-tight sm:text-xl">
             <span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
               <LayoutGrid className="size-5" aria-hidden="true" />
             </span>

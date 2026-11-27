@@ -10,6 +10,8 @@
 /* World3D hero — the voxel style's living-world homepage (scoped .w3-*). */
 @import './world3d.css';
 @import '../components/workbench/composer-input.css';
+/* Alostad skin for the upstream workspace shell (accent, primary action, tour). */
+@import './alostad-shell.css';
 
 /* ── Alostad brand type: Cairo ───────────────────────────────────────────
    Self-hosted from public/fonts/cairo (fontsource woff2, OFL) — no CDN and

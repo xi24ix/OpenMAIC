@@ -2807,12 +2807,33 @@
           "body": "직접 고치기 번거롭다면 채팅에서 「2페이지에 연습 문제 추가」처럼 말하세요."
         }
       },
-      "editDone": "편집 시작"
+      "editDone": "편집 시작",
+      "prompt": {
+        "title": "Write your lesson here",
+        "body": "Describe the topic and grade in your own words. The paperclip attaches a PDF to build the lesson from; the microphone lets you dictate."
+      },
+      "curriculum": {
+        "title": "Or pick from the curriculum",
+        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself."
+      },
+      "options": {
+        "title": "Tailor the lesson",
+        "body": "Lesson options set who the lesson is for, learning support and the narration voice. Teaching approach adds a pedagogy such as the Feynman method."
+      },
+      "methods": {
+        "title": "How should it be taught?",
+        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one."
+      },
+      "create": {
+        "title": "Create the lesson",
+        "body": "In a few minutes Alostad prepares a full lesson with narration and a quiz, and opens the classroom for you."
+      }
     },
     "mobile": {
       "openMenu": "탐색 열기",
       "closeMenu": "탐색 닫기"
-    }
+    },
+    "newLesson": "New lesson"
   },
   "profile": {
     "title": "프로필",
