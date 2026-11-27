@@ -1,49 +1,30 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { parseEnv } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ServerConfig } from '@/lib/server/provider-config';
-
-const legacy = vi.hoisted(() => ({
-  providers: {} as ServerConfig['providers'],
-  disabledTts: new Set<string>(),
-}));
-
-vi.mock('@/lib/server/provider-config', async (original) => ({
-  ...(await original<typeof import('@/lib/server/provider-config')>()),
-  getServerProviderConfig: (): ServerConfig => ({
-    providers: legacy.providers,
-    tts: {},
-    asr: {},
-    pdf: {},
-    image: {},
-    video: {},
-    webSearch: {},
-    disabled: {
-      tts: legacy.disabledTts,
-      asr: new Set(),
-      image: new Set(),
-      video: new Set(),
-      webSearch: new Set(),
-    },
-  }),
-}));
-
-const { LegacyRoutesError, loadDeploymentLayer } =
-  await import('@/lib/server/model-config/deployment-layer');
-
-const DEPRECATED = /^The model configuration comes from the legacy provider variables/;
+import { deprecatedProviderSettings } from '@/lib/server/provider-config';
+import { loadDeploymentLayer } from '@/lib/server/model-config/deployment-layer';
 
 let dir: string;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openmaic-deployment-layer-'));
   vi.spyOn(process, 'cwd').mockReturnValue(dir);
-  for (const name of ['OPENMAIC_CONFIG', 'DEFAULT_MODEL', 'MODEL_ROUTES', 'MODEL_FALLBACK']) {
+  for (const name of [
+    'OPENMAIC_CONFIG',
+    'ANTHROPIC_BASE_URL',
+    'DEFAULT_MODEL',
+    'MODEL_ROUTES',
+    'MODEL_FALLBACK',
+    'WEB_SEARCH_KIMI_ENABLED',
+    'WEB_SEARCH_DEEPSEEK_ENABLED',
+    'VIDEO_VEO_API_KEY',
+    'VIDEO_VEO_BASE_URL',
+    'VIDEO_VEO_MODELS',
+  ]) {
     vi.stubEnv(name, '');
   }
-  legacy.providers = {};
-  legacy.disabledTts = new Set();
 });
 
 afterEach(() => {
@@ -57,64 +38,153 @@ describe('loadDeploymentLayer', () => {
     expect(loadDeploymentLayer()).toEqual({ layer: null, legacy: false, notices: [] });
   });
 
-  it('translates the legacy configuration when there is no openmaic.yml', () => {
-    legacy.providers = { openai: { apiKey: 'sk-openai' } };
-    vi.stubEnv('DEFAULT_MODEL', ' openai:gpt-5.6 ');
-    const { layer, legacy: translated, notices } = loadDeploymentLayer();
-    expect(notices).toHaveLength(2);
-    expect(notices[0]).toMatch(DEPRECATED);
-    // One deployment layer: the providers, and the default model as a server
-    // default, exactly as openmaic.yml's slots (nothing locked).
-    expect(translated).toBe(true);
-    expect(layer).toEqual({
-      source: 'deployment',
-      config: {
-        providers: { openai: { preset: 'openai', apiKey: 'sk-openai' } },
-        slots: { llm: 'openai:gpt-5.6', agent: null },
-      },
-    });
-    expect(layer?.config.lock).toBeUndefined();
+  it('does not report legacy settings for a stock .env.example', () => {
+    const template = fs.readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8');
+    expect(deprecatedProviderSettings(parseEnv(template), new Set())).toEqual([]);
   });
 
-  it('asks for openmaic.yml when MODEL_ROUTES is set', () => {
-    legacy.providers = { openai: { apiKey: 'sk-openai' } };
-    vi.stubEnv('MODEL_ROUTES', '{"scene-content":{"model":"openai:gpt-5.6"}}');
-    expect(() => loadDeploymentLayer()).toThrow(LegacyRoutesError);
-    expect(() => loadDeploymentLayer()).toThrow(
-      /write the per-stage models as slots in openmaic\.yml/,
-    );
-  });
-
-  it('ignores MODEL_ROUTES once openmaic.yml exists', () => {
-    vi.stubEnv('MODEL_ROUTES', '{"scene-content":{"model":"openai:gpt-5.6"}}');
-    fs.writeFileSync(path.join(dir, 'openmaic.yml'), 'slots:\n  video: null\n');
-    const { layer, notices } = loadDeploymentLayer();
-    expect(layer?.config).toEqual({ slots: { video: null } });
-    expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatch(/^openmaic\.yml is present/);
-  });
-
-  it('reports a legacy configuration that only switches providers off', () => {
-    legacy.disabledTts = new Set(['browser-native-tts']);
+  it('reports deprecated setting names without configuring a model', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'operator-secret');
+    vi.stubEnv('DEFAULT_MODEL', 'openai:gpt-5.6');
+    vi.stubEnv('MODEL_ROUTES', 'legacy-routes');
+    vi.stubEnv('MODEL_FALLBACK', 'legacy-fallback');
+    fs.writeFileSync(path.join(dir, 'server-providers.yml'), 'not even valid YAML: [');
     const { layer, notices } = loadDeploymentLayer();
     expect(layer).toBeNull();
-    expect(notices).toHaveLength(2);
-    expect(notices[0]).toMatch(DEPRECATED);
-    expect(notices[1]).toMatch(/^tts\.browser-native-tts is switched off by the operator/);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toContain(
+      'DEFAULT_MODEL, MODEL_FALLBACK, MODEL_ROUTES, OPENAI_API_KEY, server-providers.yml',
+    );
+    expect(notices[0]).toContain('#migrating-from-the-legacy-configuration');
+    expect(notices[0]).not.toMatch(/operator-secret|legacy-routes|legacy-fallback/);
   });
 
-  it('uses openmaic.yml over the legacy configuration and says so', () => {
-    legacy.providers = { openai: { apiKey: 'sk-openai' } };
-    vi.stubEnv('DS_KEY', 'sk-ds');
+  it('does not warn about a force-off-only server-providers.yml', () => {
+    fs.writeFileSync(
+      path.join(dir, 'server-providers.yml'),
+      'tts:\n  qwen-tts: { enabled: false }\nweb-search:\n  searxng: { enabled: false }\n',
+    );
+    const { layer, notices } = loadDeploymentLayer();
+    expect(layer).toBeNull();
+    expect(notices).toEqual([]);
+  });
+
+  it.each([
+    'tts:\n  qwen-tts: { enabled: false, apiKey: example-key }\n',
+    'providers:\n  openai: { enabled: false }\n',
+    'web-search:\n  searxng: { enabled: true }\n',
+  ])('warns when server-providers.yml contains ignored settings (%s)', (yaml) => {
+    fs.writeFileSync(path.join(dir, 'server-providers.yml'), yaml);
+    const { layer, notices } = loadDeploymentLayer();
+    expect(layer).toBeNull();
+    expect(notices.join(' ')).toContain(
+      'Deprecated provider settings detected: server-providers.yml.',
+    );
+    expect(notices.join(' ')).not.toContain('example-key');
+  });
+
+  it('accepts an env variable referenced by openmaic.yml and warns about unused legacy settings', () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', 'operator-secret');
+    vi.stubEnv('DEFAULT_MODEL', 'openai:gpt-5.6');
     fs.writeFileSync(
       path.join(dir, 'openmaic.yml'),
-      'providers:\n  ds:\n    preset: deepseek\n    apiKey: ${DS_KEY}\nslots:\n  llm: ds:deepseek-v4-pro\n',
+      [
+        'providers:',
+        '  ds:',
+        '    preset: deepseek',
+        '    apiKey: ${DEEPSEEK_API_KEY}',
+        '    models: [deepseek-v4-pro]',
+        'slots:',
+        '  llm: ds:deepseek-v4-pro',
+      ].join('\n'),
     );
     const { layer, notices } = loadDeploymentLayer();
     expect(layer?.config.slots).toEqual({ llm: 'ds:deepseek-v4-pro' });
-    expect(layer?.config.providers).toEqual({ ds: { preset: 'deepseek', apiKey: 'sk-ds' } });
-    expect(notices).toHaveLength(2);
-    expect(notices[0]).toMatch(/^openmaic\.yml is present/);
+    expect(layer?.config.providers?.ds?.apiKey).toBe('operator-secret');
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toContain('DEFAULT_MODEL');
+    expect(notices[0]).not.toMatch(/DEEPSEEK_API_KEY|operator-secret/);
+  });
+
+  it('reports token-only Bedrock config until a Bedrock provider is declared', () => {
+    vi.stubEnv('AWS_BEARER_TOKEN_BEDROCK', 'example-token');
+    const legacy = loadDeploymentLayer();
+    expect(legacy.layer).toBeNull();
+    expect(legacy.notices.join(' ')).toContain('AWS_BEARER_TOKEN_BEDROCK');
+    expect(legacy.notices.join(' ')).not.toContain('example-token');
+
+    fs.writeFileSync(path.join(dir, 'openmaic.yml'), 'providers:\n  aws:\n    preset: bedrock\n');
+    expect(loadDeploymentLayer().notices.join(' ')).not.toContain('AWS_BEARER_TOKEN_BEDROCK');
+  });
+
+  it('uses BEDROCK_REGION for a declared Bedrock provider without a migration warning', () => {
+    vi.stubEnv('BEDROCK_REGION', 'us-west-2');
+    expect(loadDeploymentLayer().notices.join(' ')).toContain('BEDROCK_REGION');
+    fs.writeFileSync(path.join(dir, 'openmaic.yml'), 'providers:\n  aws:\n    preset: bedrock\n');
+    const deployment = loadDeploymentLayer();
+    expect(deployment.layer?.config.providers?.aws.preset).toBe('bedrock');
+    expect(deployment.notices.join(' ')).not.toContain('BEDROCK_REGION');
+  });
+
+  it('warns about a legacy AliDocMind endpoint unless the deployment references it', () => {
+    vi.stubEnv('ALIDOCMIND_BASE_URL', 'https://example.com');
+    const old = loadDeploymentLayer();
+    expect(old.layer).toBeNull();
+    expect(old.notices.join(' ')).toContain('ALIDOCMIND_BASE_URL');
+    expect(old.notices.join(' ')).not.toContain('https://example.com');
+    fs.writeFileSync(
+      path.join(dir, 'openmaic.yml'),
+      [
+        'providers:',
+        '  docs:',
+        '    preset: alidocmind',
+        '    baseUrl: ${ALIDOCMIND_BASE_URL}',
+      ].join('\n'),
+    );
+    const migrated = loadDeploymentLayer();
+    expect(migrated.layer?.config.providers?.docs.baseUrl).toBe('https://example.com');
+    expect(migrated.notices.join(' ')).not.toContain('ALIDOCMIND_BASE_URL');
+  });
+
+  it('leaves a retired Veo provider unused, with a notice, instead of refusing the file', () => {
+    fs.writeFileSync(
+      path.join(dir, 'openmaic.yml'),
+      [
+        'providers:',
+        '  google-video:',
+        '    preset: veo',
+        '    apiKey: k',
+        '  kling:',
+        '    preset: kling',
+        '    apiKey: k',
+        'lock: [video]',
+        'slots:',
+        '  video: google-video:veo-3.1-generate-preview',
+        '  image: null',
+        '',
+      ].join('\n'),
+    );
+    const { layer, notices } = loadDeploymentLayer();
+    // The provider stays declared (the settings list it, so it can be
+    // removed), but no slot resolves through it any more.
+    expect(layer?.config.providers).toHaveProperty('google-video');
+    expect(layer?.config.slots).toEqual({ image: null });
+    expect(notices).toContainEqual(
+      expect.stringMatching(
+        /^providers\.google-video is not used: the Veo video provider was removed because Google shut down its Veo 3\.1 preview models on October 22, 2026\. Slots that named it follow their parents again/,
+      ),
+    );
+  });
+
+  it('says that the retired VIDEO_VEO_* variables are ignored', () => {
+    vi.stubEnv('VIDEO_VEO_API_KEY', 'sk-veo');
+    expect(loadDeploymentLayer()).toEqual({
+      layer: null,
+      legacy: false,
+      notices: [
+        'VIDEO_VEO_* is set but no longer used: the Veo video provider was removed because Google shut down its Veo 3.1 preview models on October 22, 2026',
+      ],
+    });
   });
 
   it('does not mention the legacy configuration when there is none', () => {
@@ -126,25 +196,6 @@ describe('loadDeploymentLayer', () => {
       notices: [],
     });
   });
-  it('logs each missing model-list warning only once at startup', async () => {
-    legacy.providers = { openai: { apiKey: 'operator-secret' } };
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const runtime = await import('@/lib/server/model-config/runtime');
-    runtime.setDeploymentConfigForTests();
-    runtime.deploymentConfig();
-    runtime.deploymentConfig();
-    const warnings = warn.mock.calls.map(([message]) => String(message));
-    expect(warnings.filter((message) => message.includes('no explicit model list'))).toHaveLength(
-      1,
-    );
-    expect(warnings.join('\n')).toContain(
-      'OPENAI_MODELS or server-providers.yml providers.openai.models',
-    );
-    expect(warnings.join('\n')).toContain('only default/fallback models are usable');
-    expect(warnings.join('\n')).not.toContain('operator-secret');
-    runtime.setDeploymentConfigForTests();
-  });
-
   it('names the YAML models key for every credentialed provider without a list', () => {
     fs.writeFileSync(
       path.join(dir, 'openmaic.yml'),

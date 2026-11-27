@@ -91,6 +91,7 @@ import { storeGeneratedAsset } from '@/lib/server/store-generated-asset';
 import { DEFAULT_WEB_SEARCH_PROVIDER_ID } from '@/lib/web-search/constants';
 import { resolveWebSearchConnection } from '@/lib/server/web-search-config';
 
+import { STEP_DEADLINES_MS } from './deadline';
 import { ownerAssetExists } from './media';
 import type { RunNarrationTarget } from './narration-voice';
 
@@ -403,12 +404,9 @@ export const defaultRunStepServices: RunStepServices = {
         const fileName = record.originalName ?? record.id;
         const result = await readMaterialExtractionResult(record, byteStore);
         // A result stored before extraction downloaded an extractor's image
-        // URLs: its images are downloaded now (or left out), never failing
-        // the step — an extractor that answers URLs instead of bytes (a
-        // MinerU gateway) used to abort the whole analysis.
-        let images = result.images;
-        if (!imagesAreInline(images)) {
-          const inlined = await inlineRemoteImages(images, {
+        // URLs: its images are downloaded now (or left out), never decoded.
+        if (!imagesAreInline(result.images)) {
+          const inlined = await inlineRemoteImages(result.images, {
             signal: ctx.signal,
             deadline: linkedImagesDeadline.signal,
           });
@@ -417,7 +415,7 @@ export const defaultRunStepServices: RunStepServices = {
               `Material ${record.id}: ${inlined.skipped} linked image(s) could not be downloaded; left out`,
             );
           }
-          images = inlined.images;
+          result.images = inlined.images;
         }
         parts.push({
           source: {
@@ -430,7 +428,7 @@ export const defaultRunStepServices: RunStepServices = {
           text: result.text,
           rawTextLength: result.text.length,
           ...(result.pageCount !== undefined ? { pageCount: result.pageCount } : {}),
-          images,
+          images: result.images,
         });
       }
     } finally {

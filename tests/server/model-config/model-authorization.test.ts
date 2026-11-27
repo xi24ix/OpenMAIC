@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
+import { middleware } from '@/middleware';
 import type { ModelConfigFile } from '@/lib/server/model-config/openmaic-yml';
 import {
   assertDeploymentModelAuthorized,
@@ -9,9 +10,10 @@ import {
 const mocks = vi.hoisted(() => ({
   getModel: vi.fn(() => ({ model: { id: 'stub' } })),
   callLLM: vi.fn(async () => ({ text: 'OK' })),
-  generate: vi.fn(async function* () {}),
   pi: vi.fn(async () => {}),
   invalidOwner: false,
+  managedBaseUrl: undefined as string | undefined,
+  ssrfError: null as string | null,
   workspaceId: null as string | null,
 }));
 vi.mock('@/lib/ai/providers', async (original) => ({
@@ -24,11 +26,11 @@ vi.mock('@/lib/server/provider-config', async (original) => ({
     ['openai', 'anthropic'].includes(id),
   resolveApiKey: (id: string, own: string) =>
     ['openai', 'anthropic'].includes(id) ? 'server-secret' : own,
-  resolveBaseUrl: (_id: string, own?: string) => own,
+  resolveBaseUrl: (id: string, own?: string) =>
+    ['openai', 'anthropic'].includes(id) ? mocks.managedBaseUrl : own,
   resolveProxy: () => undefined,
 }));
 vi.mock('@/lib/ai/llm', () => ({ callLLM: mocks.callLLM }));
-vi.mock('@/lib/orchestration/stateless-generate', () => ({ statelessGenerate: mocks.generate }));
 vi.mock('@/lib/chat/pi/director-loop', () => ({ runPiDirectorLoop: mocks.pi }));
 vi.mock('@/lib/server/identity/resolve', async (original) => ({
   ...(await original<typeof import('@/lib/server/identity/resolve')>()),
@@ -39,7 +41,7 @@ vi.mock('@/lib/server/identity/resolve', async (original) => ({
 }));
 vi.mock('@/lib/server/ssrf-guard', async (original) => ({
   ...(await original<typeof import('@/lib/server/ssrf-guard')>()),
-  validateClientBaseUrl: async () => null,
+  validateClientBaseUrl: async () => mocks.ssrfError,
   validateUrlForSSRF: async () => null,
 }));
 vi.mock('@/lib/server/model-config/runtime', async (original) => ({
@@ -52,7 +54,6 @@ const runtime = await import('@/lib/server/model-config/runtime');
 const { resolveModel } = await import('@/lib/server/resolve-model');
 const { resolveSlot } = await import('@/lib/server/model-config/resolve-slot');
 const { POST: verify } = await import('@/app/api/verify-model/route');
-const { POST: chat } = await import('@/app/api/chat/route');
 const { POST: pi } = await import('@/app/api/chat/pi/route');
 
 function deployment(config: ModelConfigFile, legacy = false) {
@@ -63,14 +64,14 @@ function deployment(config: ModelConfigFile, legacy = false) {
   });
 }
 function request(body: unknown, routes?: unknown) {
-  return new Request('http://localhost/api/test', {
+  return new NextRequest('http://localhost/api/test', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       ...(routes ? { 'x-model-routes': JSON.stringify(routes) } : {}),
     },
     body: JSON.stringify(body),
-  }) as NextRequest;
+  });
 }
 function chatBody(model: string) {
   return {
@@ -92,9 +93,10 @@ const config: ModelConfigFile = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invalidOwner = false;
+  mocks.managedBaseUrl = undefined;
+  mocks.ssrfError = null;
   vi.stubEnv('OPENAI_API_KEY', 'server-secret');
   vi.stubEnv('DATABASE_URL', '');
-  vi.stubEnv('NEXT_PUBLIC_PI_CHAT_ENABLED', 'true');
 
   deployment(config, true);
 });
@@ -164,11 +166,9 @@ describe('operator model authorization', () => {
       expect(mocks.getModel).not.toHaveBeenCalled();
     },
   );
-  it('retains the locked classroom model despite body and header overrides', async () => {
+  it('retains the locked classroom model despite a body override', async () => {
     deployment({ ...config, slots: { classroom: 'openai:primary' }, lock: ['classroom'] });
-    const response = await chat(
-      request(chatBody('openai:unlisted'), { 'chat-adapter': 'openai:unlisted' }),
-    );
+    const response = await pi(request(chatBody('openai:unlisted')));
     await response.text();
     expect(response.status).toBe(200);
     expect(mocks.getModel).toHaveBeenCalledWith(expect.objectContaining({ modelId: 'primary' }));
@@ -197,23 +197,17 @@ describe('operator model authorization', () => {
     );
     expect(mocks.getModel).not.toHaveBeenCalled();
   });
-  it.each([chat, pi])(
-    'rejects chat model and header substitution before generation',
-    async (handler) => {
-      for (const routed of [false, true]) {
-        const response = await handler(
-          request(
-            chatBody(routed ? 'openai:allowed' : 'openai:unlisted'),
-            routed ? { 'chat-adapter': 'openai:unlisted' } : undefined,
-          ),
-        );
-        expect(response.status).toBe(403);
-      }
-      expect(mocks.getModel).not.toHaveBeenCalled();
-      expect(mocks.generate).not.toHaveBeenCalled();
-      expect(mocks.pi).not.toHaveBeenCalled();
-    },
-  );
+  it('rejects a forbidden body model or a retired route header before generation', async () => {
+    vi.stubEnv('ACCESS_CODE', '');
+    expect((await pi(request(chatBody('openai:unlisted')))).status).toBe(403);
+    const response = await middleware(
+      request(chatBody('openai:allowed'), { 'chat-adapter': 'openai:unlisted' }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain('x-model-routes');
+    expect(mocks.getModel).not.toHaveBeenCalled();
+    expect(mocks.pi).not.toHaveBeenCalled();
+  });
   it.each([false, true])(
     'rejects arbitrary verification models (saved=%s) before upstream work',
     async (saved) => {
@@ -300,16 +294,10 @@ describe('Pi classroom tool requirement through real model resolution', () => {
     expect(mocks.getModel).toHaveBeenCalledWith(expect.objectContaining({ modelId: model }));
   });
 
-  it.each([false, true])('checks a request model or stage override (routed=%s)', async (routed) => {
-    deployment({}, true);
+  it('checks tool support for the request-body model while the slot is unassigned', async () => {
+    deployment({});
     const response = await pi(
-      request(
-        {
-          ...chatBody(routed ? 'custom:unknown' : 'ollama:deepseek-r1'),
-          requireToolCalling: false,
-        },
-        routed ? { 'chat-adapter': { model: 'ollama:deepseek-r1' } } : undefined,
-      ),
+      request({ ...chatBody('ollama:deepseek-r1'), requireToolCalling: false }),
     );
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ reason: 'tool_calling_required' });
@@ -396,12 +384,8 @@ describe('Pi classroom tool requirement through real model resolution', () => {
     expect(mocks.pi).not.toHaveBeenCalled();
   });
 
-  it('keeps the legacy chat route and quiz/PBL stage resolution available without tools', async () => {
+  it('keeps quiz/PBL stage resolution available without tools', async () => {
     deployment({ providers: { ac: atlas }, slots: { classroom: `ac:${noTools}` } });
-    const response = await chat(request(chatBody('openai:allowed')));
-    expect(response.status).toBe(200);
-    await response.text();
-    expect(mocks.generate).toHaveBeenCalledOnce();
     for (const stage of [
       'quiz-grade',
       'pbl-v2-runtime',
@@ -411,6 +395,183 @@ describe('Pi classroom tool requirement through real model resolution', () => {
       'pbl-v2-runtime:simulator',
     ] as const) {
       await expect(resolveModel({ stage })).resolves.toMatchObject({ modelId: noTools });
+    }
+  });
+});
+
+describe('Pi Google native migration through real model resolution', () => {
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  const bad = {
+    preset: 'openai-compatible',
+    apiKey: 'test-key',
+    baseUrl: endpoint,
+    models: ['alias'],
+  };
+  const native = { preset: 'google', apiKey: 'test-key', models: ['gemini-3.8-flash'] };
+  const body = () => ({
+    ...chatBody('custom:model-alias'),
+    apiKey: 'own',
+    providerType: 'openai',
+    baseUrl: endpoint,
+    requireToolCalling: false,
+  });
+  async function refused(response: Response) {
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Content-Type')).not.toContain('text/event-stream');
+    expect(await response.json()).toMatchObject({
+      errorCode: 'MODEL_CONFIG_INVALID',
+      reason: 'gemini_native_required',
+      error: expect.stringContaining('google preset'),
+    });
+    expect(mocks.getModel).not.toHaveBeenCalled();
+    expect(mocks.callLLM).not.toHaveBeenCalled();
+    expect(mocks.pi).not.toHaveBeenCalled();
+  }
+  beforeEach(() => {
+    mocks.workspaceId = 'test-owner';
+    runtime.setWorkspaceLayerLoaderForTests(async () => null);
+  });
+  afterEach(() => {
+    mocks.workspaceId = null;
+    runtime.setWorkspaceLayerLoaderForTests();
+  });
+  it.each(['classroom', 'llm'] as const)(
+    'rejects configured %s before getModel, fallback, director or SSE',
+    async (slot) => {
+      deployment({
+        providers: { bad, native },
+        slots: { [slot]: { model: 'bad:alias', fallback: 'native:gemini-3.8-flash' } },
+      });
+      await refused(await pi(request(body())));
+    },
+  );
+  it('checks a compatible provider sent in the body while the slot is unassigned', async () => {
+    deployment({});
+    await refused(await pi(request(body())));
+  });
+
+  it.each([false, true])(
+    'keeps YAML authoritative with allowUserKeys=%s',
+    async (allowUserKeys) => {
+      deployment({
+        allowUserKeys,
+        providers: { native },
+        slots: { classroom: 'native:gemini-3.8-flash' },
+      });
+      const response = await pi(request(body()));
+      expect(response.status).toBe(200);
+      await response.text();
+      expect(mocks.getModel).toHaveBeenCalledWith(
+        expect.objectContaining({ providerId: 'google' }),
+      );
+    },
+  );
+  it('checks workspace overrides and locked deployment selection', async () => {
+    const base = { providers: { bad, native }, slots: { llm: 'bad:alias' } };
+    runtime.setWorkspaceLayerLoaderForTests(async () => ({
+      source: 'workspace',
+      config: { slots: { classroom: 'native:gemini-3.8-flash' } },
+    }));
+    deployment(base);
+    const response = await pi(request(body()));
+    expect(response.status).toBe(200);
+    await response.text();
+    vi.clearAllMocks();
+    deployment({ ...base, lock: ['llm'] });
+    await refused(await pi(request(body())));
+    deployment({ providers: { bad, native }, slots: { classroom: 'native:gemini-3.8-flash' } });
+    runtime.setWorkspaceLayerLoaderForTests(async () => ({
+      source: 'workspace',
+      config: { slots: { classroom: 'bad:alias' } },
+    }));
+    await refused(await pi(request(body())));
+  });
+  it('uses managed endpoint in both directions, after authorization', async () => {
+    deployment(config, true);
+    const own = { ...body(), model: 'openai:allowed' };
+    mocks.managedBaseUrl = 'https://api.openai.com/v1';
+    const response = await pi(request(own));
+    expect(response.status).toBe(200);
+    await response.text();
+    vi.clearAllMocks();
+    mocks.managedBaseUrl = endpoint;
+    await refused(
+      await pi(request({ ...own, baseUrl: 'https://generativelanguage.googleapis.com/v1beta' })),
+    );
+    const unauthorized = await pi(request({ ...own, model: 'openai:unlisted' }));
+    expect(unauthorized.status).toBe(403);
+    expect(await unauthorized.json()).toMatchObject({ errorCode: 'PROVIDER_DISABLED' });
+    expect(mocks.getModel).not.toHaveBeenCalled();
+  });
+  it.each([undefined, ''])(
+    'uses the requested model registry default when resolved baseUrl is empty (%s)',
+    async (baseUrl) => {
+      deployment(config, true);
+      mocks.managedBaseUrl = baseUrl;
+      const providers = await import('@/lib/ai/providers');
+      const registry = providers.getProvider('openai')!;
+      const getProvider = vi
+        .spyOn(providers, 'getProvider')
+        .mockImplementation((id) =>
+          id === 'openai' ? { ...registry, defaultBaseUrl: endpoint } : undefined,
+        );
+      try {
+        await refused(await pi(request({ ...body(), model: 'openai:allowed' })));
+      } finally {
+        getProvider.mockRestore();
+      }
+    },
+  );
+  it('preserves workspace authorization before migration refusal', async () => {
+    deployment({
+      providers: { bad: { ...bad, models: ['allowed'] } },
+      slots: { classroom: 'bad:allowed' },
+    });
+    runtime.setWorkspaceLayerLoaderForTests(async () => ({
+      source: 'workspace',
+      config: { slots: { classroom: 'bad:unlisted' } },
+    }));
+    const response = await pi(request(body()));
+    expect(response.status).toBe(403);
+    expect(mocks.getModel).not.toHaveBeenCalled();
+  });
+  it('preserves SSRF and provider-type checks before route validation', async () => {
+    deployment({});
+    mocks.ssrfError = 'Local/private network URLs are not allowed';
+    await expect(
+      resolveModel({
+        modelString: 'custom:alias',
+        providerType: 'openai',
+        apiKey: 'own',
+        baseUrl: endpoint,
+        requireToolCalling: true,
+      }),
+    ).rejects.toThrow(mocks.ssrfError);
+    mocks.ssrfError = null;
+    await expect(
+      resolveModel({
+        modelString: 'google:gemini-3.8-flash',
+        providerType: 'openai',
+        apiKey: 'own',
+        baseUrl: endpoint,
+        requireToolCalling: true,
+      }),
+    ).rejects.toThrow(/Provider type mismatch/);
+    expect(mocks.getModel).not.toHaveBeenCalled();
+  });
+  it('leaves quiz, PBL, agent and plain classroom consumers available', async () => {
+    deployment({ providers: { bad }, slots: { llm: 'bad:gemini-alias' } });
+    for (const stage of [
+      'chat-adapter',
+      'quiz-grade',
+      'pbl-v2-runtime',
+      'pbl-v2-runtime:instructor',
+      'pbl-v2-runtime:open-task',
+      'pbl-v2-runtime:evaluate',
+      'pbl-v2-runtime:simulator',
+      'maic-agent-driver',
+    ] as const) {
+      await expect(resolveModel({ stage })).resolves.toMatchObject({ modelId: 'gemini-alias' });
     }
   });
 });

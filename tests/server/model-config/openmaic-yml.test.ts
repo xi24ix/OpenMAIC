@@ -45,6 +45,15 @@ allowUserKeys: false
 `;
 
 describe('parseModelConfig', () => {
+  it('accepts chapter slot assignment, disablement and a deployment lock', () => {
+    for (const value of ['null', 'local:chapter-model']) {
+      const config = parseModelConfig(
+        `providers:\n  local:\n    preset: openai-compatible\n    baseUrl: https://example.test/v1\nslots:\n  material.chapters: ${value}\nlock: [material.chapters]\n`,
+      );
+      expect(config.slots?.['material.chapters']).toBe(value === 'null' ? null : value);
+      expect(config.lock).toEqual(['material.chapters']);
+    }
+  });
   it('accepts the RFC example and interpolates secrets', () => {
     const config = parseModelConfig(EXAMPLE, { env });
     expect(config.providers?.minimax.apiKey).toBe('sk-test');
@@ -106,6 +115,21 @@ describe('parseModelConfig', () => {
     ]);
   });
 
+  it('keeps loading a provider whose preset was retired (veo) and the slots naming it', () => {
+    // Google shut down the Veo provider's last models (#1940). A file written
+    // for an earlier version must not stop the server; the deployment layer
+    // leaves the provider unused and says so.
+    expect(
+      parseModelConfig(
+        'providers:\n  veo:\n    preset: veo\n    apiKey: k\nslots:\n  video: veo:veo-3.1-generate-preview\n',
+        { env },
+      ),
+    ).toEqual({
+      providers: { veo: { preset: 'veo', apiKey: 'k' } },
+      slots: { video: 'veo:veo-3.1-generate-preview' },
+    });
+  });
+
   it('refuses an OpenAI-compatible provider without a base URL', () => {
     expect(issuesOf('providers:\n  local:\n    preset: openai-compatible\n')).toEqual([
       'providers.local.baseUrl: preset "openai-compatible" needs a baseUrl',
@@ -132,7 +156,7 @@ describe('parseModelConfig', () => {
 
   it('refuses a fallback on every slot whose calls never use one', () => {
     const base = 'providers:\n  m:\n    preset: minimax\n    apiKey: k\nslots:\n';
-    for (const slot of ['tts', 'asr', 'image', 'video', 'webSearch', 'document']) {
+    for (const slot of ['tts', 'asr', 'image', 'video', 'webSearch', 'webFetch', 'document']) {
       expect(issuesOf(`${base}  ${slot}:\n    model: m\n    fallback: m\n`)).toContain(
         `slots.${slot}.fallback: only language model slots use a fallback`,
       );
@@ -350,6 +374,54 @@ describe('loadModelConfigFile', () => {
     expect(loadModelConfigFile({ OPENMAIC_CONFIG: 'models.yml' }, dir)?.slots?.video).toBeNull();
     expect(() => loadModelConfigFile({ OPENMAIC_CONFIG: 'missing.yml' }, dir)).toThrow(
       ModelConfigError,
+    );
+  });
+});
+
+describe('declared context windows', () => {
+  const endpoint = 'preset: openai-compatible\n    baseUrl: http://host/v1\n';
+
+  it('accepts a declared window per listed model', () => {
+    const config = parseModelConfig(
+      `providers:\n  local:\n    ${endpoint}    models: [m1, m2]\n    modelContextWindows:\n      m1: 1000000\n`,
+      { env: {} },
+    );
+    expect(config.providers?.local.modelContextWindows).toEqual({ m1: 1000000 });
+  });
+
+  it('accepts a declared window for a model a slot references without a list', () => {
+    const config = parseModelConfig(
+      `providers:\n  local:\n    ${endpoint}    modelContextWindows:\n      m1: 1000000\nslots:\n  llm: local:m1\n`,
+      { env: {} },
+    );
+    expect(config.providers?.local.modelContextWindows).toEqual({ m1: 1000000 });
+  });
+
+  it('refuses windows that are not positive integers', () => {
+    for (const value of ['1.5', '0', '-1000']) {
+      expect(
+        issuesOf(
+          `providers:\n  local:\n    ${endpoint}    models: [m1]\n    modelContextWindows:\n      m1: ${value}\n`,
+        ),
+      ).toContainEqual(expect.stringContaining('providers.local.modelContextWindows'));
+    }
+  });
+
+  it('refuses a window for a model the provider does not serve', () => {
+    expect(
+      issuesOf(
+        `providers:\n  local:\n    ${endpoint}    models: [m1]\n    modelContextWindows:\n      m2: 1000000\n`,
+      ),
+    ).toContainEqual(expect.stringContaining('is not a chat model this provider serves'));
+  });
+
+  it('refuses declared windows on a provider without chat', () => {
+    expect(
+      issuesOf(
+        'providers:\n  fc:\n    preset: firecrawl\n    apiKey: k\n    modelContextWindows:\n      m1: 1000000\n',
+      ),
+    ).toContainEqual(
+      'providers.fc.modelContextWindows: only chat providers support declared context windows',
     );
   });
 });

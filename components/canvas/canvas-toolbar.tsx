@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { VolumeControl, VolumeIcon } from './volume-control';
 import {
+  CircleStop,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
@@ -10,24 +12,29 @@ import {
   Play,
   Pause,
   PencilLine,
+  Presentation,
   LayoutList,
-  MessageSquare,
-  Volume1,
-  Volume2,
-  VolumeX,
+  PanelRightClose,
+  PanelRightOpen,
   Repeat,
   Maximize2,
   Minimize2,
   Quote,
+  FoldVertical,
+  UnfoldVertical,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStageStore } from '@/lib/store';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { usePhoneLayout } from '@/lib/hooks/use-phone-layout';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useSoftCloseCountdown } from '@/components/chat/use-soft-close-countdown';
 
 export interface CanvasToolbarProps {
+  readonly sessionType?: 'qa' | 'discussion';
+  readonly onMobileBack?: () => void;
+  readonly mobile?: boolean;
   readonly currentSceneIndex: number;
   readonly scenesCount: number;
   readonly engineState: 'idle' | 'playing' | 'paused';
@@ -63,37 +70,27 @@ export interface CanvasToolbarProps {
   readonly canPickSlideElement?: boolean;
   readonly elementPickActive?: boolean;
   readonly onToggleElementPick?: () => void;
+  /** Next on the last page opens the course's end state, so it is not a dead end. */
+  readonly nextOpensEnd?: boolean;
+  /** The dock's fold, where the toolbar sits in a dock. */
+  readonly dockCollapsed?: boolean;
+  readonly onToggleDock?: () => void;
 }
 
 /* Compact control button */
-const ctrlBtn = cn(
+export const ctrlBtn = cn(
   'relative w-7 h-7 rounded-md flex items-center justify-center',
   'transition-all duration-150 outline-none cursor-pointer',
   'hover:bg-gray-500/[0.08] dark:hover:bg-gray-400/[0.08] active:scale-90',
 );
 
 /* Subtle separator */
-function CtrlDivider() {
+export function CtrlDivider() {
   return <div className="w-px h-3 bg-gray-200/80 dark:bg-gray-700/60 mx-0.5 shrink-0" />;
 }
 
-/* Volume icon based on level */
-function VolumeIcon({
-  muted,
-  volume,
-  disabled,
-}: {
-  muted: boolean;
-  volume: number;
-  disabled: boolean;
-}) {
-  const cls = 'w-3.5 h-3.5';
-  if (disabled || muted || volume === 0) return <VolumeX className={cls} />;
-  if (volume < 0.5) return <Volume1 className={cls} />;
-  return <Volume2 className={cls} />;
-}
-
 export function CanvasToolbar({
+  mobile = false,
   currentSceneIndex,
   scenesCount,
   engineState,
@@ -110,6 +107,7 @@ export function CanvasToolbar({
   onPlayPause,
   onWhiteboardClose,
   showStopDiscussion,
+  sessionType,
   onStopDiscussion,
   onContinueDiscussion,
   isPresenting,
@@ -128,6 +126,9 @@ export function CanvasToolbar({
   canPickSlideElement,
   elementPickActive,
   onToggleElementPick,
+  nextOpensEnd,
+  dockCollapsed,
+  onToggleDock,
 }: CanvasToolbarProps) {
   const { t, locale } = useI18n();
   const isArabic = locale.toLowerCase().startsWith('ar');
@@ -135,14 +136,18 @@ export function CanvasToolbar({
   const NextIcon = isArabic ? ChevronLeft : ChevronRight;
   const remainingSoftCloseSeconds = useSoftCloseCountdown(softCloseDeadline);
   const canGoPrev = currentSceneIndex > 0;
-  const canGoNext = currentSceneIndex < scenesCount - 1;
+  const canGoNext = currentSceneIndex < scenesCount - 1 || !!nextOpensEnd;
   const showPlayPause = !isLiveSession;
+  const showSceneNavigation =
+    (scenesCount > 1 || !!nextOpensEnd) && !(mobile && showStopDiscussion && onStopDiscussion);
 
   // Phone layout (aurora.css ≤1100px): a compact playback row with the
   // remaining controls behind an expandable tray. In fullscreen the bar
   // is the whole player: scenes/chat toggles drop, autoplay and exit
   // fullscreen join the row so users never leave the video to control it.
-  const isPhone = usePhoneLayout();
+  // Upstream's own phone toolbar (`mobile`, mobile-classroom.css) is a
+  // different surface with its own layout, so the two never combine.
+  const isPhone = usePhoneLayout() && !mobile;
   const phoneFullscreen = isPhone && !!isPresenting;
   const [trayOpen, setTrayOpen] = useState(false);
   useEffect(() => {
@@ -152,36 +157,25 @@ export function CanvasToolbar({
     window.matchMedia('(max-width: 1100px)').addEventListener('change', apply);
     return () => window.matchMedia('(max-width: 1100px)').removeEventListener('change', apply);
   }, []);
+  const effectiveVolume = ttsMuted ? 0 : ttsVolume;
 
   const whiteboardElementCount = useStageStore(
     (s) => s.stage?.whiteboard?.[0]?.elements?.length || 0,
   );
 
-  // Volume slider hover state
+  // The mobile toolbar opens a touch-friendly settings dialog.
+  const mobileVolumeTrigger = useRef<HTMLButtonElement>(null);
   const [volumeHover, setVolumeHover] = useState(false);
-  const volumeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const volumeContainerRef = useRef<HTMLDivElement>(null);
-
-  const handleVolumeEnter = useCallback(() => {
-    clearTimeout(volumeTimerRef.current);
-    setVolumeHover(true);
-  }, []);
-
-  const handleVolumeLeave = useCallback(() => {
-    volumeTimerRef.current = setTimeout(() => setVolumeHover(false), 300);
-  }, []);
-
-  // Cleanup volume hover timer on unmount
-  useEffect(() => () => clearTimeout(volumeTimerRef.current), []);
-
-  // Effective volume for display
-  const effectiveVolume = ttsMuted ? 0 : ttsVolume;
+  const [volumeDialogContainer, setVolumeDialogContainer] = useState<HTMLElement | null>(null);
+  const endLabel = t(mobile && sessionType === 'qa' ? 'chat.endQA' : 'roundtable.stopDiscussion');
   const presentationLabel = isPresenting ? t('stage.exitFullscreen') : t('stage.fullscreen');
 
   return (
     <div
+      data-mobile-toolbar={mobile || undefined}
       className={cn(
-        'aurora-controls-bar relative flex items-center gap-2',
+        !mobile && 'aurora-controls-bar relative',
+        'flex items-center gap-2',
         isPhone && trayOpen && 'z-[45]',
         className,
       )}
@@ -198,7 +192,9 @@ export function CanvasToolbar({
                 ? 'text-gray-400 dark:text-gray-500'
                 : 'text-gray-600 dark:text-gray-300',
             )}
-            aria-label="Toggle sidebar"
+            aria-expanded={!sidebarCollapsed}
+            title={t(sidebarCollapsed ? 'edit.nav.expand' : 'edit.nav.collapse')}
+            aria-label={t(sidebarCollapsed ? 'edit.nav.expand' : 'edit.nav.collapse')}
           >
             <LayoutList className="w-3.5 h-3.5" />
           </button>
@@ -223,16 +219,26 @@ export function CanvasToolbar({
           )}
         >
           {/* Volume with vertical popover slider (desktop; tray on phone) */}
-          {onToggleMute && !isPhone && (
-            <div
-              ref={volumeContainerRef}
-              className="relative flex items-center"
-              onMouseEnter={handleVolumeEnter}
-              onMouseLeave={handleVolumeLeave}
-            >
+          {onToggleMute && !mobile && !isPhone && (
+            <VolumeControl
+              muted={!!ttsMuted}
+              volume={ttsVolume}
+              enabled={!!ttsEnabled}
+              onToggleMute={onToggleMute}
+              onVolumeChange={onVolumeChange}
+              buttonClassName={cn(ctrlBtn, 'w-6 h-6')}
+            />
+          )}
+          {onToggleMute && mobile && (
+            <div data-toolbar-control="volume" className="relative flex items-center">
               <button
-                onClick={onToggleMute}
-                disabled={!ttsEnabled}
+                ref={mobileVolumeTrigger}
+                onClick={(event) => {
+                  setVolumeDialogContainer(
+                    event.currentTarget.closest<HTMLElement>('[data-classroom-stage]'),
+                  );
+                  setVolumeHover((open) => !open);
+                }}
                 className={cn(
                   ctrlBtn,
                   'w-6 h-6',
@@ -242,50 +248,67 @@ export function CanvasToolbar({
                       ? 'text-red-500 dark:text-red-400'
                       : 'text-gray-500 dark:text-gray-400',
                 )}
-                aria-label={ttsMuted ? 'Unmute' : 'Mute'}
+                aria-label={t('mobileClassroom.volume')}
+                aria-expanded={volumeHover}
+                aria-haspopup={'dialog'}
               >
                 <VolumeIcon muted={!!ttsMuted} volume={ttsVolume} disabled={!ttsEnabled} />
               </button>
 
-              {/* Vertical volume slider (pops up above) */}
-              <div
-                className={cn(
-                  'absolute bottom-full left-1/2 -translate-x-1/2 mb-2 flex flex-col items-center',
-                  'transition-all duration-200 ease-out pointer-events-none opacity-0',
-                  volumeHover && ttsEnabled && 'pointer-events-auto opacity-100',
-                )}
-              >
-                <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg px-2 py-2.5 flex flex-col items-center gap-1.5">
-                  <span className="text-[10px] text-gray-400 dark:text-gray-500 tabular-nums font-medium select-none">
-                    {Math.round(effectiveVolume * 100)}
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={effectiveVolume}
-                    onChange={(e) => {
-                      const v = parseFloat(e.target.value);
-                      onVolumeChange?.(v);
-                      if (v > 0 && ttsMuted) onToggleMute?.();
-                    }}
-                    className={cn(
-                      'appearance-none cursor-pointer',
-                      'h-16 w-1 rounded-full',
-                      'bg-gray-200 dark:bg-gray-600',
-                      '[writing-mode:vertical-lr] [direction:rtl]',
-                      '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3',
-                      '[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-violet-500 [&::-webkit-slider-thumb]:dark:bg-violet-400',
-                      '[&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer',
-                      '[&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3',
-                      '[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-violet-500 [&::-moz-range-thumb]:border-0',
-                    )}
-                  />
-                </div>
-                {/* Arrow pointing down */}
-                <div className="w-2 h-2 bg-white dark:bg-gray-800 border-b border-r border-gray-200 dark:border-gray-700 rotate-45 -mt-[5px]" />
-              </div>
+              <Dialog open={volumeHover} onOpenChange={setVolumeHover}>
+                <DialogContent
+                  container={volumeDialogContainer}
+                  className="mobile-sound-settings z-[400] w-[calc(100vw-32px)] max-w-[340px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl p-5 gap-5"
+                  overlayClassName="z-[399] bg-black/30 backdrop-blur-sm"
+                  aria-describedby={undefined}
+                  onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    mobileVolumeTrigger.current?.focus();
+                  }}
+                >
+                  <DialogTitle className="text-lg font-semibold pe-10">
+                    {t('mobileClassroom.soundSettings')}
+                  </DialogTitle>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <span>{t('mobileClassroom.volume')}</span>
+                    <input
+                      type="range"
+                      aria-label={t('mobileClassroom.volume')}
+                      disabled={!ttsEnabled}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={ttsVolume}
+                      onChange={(event) => onVolumeChange?.(parseFloat(event.target.value))}
+                      className="min-w-0 flex-1 accent-violet-600"
+                    />
+                    <span className="w-10 text-end tabular-nums">
+                      {Math.round(ttsVolume * 100)}%
+                    </span>
+                  </label>
+                  <label className="flex min-h-11 items-center justify-between gap-4">
+                    <span>{t('mobileClassroom.playSound')}</span>
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-violet-600"
+                      disabled={!ttsEnabled}
+                      checked={!!ttsEnabled && !ttsMuted}
+                      onChange={onToggleMute}
+                    />
+                  </label>
+                  {onToggleAutoPlay && (
+                    <label className="flex min-h-11 items-center justify-between gap-4">
+                      <span>{t('roundtable.autoPlay')}</span>
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-violet-600"
+                        checked={!!autoPlayLecture}
+                        onChange={onToggleAutoPlay}
+                      />
+                    </label>
+                  )}
+                </DialogContent>
+              </Dialog>
             </div>
           )}
 
@@ -295,6 +318,7 @@ export function CanvasToolbar({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
+                    data-toolbar-control="speed"
                     onClick={onCycleSpeed}
                     className={cn(
                       'w-8 h-5 rounded flex items-center justify-center',
@@ -320,8 +344,9 @@ export function CanvasToolbar({
           {!isPhone && <CtrlDivider />}
 
           {/* Prev scene */}
-          {scenesCount > 1 && (
+          {showSceneNavigation && (
             <button
+              data-toolbar-control="previous"
               onClick={onPrevSlide}
               disabled={!canGoPrev}
               className={cn(
@@ -336,7 +361,7 @@ export function CanvasToolbar({
 
           {/* Play / Pause / Stop Discussion */}
           {showStopDiscussion && onStopDiscussion ? (
-            <div className="flex items-center gap-1.5">
+            <div data-toolbar-control="discussion" className="flex items-center gap-1.5">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -348,13 +373,19 @@ export function CanvasToolbar({
                   'text-[11px] font-semibold whitespace-nowrap',
                   'hover:bg-red-500/20 dark:hover:bg-red-400/20 active:scale-95 transition-all cursor-pointer',
                 )}
-                title={t('roundtable.stopDiscussion')}
+                title={endLabel}
+                data-discussion-action="end"
               >
-                <span className="inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
-                {t('roundtable.stopDiscussion')}
+                {mobile ? (
+                  <CircleStop aria-hidden />
+                ) : (
+                  <span className="inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
+                )}
+                <span data-discussion-label>{endLabel}</span>
               </button>
               {isSoftClosing && onContinueDiscussion && (
                 <button
+                  data-discussion-action="continue"
                   onClick={(e) => {
                     e.stopPropagation();
                     onContinueDiscussion();
@@ -362,7 +393,7 @@ export function CanvasToolbar({
                   className="flex items-center gap-1.5 h-6 px-2.5 rounded-md border border-purple-200 dark:border-purple-700 bg-white/70 dark:bg-gray-800/70 text-purple-600 dark:text-purple-300 text-[11px] font-semibold whitespace-nowrap hover:bg-purple-50 dark:hover:bg-purple-900/20 active:scale-95 transition-all cursor-pointer"
                   title={t('roundtable.softClosing')}
                 >
-                  {t('roundtable.softClosing')}
+                  <span data-discussion-label>{t('roundtable.softClosing')}</span>
                   {remainingSoftCloseSeconds !== undefined && (
                     <span className="text-[9px] font-medium tabular-nums text-gray-400 dark:text-gray-500">
                       {remainingSoftCloseSeconds}s
@@ -373,6 +404,7 @@ export function CanvasToolbar({
             </div>
           ) : showPlayPause ? (
             <button
+              data-toolbar-control="play"
               onClick={onPlayPause}
               className={cn(
                 ctrlBtn,
@@ -392,8 +424,9 @@ export function CanvasToolbar({
           ) : null}
 
           {/* Next scene */}
-          {scenesCount > 1 && (
+          {showSceneNavigation && (
             <button
+              data-toolbar-control="next"
               onClick={onNextSlide}
               disabled={!canGoNext}
               className={cn(
@@ -409,7 +442,7 @@ export function CanvasToolbar({
           {!isPhone && <CtrlDivider />}
 
           {/* Auto-play */}
-          {onToggleAutoPlay && !isPhone && (
+          {!mobile && !isPhone && onToggleAutoPlay && (
             <TooltipProvider delayDuration={0}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -434,9 +467,10 @@ export function CanvasToolbar({
             </TooltipProvider>
           )}
 
-          {/* Whiteboard */}
+          {/* Whiteboard (tray on phone) */}
           {!isPhone && (
             <button
+              data-toolbar-control="whiteboard"
               onClick={(e) => {
                 e.stopPropagation();
                 onWhiteboardClose();
@@ -449,14 +483,20 @@ export function CanvasToolbar({
                   : 'text-gray-500 dark:text-gray-400',
               )}
               title={whiteboardOpen ? t('whiteboard.minimize') : t('whiteboard.open')}
+              aria-label={whiteboardOpen ? t('whiteboard.minimize') : t('whiteboard.open')}
             >
-              <PencilLine className="w-3.5 h-3.5" />
+              {mobile ? (
+                <Presentation className="w-3.5 h-3.5" />
+              ) : (
+                <PencilLine className="w-3.5 h-3.5" />
+              )}
               {!whiteboardOpen && whiteboardElementCount > 0 && (
                 <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-violet-500 dark:bg-violet-400 rounded-full" />
               )}
             </button>
           )}
-          {showElementReference && !isPhone && (
+
+          {!mobile && !isPhone && showElementReference && (
             <button
               type="button"
               onClick={(event) => {
@@ -485,10 +525,29 @@ export function CanvasToolbar({
         </div>
       </div>
 
-      {/* ── Right: fullscreen + chat toggle ── */}
+      {/* ── Right: dock fold, fullscreen, then the chat toggle at the edge ── */}
       <div data-bar-zone="right" className="flex items-center justify-end gap-px shrink-0 pr-1">
         {!isPhone && <CtrlDivider />}
-        {onTogglePresentation && !isPhone && (
+        {/* The phone dock is the controls bar alone (aurora.css), so it has
+            nothing to fold. */}
+        {onToggleDock && !isPhone && (
+          <button
+            type="button"
+            data-testid="dock-fold"
+            aria-expanded={!dockCollapsed}
+            onClick={onToggleDock}
+            className={cn(ctrlBtn, 'w-6 h-6 text-gray-500 dark:text-gray-400')}
+            aria-label={t(dockCollapsed ? 'stage.dock.expand' : 'stage.dock.collapse')}
+            title={t(dockCollapsed ? 'stage.dock.expand' : 'stage.dock.collapse')}
+          >
+            {dockCollapsed ? (
+              <UnfoldVertical className="w-3.5 h-3.5" />
+            ) : (
+              <FoldVertical className="w-3.5 h-3.5" />
+            )}
+          </button>
+        )}
+        {!mobile && !isPhone && onTogglePresentation && (
           <button
             onClick={onTogglePresentation}
             className={cn(
@@ -558,9 +617,16 @@ export function CanvasToolbar({
                 ? 'text-gray-400 dark:text-gray-500'
                 : 'text-gray-600 dark:text-gray-300',
             )}
-            aria-label="Toggle chat"
+            aria-label={t(chatCollapsed ? 'stage.chatPanel.expand' : 'stage.chatPanel.collapse')}
+            title={t(chatCollapsed ? 'stage.chatPanel.expand' : 'stage.chatPanel.collapse')}
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            {/* A panel, not a speech bubble: the bubble is the classroom's own
+                type-to-speak control, and the two must not read as one. */}
+            {chatCollapsed ? (
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            ) : (
+              <PanelRightClose className="w-3.5 h-3.5" />
+            )}
           </button>
         )}
       </div>

@@ -1,5 +1,17 @@
 'use client';
 
+import { normalizeCueUserOptions } from '@/lib/chat/cue-user-options';
+import { useRouter } from 'next/navigation';
+import { exitClassroom } from '@/lib/workbench/classroom-exit';
+import { useMobileLayout } from '@/lib/adaptive/adaptive-provider';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
+import { useVisualViewport } from '@/lib/hooks/use-visual-viewport';
+import { useWorkbenchPanelState } from '@/lib/workbench/panel-context';
+import {
+  MobileClassroomNav,
+  type ClassroomPanel,
+} from '@/components/classroom/mobile-classroom-nav';
+import '@/components/classroom/mobile-classroom.css';
 import { useModelCapabilities } from '@/lib/model-settings/use-model-settings';
 import { toast } from 'sonner';
 import {
@@ -11,15 +23,40 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
+  type CSSProperties,
 } from 'react';
 import { useStageStore } from '@/lib/store';
 import { PENDING_SCENE_ID } from '@/lib/store/stage';
+import { AnimatePresence } from 'motion/react';
+import { CourseEnd } from '@/components/classroom/course-end/CourseEnd';
+import { CourseEndLayer } from '@/components/classroom/course-end/CourseEndLayer';
+import {
+  readSceneQuizAnswers,
+  summarizeScenes,
+  type CompleteSummary,
+} from '@/lib/classroom/complete-summary';
+import {
+  courseIsComplete,
+  moreIsComing,
+  opensOnNext,
+  opensOnPlaybackEnd,
+  opensOnQuizSubmit,
+  opensWhenBuildEnds,
+  pageAwaitsLearner,
+  waitsForNextPage,
+  type CourseEndAction,
+  type CourseEndContext,
+} from '@/lib/classroom/course-end';
+import { sessionBuildsCourse, useWorkbenchStore } from '@/lib/workbench/session-store';
+import { producerSessionRunning, useRunningSessions } from '@/lib/workbench/running-sessions';
+import { onQuizReviewed } from '@/lib/classroom/quiz-reviewed';
+import { loadQuizAttemptState } from '@/lib/quiz/runtime';
 import { useCanvasStore } from '@/lib/store/canvas';
 import { useSettingsStore } from '@/lib/store/settings';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { usePhoneLayout } from '@/lib/hooks/use-phone-layout';
 import { SceneSidebar } from '@/components/stage/scene-sidebar';
+import { isTextEntryTarget } from '@/components/stage/page-rail';
 import { Header } from '@/components/header';
 import { CanvasArea } from '@/components/canvas/canvas-area';
 import { Roundtable } from '@/components/roundtable';
@@ -42,6 +79,7 @@ import { ActionEngine } from '@/lib/action/engine';
 import { createAudioPlayer } from '@/lib/utils/audio-player';
 import { useDiscussionTTS } from '@/lib/hooks/use-discussion-tts';
 import { useWidgetIframeStore } from '@/lib/store/widget-iframe';
+import { MEDIA_CONTROL } from '@/lib/interactive/media-bridge';
 import type { AudioIndicatorState } from '@/components/roundtable/audio-indicator';
 import type { Action, DiscussionAction, SpeechAction } from '@/lib/types/action';
 import { cn } from '@/lib/utils';
@@ -57,7 +95,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { VisuallyHidden } from 'radix-ui';
 import type { PPTElement } from '@openmaic/dsl';
 import {
@@ -69,12 +107,38 @@ import type {
   PlaybackInteractiveComponentPick,
   PlaybackInteractivePickerState,
 } from '@/components/scene-renderers/InteractiveIframeHost';
-import { isCoursewareReferenceEnabled, isPiChatEnabled } from '@/lib/config/feature-flags';
+import { isCoursewareReferenceEnabled } from '@/lib/config/feature-flags';
 import {
   getSlideElementPresentation,
   getSlideElementTypeLabel,
 } from '@/components/canvas/slide-element-pick-overlay';
 import { shouldClearDraftElementReference } from '@/components/chat/element-reference-receipt';
+
+/** The pause before the end state, the same as between two pages on autoplay. */
+const COURSE_END_GAP_MS = 1500;
+
+/**
+ * Which phone classroom this build shows.
+ *
+ * Alostad has its own: the Aurora player (app/aurora.css ≤1100px — slide-first
+ * stage, the lesson plan and the teacher pane as overlay drawers, the dock
+ * reduced to a touch-size controls bar with a tray, layout-only fullscreen).
+ * Upstream OpenMAIC later added a separate phone surface for viewports matching
+ * `MOBILE_LAYOUT_QUERY` (bottom tabs, a composer host, in-page rotation — the
+ * `mobile` branches below, `MobileRoundtable`, mobile-classroom.css). The two
+ * are alternative layouts of the same chrome and cannot share a screen.
+ *
+ * `false` (default): the Aurora phone player at every width. Upstream's phone
+ * surface stays merged and intact, but dormant.
+ * `true`: upstream's phone surface where its query matches; Aurora elsewhere.
+ * The Aurora hooks are withheld on that surface so the two stylesheets never
+ * meet on one element.
+ *
+ * `components/stage.tsx` still stamps `data-mobile` on the classroom stage from
+ * the same query whatever this says; the Aurora layout is written to hold
+ * under it.
+ */
+const UPSTREAM_PHONE_CLASSROOM = false as boolean;
 
 type DraftElementReference = {
   reference: ElementReference;
@@ -94,6 +158,7 @@ type ElementReferenceSendSnapshot = Pick<DraftElementReference, 'reference' | 's
  * chat to be quiescent — fire-and-forget on unmount loses that guarantee.
  */
 export interface PlaybackChromeRootHandle {
+  pauseForInteractiveMedia: () => void;
   /** Ends any active SSE session, stops the engine, cleans up TTS audio. */
   teardown: () => Promise<void>;
   /** Receives one identity-only pick from the sibling Interactive iframe host. */
@@ -105,22 +170,26 @@ export interface PlaybackChromeRootHandle {
 interface PlaybackChromeRootProps {
   readonly onRetryOutline?: (outlineId: string) => Promise<void>;
   readonly generationFailureMessage?: string;
-  /** Whether the Pro Switch in Header should be enabled. */
+  /** Whether the edit control in Header should be enabled. */
   readonly canEnterProMode?: boolean;
-  /** Pro Switch click handler — parent coordinates teardown + mode flip. */
+  /** Edit control click handler — parent coordinates teardown + mode flip. */
   readonly onEnterProMode?: () => void;
-  readonly proModeActive?: boolean;
-  readonly headerBackControl?: ReactNode;
-  readonly hideHeaderBackControl?: boolean;
+  /**
+   * The workbench is part of this build: the header offers Learn | Edit and,
+   * with `onOpenInWorkspace`, the way into the workspace (see `HeaderControls`).
+   */
+  readonly workbenchControls?: boolean;
+  readonly onOpenInWorkspace?: () => void;
+  /** A visitor's way into their own workbench (see `HeaderControls`). */
+  readonly makeOwnCourseHref?: string;
+  /** The workspace pane draws its own header around a hosted classroom. */
   readonly hideHeader?: boolean;
-  readonly hideHeaderGlobalControls?: boolean;
-  readonly hideHeaderCourseActions?: boolean;
   readonly onInteractivePickerChange?: (state: PlaybackInteractivePickerState | null) => void;
 }
 
 /**
  * PlaybackChromeRoot — owns the entire playback/autonomous chrome and
- * its state. Mounted whenever `mode !== 'edit'`. The Pro Switch in
+ * its state. Mounted whenever `mode !== 'edit'`. The edit control in
  * `Header` calls `onEnterProMode`; the parent `Stage` is responsible
  * for calling `ref.teardown()` before unmounting this root so SSE and
  * the engine wind down cleanly.
@@ -132,17 +201,19 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       generationFailureMessage,
       canEnterProMode,
       onEnterProMode,
-      proModeActive,
-      headerBackControl,
-      hideHeaderBackControl,
+      workbenchControls,
+      onOpenInWorkspace,
+      makeOwnCourseHref,
       hideHeader,
-      hideHeaderGlobalControls,
-      hideHeaderCourseActions,
       onInteractivePickerChange,
     },
     ref,
   ) {
     const { t } = useI18n();
+    const mobileDevice = useMobileLayout();
+    const hostPanel = useWorkbenchPanelState();
+    const mobile =
+      UPSTREAM_PHONE_CLASSROOM && mobileDevice && (!hostPanel.hosted || hostPanel.visible);
     const {
       mode,
       stage,
@@ -156,9 +227,19 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     const failedOutlines = useStageStore.use.failedOutlines();
     const generationComplete = useStageStore.use.generationComplete();
     const generationInterrupted = useStageStore.use.generationInterrupted();
+    // The workspace's agent run is writing this very course: its pages keep landing.
+    // Either the attached conversation's run (course-specific), or — for a course
+    // open beside a different conversation — any run of the conversation that
+    // produces it (session-level; see `lib/workbench/running-sessions.ts`).
+    const attachedRunBuilding = useWorkbenchStore((s) => sessionBuildsCourse(s, stage?.id));
+    const attachedSessionId = useWorkbenchStore((s) => s.sessionId);
+    const outlineProducerRef = useStageStore((s) => s.outlineProducerRef);
+    const producerBuilding = useRunningSessions((s) =>
+      producerSessionRunning(s.ids, outlineProducerRef, attachedSessionId),
+    );
+    const agentBuilding = attachedRunBuilding || producerBuilding;
 
     const currentScene = getCurrentScene();
-    const piChatEnabled = isPiChatEnabled();
     const coursewareReferenceEnabled = isCoursewareReferenceEnabled();
     const [elementPickActive, setElementPickActiveState] = useState(false);
     const elementPickActiveRef = useRef(false);
@@ -223,6 +304,10 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
 
     // Cue user state (Issue 7)
     const [isCueUser, setIsCueUser] = useState(false);
+    const [cueUserReplies, setCueUserReplies] = useState<{
+      labels: string[];
+      fromAgentId?: string;
+    }>();
 
     // End flash state (Issue 3)
     const [showEndFlash, setShowEndFlash] = useState(false);
@@ -246,9 +331,12 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     const [pendingSceneId, setPendingSceneId] = useState<string | null>(null);
     const sceneSwitchRequestRef = useRef(0);
     const sceneSwitchConfirmingRef = useRef(false);
+    const [landscapeRequested, setLandscapeRequested] = useState(false);
     const [isPresenting, setIsPresenting] = useState(false);
     const [controlsVisible, setControlsVisible] = useState(true);
-    const isPhone = usePhoneLayout();
+    // The Aurora phone player (aurora.css ≤1100px). Upstream's phone surface
+    // (`mobile`) brings its own fullscreen and panels, so it is never both.
+    const isPhone = usePhoneLayout() && !mobile;
     const [isPresentationInteractionActive, setIsPresentationInteractionActive] = useState(false);
 
     // Whiteboard state (from canvas store so AI tools can open it)
@@ -311,12 +399,18 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     }, [selectedAgentIds]);
 
     const engineRef = useRef<PlaybackEngine | null>(null);
+    const openCourseEndRef = useRef<(() => Promise<void>) | null>(null);
+    const beginWaitRef = useRef<((sceneId: string, byHand: boolean) => void) | null>(null);
     const audioPlayerRef = useRef(createAudioPlayer());
     const chatAreaRef = useRef<ChatAreaRef>(null);
     const lectureSessionIdRef = useRef<string | null>(null);
     const lectureActionCounterRef = useRef(0);
     const currentPlaybackActionIndexRef = useRef<number | null>(currentPlaybackActionIndex);
     const activeSceneIdRef = useRef<string | null>(currentSceneId);
+    const pauseInteractiveMedia = useCallback(() => {
+      const sceneId = activeSceneIdRef.current;
+      if (sceneId) useWidgetIframeStore.getState().sendMessageByScene[sceneId]?.(MEDIA_CONTROL, {});
+    }, []);
     const discussionAbortRef = useRef<AbortController | null>(null);
     const presentationIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const cursorSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -458,6 +552,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       setSpeechProgress(null);
       setThinkingState(null);
       setIsCueUser(false);
+      setCueUserReplies(undefined);
       setIsTopicPending(false);
       setChatIsStreaming(false);
       setChatIsSoftClosing(false);
@@ -483,9 +578,11 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     /** Request failure should exit live discussion UI without hard-closing the session. */
     const handleLiveSessionError = useCallback(() => {
       engineRef.current?.handleDiscussionError();
+      // The failed turn's remaining speech must not keep playing after its UI is gone.
+      discussionTTS.cleanup();
       resetLiveState();
       setActiveBubbleId(null);
-    }, [resetLiveState]);
+    }, [resetLiveState, discussionTTS]);
 
     /**
      * Unified session cleanup — called by both roundtable stop button and chat area end button.
@@ -585,14 +682,22 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       ref,
       () => ({
         teardown: async () => {
+          // Silence speech first: ending the session can wait on a whiteboard action.
+          discussionTTS.cleanup();
           await chatAreaRef.current?.endActiveSession();
           if (discussionAbortRef.current) {
             discussionAbortRef.current.abort();
             discussionAbortRef.current = null;
           }
           engineRef.current?.stop();
-          discussionTTS.cleanup();
           resetSceneState();
+        },
+        pauseForInteractiveMedia: () => {
+          const engine = engineRef.current;
+          if (engine?.getMode() !== 'playing') return;
+          engine.pause();
+          if (lectureSessionIdRef.current)
+            chatAreaRef.current?.pauseBuffer(lectureSessionIdRef.current);
         },
         acceptInteractivePick: (pick) => interactivePickHandlerRef.current(pick),
         cancelElementPick: () => setElementPickActive(false),
@@ -618,7 +723,9 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     }, [clearPresentationIdleTimer, isPresenting, isPresentationInteractionActive]);
 
     const togglePresentation = useCallback(async () => {
-      const stageElement = stageRef.current;
+      const stageElement = mobile
+        ? stageRef.current?.closest<HTMLElement>('[data-classroom-stage]')
+        : stageRef.current;
       if (!stageElement) return;
 
       // On phones the browser Fullscreen API squeezes the lesson card into
@@ -652,18 +759,25 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         // Escape is handled manually in our keydown handler instead
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await (navigator as any).keyboard?.lock?.(['Escape']).catch(() => {});
+        // The plan and the teacher pane are not collapsed for fullscreen: the
+        // Aurora layout hides them while presenting (`.is-presenting`,
+        // aurora.css) and they come back as the learner left them.
       } catch {
         // Firefox may deny fullscreen from certain keyboard events (e.g. F11)
         console.warn('[Presentation] Fullscreen request denied — browser policy');
       }
-    }, [isPhone, isPresenting, clearPresentationIdleTimer]);
+    }, [mobile, isPhone, isPresenting, clearPresentationIdleTimer]);
 
     useEffect(() => {
       const onFullscreenChange = () => {
-        const active = document.fullscreenElement === stageRef.current;
+        const active =
+          document.fullscreenElement === stageRef.current ||
+          (mobile &&
+            document.fullscreenElement === stageRef.current?.closest('[data-classroom-stage]'));
         setIsPresenting(active);
 
         if (!active) {
+          setLandscapeRequested(false);
           // Ensure keyboard unlock on any fullscreen exit
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (navigator as any).keyboard?.unlock?.();
@@ -674,7 +788,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
 
       document.addEventListener('fullscreenchange', onFullscreenChange);
       return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-    }, [clearPresentationIdleTimer]);
+    }, [clearPresentationIdleTimer, mobile]);
 
     useEffect(() => {
       if (!isPresenting) {
@@ -726,6 +840,10 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         // Bump epoch so any stale SSE callbacks from the previous scene are discarded
         sceneEpochRef.current++;
 
+        // Stop any in-flight discussion TTS audio on scene switch, before the wait
+        // below, so the previous scene's next line cannot start during it.
+        discussionTTS.cleanup();
+
         // Wait for an in-flight presentation action before initializing the next
         // scene against shared whiteboard state.
         await chatAreaRef.current?.endActiveSession({ source: 'scene_switch' });
@@ -736,9 +854,6 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
           discussionAbortRef.current.abort();
           discussionAbortRef.current = null;
         }
-
-        // Stop any in-flight discussion TTS audio on scene switch
-        discussionTTS.cleanup();
 
         const sessionResumeCursor =
           currentScene && typeof window !== 'undefined'
@@ -814,6 +929,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
 
         // Create new PlaybackEngine
         const engine = new PlaybackEngine([currentScene], actionEngine, audioPlayerRef.current, {
+          beforeSpeech: pauseInteractiveMedia,
           onModeChange: (mode) => {
             setEngineMode(mode);
           },
@@ -976,6 +1092,18 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 }
               }, 1500);
             }
+            // The last page finished: the course's end, autoplay or not.
+            const finishedSceneId = currentScene.id;
+            const finishedType = currentScene.type;
+            window.setTimeout(() => {
+              if (useStageStore.getState().currentSceneId !== finishedSceneId) return;
+              if (opensOnPlaybackEnd(courseEndContextRef.current, finishedType)) {
+                void openCourseEndRef.current?.();
+              } else if (!pageAwaitsLearner(finishedType)) {
+                // More is being built: wait here for it, not at an end that isn't one.
+                beginWaitRef.current?.(finishedSceneId, false);
+              }
+            }, COURSE_END_GAP_MS);
           },
         });
 
@@ -1068,7 +1196,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     }, [playbackSpeed]);
 
     /**
-     * Handle discussion SSE — POST /api/chat and push events to engine
+     * Start a discussion in ChatArea, which sends it through the classroom chat hook
      */
     const handleDiscussionSSE = useCallback(
       async (topic: string, prompt?: string, agentId?: string) => {
@@ -1233,18 +1361,125 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
     // get scene information
     const isPendingScene = currentSceneId === PENDING_SCENE_ID;
     const hasNextPending = generatingOutlines.length > 0;
-    // True when every outline has materialized into a scene and nothing is
-    // currently generating — signals the classroom has finished and the user
-    // can see a completion page. Comparing scenes.length === outlines.length
-    // (rather than just `scenes.length > 0`) means a partial generation with
-    // some failed outlines does not falsely trigger completion. The persisted
-    // generationComplete flag also marks completion directly, so an edited
-    // finished deck (e.g. a deleted slide, leaving outlines.length > scenes)
-    // still reads as complete.
-    const isCourseComplete =
-      generationComplete ||
-      (outlines.length > 0 && scenes.length === outlines.length && generatingOutlines.length === 0);
-    const canAdvanceToPendingSlot = hasNextPending || isCourseComplete;
+    // Complete once every outline has its scene, or the persisted flag says so
+    // (an edited finished deck can have fewer scenes than outlines) — but never
+    // while a generation run or the workspace's agent is still building it: an
+    // agent grows the outline page by page, so between two pages it only looks
+    // complete. See `courseIsComplete`.
+    const courseBuild = {
+      generationComplete,
+      outlineCount: outlines.length,
+      sceneCount: scenes.length,
+      generatingCount: generatingOutlines.length,
+      agentBuilding,
+    };
+    const moreComing = moreIsComing(courseBuild);
+    // The end state: a layer over the last page, with its own way in from next.
+    const nextOpensEnd = courseIsComplete(courseBuild);
+    const [courseEnd, setCourseEnd] = useState<CompleteSummary | null>(null);
+    const courseEndFiredRef = useRef(false);
+    const courseEndTokenRef = useRef(0);
+    const lastScene = scenes.at(-1);
+
+    const openCourseEnd = useCallback(async () => {
+      courseEndFiredRef.current = true;
+      const token = ++courseEndTokenRef.current;
+      const deck = useStageStore.getState().scenes;
+      const summary = await summarizeScenes(deck, (sceneId) =>
+        readSceneQuizAnswers(
+          deck.find((scene) => scene.id === sceneId),
+          loadQuizAttemptState,
+        ),
+      );
+      if (token === courseEndTokenRef.current) setCourseEnd(summary);
+    }, []);
+    const closeCourseEnd = useCallback(() => {
+      courseEndTokenRef.current += 1;
+      setCourseEnd(null);
+    }, []);
+
+    // It belongs to the last page: leaving that page, however, closes it.
+    useEffect(() => {
+      closeCourseEnd();
+    }, [currentSceneId, closeCourseEnd]);
+
+    // What the delayed triggers need to know when they fire, not when they were set.
+    const courseEndContextRef = useRef<CourseEndContext>({
+      courseComplete: false,
+      onLastPage: false,
+      busy: false,
+      fired: false,
+    });
+    courseEndContextRef.current = {
+      courseComplete: nextOpensEnd,
+      onLastPage: !!lastScene && lastScene.id === currentSceneId,
+      busy: isTopicActive || chatIsStreaming || engineMode === 'live',
+      fired: courseEndFiredRef.current,
+    };
+    openCourseEndRef.current = openCourseEnd;
+
+    // At the last page while more is being built: the learner waits here for the
+    // next page, told it is coming, and moves on to it when it lands.
+    const [waitingPast, setWaitingPast] = useState<{
+      readonly sceneId: string;
+      /** Begun by pressing next, rather than by the page ending. */
+      readonly byHand: boolean;
+    } | null>(null);
+    const waitContextRef = useRef({ moreComing, onLastPage: false, pendingPage: hasNextPending });
+    waitContextRef.current = {
+      moreComing,
+      onLastPage: courseEndContextRef.current.onLastPage,
+      pendingPage: hasNextPending,
+    };
+    const beginWait = useCallback((sceneId: string, byHand: boolean) => {
+      if (courseEndContextRef.current.busy) return;
+      if (!waitsForNextPage(waitContextRef.current)) return;
+      setWaitingPast({ sceneId, byHand });
+    }, []);
+    beginWaitRef.current = beginWait;
+
+    useEffect(() => {
+      if (!waitingPast) return;
+      const index = scenes.findIndex((scene) => scene.id === waitingPast.sceneId);
+      const next = index >= 0 ? scenes[index + 1] : undefined;
+      if (waitingPast.sceneId !== currentSceneId) {
+        setWaitingPast(null);
+      } else if (next) {
+        // The next page landed: go on to it, playing on if playback was.
+        setWaitingPast(null);
+        const autoplay = useSettingsStore.getState().autoPlayLecture;
+        if (waitingPast.byHand || autoplay) {
+          if (autoplay && !waitingPast.byHand) autoStartRef.current = true;
+          setCurrentSceneId(next.id);
+        }
+      } else if (!moreComing) {
+        // The build ended with this page last: it was the end after all.
+        setWaitingPast(null);
+        if (opensWhenBuildEnds(courseEndContextRef.current, waitingPast.byHand)) {
+          void openCourseEnd();
+        }
+      }
+    }, [currentSceneId, moreComing, openCourseEnd, scenes, setCurrentSceneId, waitingPast]);
+
+    // A quiz on the last page opens it once handed in: it is what the page was waiting for.
+    useEffect(
+      () =>
+        onQuizReviewed(() => {
+          window.setTimeout(() => {
+            if (opensOnQuizSubmit(courseEndContextRef.current)) void openCourseEnd();
+            else {
+              const sceneId = useStageStore.getState().currentSceneId;
+              if (sceneId) beginWaitRef.current?.(sceneId, false);
+            }
+          }, COURSE_END_GAP_MS);
+        }),
+      [openCourseEnd],
+    );
+
+    // A completed course has nothing pending: don't wait on the slot for what cannot come.
+    useEffect(() => {
+      if (isPendingScene && nextOpensEnd && lastScene) setCurrentSceneId(lastScene.id);
+    }, [isPendingScene, lastScene, nextOpensEnd, setCurrentSceneId]);
 
     // previous scene (gated)
     const handlePreviousScene = useCallback(() => {
@@ -1267,17 +1502,66 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       const currentIndex = scenes.findIndex((s) => s.id === currentSceneId);
       if (currentIndex < scenes.length - 1) {
         void gatedSceneSwitch(scenes[currentIndex + 1].id);
-      } else if (canAdvanceToPendingSlot) {
-        // On last real scene → advance to pending slot (generating or completion page)
+      } else if (hasNextPending) {
+        // On last real scene → advance to the page still being generated
         void gatedSceneSwitch(PENDING_SCENE_ID);
+      } else if (opensOnNext(courseEndContextRef.current)) {
+        if (engineRef.current && engineMode === 'playing') engineRef.current.pause();
+        void openCourseEnd();
+      } else if (currentSceneId) {
+        beginWait(currentSceneId, true);
       }
-    }, [currentSceneId, gatedSceneSwitch, canAdvanceToPendingSlot, isPendingScene, scenes]);
+    }, [
+      beginWait,
+      currentSceneId,
+      engineMode,
+      gatedSceneSwitch,
+      hasNextPending,
+      isPendingScene,
+      openCourseEnd,
+      scenes,
+    ]);
+
+    const handleCourseEndAction = useCallback(
+      (action: CourseEndAction) => {
+        const target =
+          action === 'reviewWrong'
+            ? courseEnd?.firstWrongQuizId
+            : action === 'doQuiz'
+              ? courseEnd?.unattemptedQuizIds[0]
+              : scenes[0]?.id;
+        closeCourseEnd();
+        if (!target) return;
+        if (action !== 'restart') {
+          void gatedSceneSwitch(target);
+          return;
+        }
+        // A new playthrough, from the first word.
+        courseEndFiredRef.current = false;
+        clearSceneResumePosition(target);
+        if (target === currentSceneId) {
+          void handlePlayPause();
+          return;
+        }
+        autoStartRef.current = true;
+        void gatedSceneSwitch(target);
+      },
+      [
+        clearSceneResumePosition,
+        closeCourseEnd,
+        courseEnd,
+        currentSceneId,
+        gatedSceneSwitch,
+        handlePlayPause,
+        scenes,
+      ],
+    );
 
     const currentSceneIndex = isPendingScene
       ? scenes.length
       : scenes.findIndex((s) => s.id === currentSceneId);
-    const totalScenesCount = scenes.length + (canAdvanceToPendingSlot ? 1 : 0);
-    const showElementReference = piChatEnabled && coursewareReferenceEnabled && mode === 'playback';
+    const totalScenesCount = scenes.length + (hasNextPending ? 1 : 0);
+    const showElementReference = coursewareReferenceEnabled && mode === 'playback';
     const canPickSlideElement = Boolean(
       showElementReference &&
       !whiteboardOpen &&
@@ -1554,31 +1838,16 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       setWhiteboardOpenManually(!whiteboardOpen);
     };
 
-    const isPresentationShortcutTarget = useCallback((target: EventTarget | null) => {
-      if (!(target instanceof HTMLElement)) return false;
-
-      if (target.isContentEditable || target.closest('[contenteditable="true"]')) {
-        return true;
-      }
-
-      return (
-        target.closest(
-          ['input', 'textarea', 'select', '[role="slider"]', 'input[type="range"]'].join(', '),
-        ) !== null
-      );
-    }, []);
-
     useEffect(() => {
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.defaultPrevented) return;
+        if (mobile || event.defaultPrevented) return;
         // Let modifier-key combos (Ctrl+C, Ctrl+S, etc.) pass through to the browser
         if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (
-          isPresentationShortcutTarget(event.target) ||
-          isPresentationShortcutTarget(document.activeElement)
-        ) {
+        if (isTextEntryTarget(event.target) || isTextEntryTarget(document.activeElement)) {
           return;
         }
+        // A focused video or audio element seeks and sets its own volume with the arrow keys.
+        if (event.key.startsWith('Arrow') && event.target instanceof HTMLMediaElement) return;
 
         switch (event.key) {
           case 'ArrowLeft':
@@ -1623,11 +1892,6 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
             event.preventDefault();
             setTTSMuted(!ttsMuted);
             break;
-          case 's':
-          case 'S':
-            event.preventDefault();
-            setSidebarCollapsed(!sidebarCollapsed);
-            break;
           case 'c':
           case 'C':
             event.preventDefault();
@@ -1641,6 +1905,7 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       window.addEventListener('keydown', onKeyDown);
       return () => window.removeEventListener('keydown', onKeyDown);
     }, [
+      mobile,
       chatSessionType,
       chatAreaCollapsed,
       handleNextScene,
@@ -1648,13 +1913,10 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
       handlePreviousScene,
       isPresenting,
       isPresentationInteractionActive,
-      isPresentationShortcutTarget,
       resetPresentationIdleTimer,
       setChatAreaCollapsed,
-      setSidebarCollapsed,
       setTTSMuted,
       setTTSVolume,
-      sidebarCollapsed,
       togglePresentation,
       ttsMuted,
       ttsVolume,
@@ -1698,54 +1960,213 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
         }
       : null;
 
+    const viewportLandscape = useMediaQuery('(orientation: landscape)');
+    const visibleViewport = useVisualViewport();
+    const [portraitComposerWidth, setPortraitComposerWidth] = useState<number | null>(null);
+    // The keyboard can shorten a portrait viewport past its width without rotating the phone.
+    const mobileLandscape = viewportLandscape && portraitComposerWidth !== visibleViewport?.width;
+    const rotateClassroom = mobile && landscapeRequested && !mobileLandscape;
+    const router = useRouter();
+    // `null` is the classroom (roundtable) tab. The choice persists across scenes,
+    // so notes and chat keep following playback.
+    const [mobilePanel, setMobilePanel] = useState<ClassroomPanel | null>(null);
+    // Entering a quiz returns to the classroom tab, so the quiz has the room it needs.
+    const [mobilePanelSceneId, setMobilePanelSceneId] = useState(currentSceneId);
+    if (mobilePanelSceneId !== currentSceneId) {
+      setMobilePanelSceneId(currentSceneId);
+      if (currentScene?.type === 'quiz') setMobilePanel(null);
+    }
+    const [mobileComposerHost, setMobileComposerHost] = useState<HTMLDivElement | null>(null);
+    const [mobileQuickReplyHost, setMobileQuickReplyHost] = useState<HTMLDivElement | null>(null);
+    const showMobileQuickReplies = mobile && mobilePanel === 'chat' && !!cueUserReplies;
+    // A user choice is scoped to this scene, not to global desktop dock preferences.
+    const [mobileDockChoice, setMobileDockChoice] = useState<{
+      sceneId: string | null;
+      expanded: boolean;
+    } | null>(null);
+    const mobileDockExpanded =
+      mobileDockChoice?.sceneId === currentSceneId
+        ? mobileDockChoice.expanded
+        : currentScene?.type !== 'quiz';
+    const quizFocused = currentScene?.type === 'quiz' && !mobileDockExpanded;
+    const mobilePanelOpen = mobilePanel !== null;
+    const revealMobileControls = useRef<(() => void) | null>(null);
+    const chooseMobilePanel = (panel: ClassroomPanel | null) => {
+      if (panel === null && mobilePanel === null) revealMobileControls.current?.();
+      setMobilePanel(panel);
+      if (panel === 'lecture' || panel === 'chat') chatAreaRef.current?.switchToTab(panel);
+    };
+    const mobileNav = mobile ? (
+      <MobileClassroomNav
+        active={mobilePanel}
+        live={engineMode === 'playing' || chatIsStreaming}
+        onSelect={chooseMobilePanel}
+      />
+    ) : null;
+    const mobileToggleChat = () => chooseMobilePanel('chat');
+    const mobileToggleDirectory = () =>
+      setMobilePanel((panel) => (panel === 'directory' ? null : 'directory'));
+    const mobilePresentation = async () => {
+      if (landscapeRequested || isPresenting) {
+        setLandscapeRequested(false);
+        if (document.fullscreenElement) await togglePresentation();
+        return;
+      }
+      setLandscapeRequested(true);
+      await togglePresentation();
+      if (document.fullscreenElement) {
+        const orientation = window.screen.orientation as ScreenOrientation & {
+          lock?: (value: string) => Promise<void>;
+        };
+        try {
+          await orientation?.lock?.('landscape');
+        } catch {
+          // Keep the in-page rotation while the physical viewport is portrait.
+        }
+      }
+    };
+    const exitMobileClassroom = () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      if (hostPanel.onMobileExit) hostPanel.onMobileExit();
+      else exitClassroom(router, new URLSearchParams(window.location.search));
+    };
+
     return (
       <div
         ref={stageRef}
+        onBlurCapture={(event) => {
+          if (event.target.matches('.mobile-roundtable-input textarea'))
+            setPortraitComposerWidth(null);
+        }}
+        data-playback-stage=""
+        data-mobile={mobile}
+        data-landscape={mobileLandscape || rotateClassroom}
+        data-rotate-classroom={rotateClassroom || undefined}
+        data-quiz-focused={quizFocused}
+        data-whiteboard={whiteboardOpen}
+        data-materials-open={mobilePanelOpen}
+        data-mobile-panel={mobile ? (mobilePanel ?? 'classroom') : undefined}
+        style={
+          mobile && visibleViewport
+            ? ({
+                height: rotateClassroom ? visibleViewport.width : visibleViewport.height,
+                '--classroom-visible-top': `${rotateClassroom ? 0 : Math.max(0, visibleViewport.offsetTop)}px`,
+                '--classroom-visible-height': `${rotateClassroom ? visibleViewport.width : visibleViewport.height}px`,
+              } as CSSProperties)
+            : undefined
+        }
         className={cn(
-          'aurora-classroom flex-1 flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900',
-          isPresenting && 'is-presenting',
+          // One chrome, two skins. Aurora (app/aurora.css): a full-width
+          // topbar over a row of plan · stage · teacher pane. Upstream's phone
+          // surface (mobile-classroom.css): one column it lays out itself.
+          mobile ? 'classroom-playback' : 'aurora-classroom flex-col',
+          'flex-1 flex overflow-hidden bg-gray-50 dark:bg-gray-900',
+          !mobile && isPresenting && 'is-presenting',
           isPresenting && !controlsVisible && 'cursor-none',
         )}
       >
-        {/* Header — full-width Aurora topbar. The Pro Switch fires
-          `onEnterProMode` (passed by the parent Stage) which awaits our
-          `teardown()` before the parent flips mode to 'edit'. */}
-        {!isPresenting && !hideHeader && (
-          <Header
-            currentSceneTitle={
-              currentScene?.title ||
-              (isCourseComplete && isPendingScene ? t('stage.courseComplete') : '')
-            }
-            mode={mode}
-            proModeActive={proModeActive}
-            canEdit={!!canEnterProMode}
-            onToggleEditMode={onEnterProMode}
-            backControl={headerBackControl}
-            hideBackControl={hideHeaderBackControl}
-            hideGlobalControls={hideHeaderGlobalControls}
-            hideCourseActions={hideHeaderCourseActions}
+        {mobile && mobilePanelOpen && (
+          <button
+            type="button"
+            className="mobile-panel-backdrop"
+            aria-label={t('common.close')}
+            onClick={() => setMobilePanel(null)}
           />
         )}
 
-        <div className="aurora-stage-wrap flex-1 min-h-0 flex overflow-hidden">
-          <SceneSidebar
-            collapsed={sidebarCollapsed}
-            onCollapseChange={setSidebarCollapsed}
-            onSceneSelect={gatedSceneSwitch}
-            onRetryOutline={onRetryOutline}
-            isCourseComplete={isCourseComplete}
+        {/* Header — full-width Aurora topbar, playback only. The edit control
+          fires `onEnterProMode` (passed by the parent Stage) which awaits our
+          `teardown()` before the parent flips mode to 'edit'. */}
+        {!mobile && !isPresenting && !hideHeader && (
+          <Header
+            currentSceneTitle={currentScene?.title || ''}
+            mode={mode}
+            canEdit={!!canEnterProMode}
+            onToggleEditMode={onEnterProMode}
+            workbenchControls={workbenchControls}
+            onOpenInWorkspace={onOpenInWorkspace}
+            makeOwnCourseHref={makeOwnCourseHref}
           />
+        )}
+
+        {/* On upstream's phone surface this row has no box of its own
+          (`contents`), nor has the main column: the canvas, the dock and the
+          panels are laid out by the playback root, as that stylesheet expects. */}
+        <div
+          className={cn(
+            mobile ? 'contents' : 'aurora-stage-wrap flex-1 min-h-0 flex overflow-hidden',
+          )}
+        >
+          {mobile ? (
+            <div
+              className="classroom-directory"
+              data-open={mobilePanel === 'directory'}
+              inert={mobilePanel !== 'directory'}
+            >
+              {mobilePanel === 'directory' && (
+                <button
+                  type="button"
+                  className="mobile-panel-close"
+                  data-testid="mobile-panel-close"
+                  aria-label={t('common.close')}
+                  onClick={() => setMobilePanel(null)}
+                >
+                  <X size={20} />
+                </button>
+              )}
+              <SceneSidebar
+                mobile
+                collapsed={mobilePanel !== 'directory'}
+                onCollapseChange={() => setMobilePanel(null)}
+                onSceneSelect={(sceneId) => {
+                  gatedSceneSwitch(sceneId);
+                  setMobilePanel(null);
+                }}
+                onRetryOutline={onRetryOutline}
+              />
+            </div>
+          ) : (
+            // The Aurora lesson plan is a direct child of the stage row: that is
+            // what turns it into the overlay drawer at ≤1100px (aurora.css).
+            <SceneSidebar
+              collapsed={sidebarCollapsed}
+              onCollapseChange={setSidebarCollapsed}
+              onSceneSelect={gatedSceneSwitch}
+              onRetryOutline={onRetryOutline}
+              isCourseComplete={nextOpensEnd}
+            />
+          )}
 
           {/* Main Content Area */}
-          <div className="aurora-stage-main flex-1 flex flex-col overflow-hidden min-w-0 relative">
+          <div
+            className={cn(
+              mobile
+                ? 'classroom-main contents'
+                : 'aurora-stage-main flex-1 flex flex-col overflow-hidden min-w-0 relative',
+            )}
+          >
             {/* Canvas Area — playback-only renderer. The parent Stage swaps
-              this whole PlaybackChromeRoot out when entering edit mode, so
-              no inline branching is needed here. */}
+            this whole PlaybackChromeRoot out when entering edit mode, so
+            no inline branching is needed here. */}
             <div
-              className="aurora-canvas overflow-hidden relative flex-1 min-h-0 isolate"
+              className={cn(
+                mobile ? 'classroom-canvas-region' : 'aurora-canvas',
+                'overflow-hidden relative flex-1 min-h-0 isolate',
+              )}
+              data-testid="classroom-canvas-region"
               suppressHydrationWarning
+              style={
+                mobile && currentScene?.content.type === 'slide'
+                  ? { aspectRatio: 1 / (currentScene.content.canvas.viewportRatio || 0.5625) }
+                  : undefined
+              }
             >
               <CanvasArea
+                mobile={mobile}
+                revealControlsRef={revealMobileControls}
+                mobileCourseName={stage?.name}
+                mobileSpeech={liveSpeech || lectureSpeech || firstSpeechText}
+                onMobileBack={exitMobileClassroom}
                 currentScene={currentScene}
                 currentSceneIndex={currentSceneIndex}
                 scenesCount={totalScenesCount}
@@ -1769,8 +2190,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 onNextSlide={handleNextScene}
                 onPlayPause={handlePlayPause}
                 onWhiteboardClose={handleWhiteboardToggle}
-                isPresenting={isPresenting}
-                onTogglePresentation={togglePresentation}
+                isPresenting={isPresenting || (mobile && landscapeRequested)}
+                onTogglePresentation={mobile ? mobilePresentation : togglePresentation}
                 showStopDiscussion={
                   engineMode === 'live' ||
                   ((chatIsStreaming || chatIsSoftClosing) &&
@@ -1793,7 +2214,6 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                 onCancelElementPick={() => setElementPickActive(false)}
                 hideToolbar={mode === 'playback' || (isPresenting && !controlsVisible)}
                 isPendingScene={isPendingScene}
-                isCourseComplete={isCourseComplete}
                 isGenerationFailed={
                   isPendingScene && failedOutlines.some((f) => f.id === generatingOutlines[0]?.id)
                 }
@@ -1805,18 +2225,65 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                     : undefined
                 }
               />
+              <AnimatePresence>
+                {courseEnd && !isPendingScene ? (
+                  <CourseEndLayer
+                    key="course-end"
+                    overPortaledScene={
+                      currentScene?.type === 'interactive' || currentScene?.type === 'pbl'
+                    }
+                    mobileStage={
+                      mobile ? stageRef.current?.closest('[data-classroom-stage]') : null
+                    }
+                  >
+                    <CourseEnd
+                      summary={courseEnd}
+                      courseName={stage?.name ?? ''}
+                      pageCount={scenes.length}
+                      blurBehind={currentScene?.type !== 'interactive'}
+                      onDismiss={closeCourseEnd}
+                      onAction={handleCourseEndAction}
+                    />
+                  </CourseEndLayer>
+                ) : null}
+              </AnimatePresence>
             </div>
 
             {/* Roundtable Area */}
             {mode === 'playback' && (
               <div
                 className={cn(
-                  'aurora-roundtable transition-opacity duration-300',
-                  !isPresenting && 'shrink-0',
-                  isPresenting && 'absolute inset-x-0 bottom-0 z-20',
+                  !mobile && 'aurora-roundtable',
+                  'transition-opacity duration-300',
+                  (!isPresenting || mobile) && 'shrink-0',
+                  isPresenting && !mobile && 'absolute inset-x-0 bottom-0 z-20',
                 )}
               >
                 <Roundtable
+                  mobile={mobile}
+                  onMobileBack={exitMobileClassroom}
+                  mobileFocused={!mobileDockExpanded}
+                  mobileComposerHost={mobileComposerHost}
+                  mobileNav={mobileNav}
+                  onQuestionFocus={() => {
+                    if (!viewportLandscape) {
+                      setPortraitComposerWidth(window.visualViewport?.width ?? window.innerWidth);
+                    }
+                    setLandscapeRequested(false);
+                    const stage = stageRef.current?.closest('[data-classroom-stage]');
+                    if (stage && document.fullscreenElement === stage) void togglePresentation();
+                  }}
+                  onRevealSpeech={(source, text) =>
+                    chatAreaRef.current?.revealSpeech(source, text) ?? false
+                  }
+                  onToggleMobileFocus={() =>
+                    setMobileDockChoice({ sceneId: currentSceneId, expanded: !mobileDockExpanded })
+                  }
+                  nextOpensEnd={nextOpensEnd}
+                  foldDock={
+                    Boolean(courseEnd) && !lectureSpeech && (playbackCompleted || !firstSpeechText)
+                  }
+                  courseEndOpen={Boolean(courseEnd) && !isPendingScene}
                   mode={mode}
                   initialParticipants={participants}
                   playbackView={playbackView}
@@ -1842,6 +2309,8 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                   endFlashSessionType={endFlashSessionType}
                   thinkingState={thinkingState}
                   isCueUser={isCueUser}
+                  cueUserOptions={cueUserReplies?.labels}
+                  mobileQuickReplyHost={showMobileQuickReplies ? mobileQuickReplyHost : null}
                   isSoftClosing={chatIsSoftClosing}
                   softCloseDeadline={softCloseDeadline}
                   isTopicPending={isTopicPending}
@@ -1891,9 +2360,10 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                     } else {
                       void sendMessageWithElementReference(msg, elementReferenceSnapshot);
                     }
-                    // Auto-switch to chat tab when user sends a message
-                    chatAreaRef.current?.switchToTab('chat');
+                    // A send returns the learner to the latest messages on mobile.
+                    chatAreaRef.current?.switchToTab('chat', { followLatest: true });
                     setIsCueUser(false);
+                    setCueUserReplies(undefined);
                     // Immediately mark streaming for synchronized stop button
                     setChatIsStreaming(true);
                     setChatSessionType(chatSessionType || 'qa');
@@ -1954,14 +2424,18 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                   whiteboardOpen={whiteboardOpen}
                   sidebarCollapsed={sidebarCollapsed}
                   chatCollapsed={chatAreaCollapsed}
-                  onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-                  onToggleChat={() => setChatAreaCollapsed(!chatAreaCollapsed)}
+                  onToggleSidebar={
+                    mobile ? mobileToggleDirectory : () => setSidebarCollapsed(!sidebarCollapsed)
+                  }
+                  onToggleChat={
+                    mobile ? mobileToggleChat : () => setChatAreaCollapsed(!chatAreaCollapsed)
+                  }
                   onPrevSlide={handlePreviousScene}
                   onNextSlide={handleNextScene}
                   onWhiteboardClose={handleWhiteboardToggle}
-                  isPresenting={isPresenting}
+                  isPresenting={!mobile && isPresenting}
                   controlsVisible={controlsVisible}
-                  onTogglePresentation={togglePresentation}
+                  onTogglePresentation={mobile ? mobilePresentation : togglePresentation}
                   onPresentationInteractionChange={setIsPresentationInteractionActive}
                   fullscreenContainerRef={stageRef}
                   showElementReference={showElementReference}
@@ -1992,16 +2466,43 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
           </div>
 
           {/* Chat Area — playback / autonomous always renders it here; Pro
-            (edit) mode unmounts this whole PlaybackChromeRoot, so the
-            edit branch has no chat. */}
-          <div className="aurora-chat-wrap flex shrink-0">
+          (edit) mode unmounts this whole PlaybackChromeRoot, so the
+          edit branch has no chat. */}
+          <div
+            className={cn(mobile ? 'classroom-chat' : 'aurora-chat-wrap', 'flex shrink-0')}
+            data-open={mobilePanel !== null && mobilePanel !== 'directory'}
+            data-testid="mobile-classroom-lecture"
+            inert={mobile && (mobilePanel === 'directory' || mobilePanel === null)}
+          >
+            {mobile && mobilePanelOpen && mobilePanel !== 'directory' && (
+              <button
+                type="button"
+                className="mobile-panel-close"
+                data-testid="mobile-panel-close"
+                aria-label={t('common.close')}
+                onClick={() => setMobilePanel(null)}
+              >
+                <X size={20} />
+              </button>
+            )}
             <ChatArea
-              className="aurora-chat"
+              className={mobile ? undefined : 'aurora-chat'}
+              mobile={mobile}
+              mobileQuickReply={
+                showMobileQuickReplies
+                  ? {
+                      fromAgentId: cueUserReplies?.fromAgentId,
+                      host: mobileQuickReplyHost,
+                      onHostChange: setMobileQuickReplyHost,
+                    }
+                  : undefined
+              }
+              onTabChange={mobile ? (panel) => setMobilePanel(panel) : undefined}
               ref={chatAreaRef}
               width={chatAreaWidth}
               onWidthChange={setChatAreaWidth}
-              collapsed={chatAreaCollapsed}
-              onCollapseChange={setChatAreaCollapsed}
+              collapsed={mobile ? false : chatAreaCollapsed}
+              onCollapseChange={mobile ? undefined : setChatAreaCollapsed}
               activeBubbleId={activeBubbleId}
               onActiveBubble={(id) => setActiveBubbleId(id)}
               currentSceneId={currentSceneId}
@@ -2046,14 +2547,18 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
                   setThinkingState(state);
                 });
               }}
-              onCueUser={(_fromAgentId, _prompt) => {
+              onCueUser={(fromAgentId, _prompt, options) => {
+                const labels = normalizeCueUserOptions(options);
+                setCueUserReplies(labels ? { labels, fromAgentId } : undefined);
                 setIsCueUser(true);
               }}
               onLiveSessionError={handleLiveSessionError}
+              onLiveSessionStopping={discussionTTS.cleanup}
               onSoftCloseSession={() => {
                 setThinkingState(null);
                 setSpeechProgress(null);
                 setIsCueUser(false);
+                setCueUserReplies(undefined);
                 setActiveBubbleId(null);
               }}
               onSoftClosingChange={(softClosing, deadline) => {
@@ -2066,6 +2571,11 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
             />
           </div>
         </div>
+        {mobile && (
+          <>
+            <div className="mobile-classroom-composer" ref={setMobileComposerHost} />
+          </>
+        )}
 
         {/* Scene switch confirmation dialog */}
         <AlertDialog

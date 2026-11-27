@@ -9,6 +9,7 @@
 @import './voxel.css';
 /* World3D hero — the voxel style's living-world homepage (scoped .w3-*). */
 @import './world3d.css';
+@import '../components/workbench/composer-input.css';
 
 /* ── Alostad brand type: Cairo ───────────────────────────────────────────
    Self-hosted from public/fonts/cairo (fontsource woff2, OFL) — no CDN and
@@ -297,6 +298,15 @@
 /* ProseMirror Editor Styles */
 .prosemirror-editor {
   cursor: text;
+}
+
+/* ProseMirror inserts this zero-size caret helper after inline atoms.
+   Tailwind preflight sets `img { display: block }`, which would open a new
+   line. Playback's text element does not use `.prosemirror-editor`. */
+.prosemirror-editor img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
 }
 
 /* The slide editor draws a text element's frame via the renderer's Operate
@@ -706,5 +716,34 @@ body[data-maic-editor='true'] .editable-element-text li,
     animation: none;
     color: var(--muted-foreground);
     -webkit-text-fill-color: var(--muted-foreground);
+  }
+}
+
+/* Opt in at fixed edges; do not pad the body or double-count in nested panels. */
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+}
+
+/*
+ * iOS zooms the whole page when a field it focuses has text under 16px, and it
+ * never zooms back out on its own — the page is left scaled and the reader has
+ * to pinch it home. Every text field on a phone gets the 16px floor, whatever
+ * size the layout asks for on a desktop; a field that is deliberately 13px on a
+ * wide screen is still readable at 16px on a narrow one.
+ *
+ * `!important` on purpose: field sizes are set per component (13px, 13.5px, …)
+ * with utility classes and inline styles, and this has to win without an audit
+ * of every one of them. It is a floor only: a field already above 16px keeps
+ * its own size.
+ */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  .composer-input[contenteditable='true'],
+  select {
+    font-size: max(16px, 0.9em) !important;
   }
 }

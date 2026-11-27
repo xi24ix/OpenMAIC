@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { isAgentRuntimeConfigured, isProWorkbenchEnabled } from '@/lib/config/feature-flags';
+import {
+  DEPRECATED_PROVIDER_HEADERS,
+  PROVIDER_MIGRATION_URL,
+} from '@/lib/config/provider-migration';
+
+import { isAgentRuntimeConfigured, isWorkbenchEnabled } from '@/lib/config/feature-flags';
 import { verifyAccessTokenEdge } from '@/lib/server/access-token-edge';
 import { isSupabaseAuthConfigured } from '@/lib/supabase/config';
 import { updateSupabaseSession } from '@/lib/supabase/middleware';
@@ -28,13 +33,16 @@ function next(request: NextRequest, identity: NavigationIdentity | undefined): N
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // This machine-only route verifies its own signed gateway request in Node.
+  if (pathname === '/api/sandbox/preview/resolve') return NextResponse.next();
+
   // Return an actual server-side 404 when either half of the workbench is off.
   // Edge middleware cannot reliably inspect server-only deployment variables,
   // so it enforces the public gate and leaves the complete runtime/database
   // check to Node. A Node-hosted middleware uses the same gate as startup.
   const canInspectServerRuntime = process.env.NEXT_RUNTIME !== 'edge';
   const workbenchEnabled =
-    isProWorkbenchEnabled() && (!canInspectServerRuntime || isAgentRuntimeConfigured());
+    isWorkbenchEnabled() && (!canInspectServerRuntime || isAgentRuntimeConfigured());
   if (!workbenchEnabled && (pathname === '/workbench' || pathname.startsWith('/workbench/'))) {
     return new NextResponse('Not found', { status: 404 });
   }
@@ -54,20 +62,40 @@ export async function middleware(request: NextRequest) {
     : undefined;
   const response = supabaseSession?.response ?? next(request, identity);
 
+  // Keep the existing access gate ahead of migration errors.
+  const forward = () => {
+    if (pathname.startsWith('/api/') && pathname !== '/api/health') {
+      const deprecated = DEPRECATED_PROVIDER_HEADERS.filter((name) => request.headers.has(name));
+      if (deprecated.length) {
+        return NextResponse.json(
+          {
+            success: false,
+            errorCode: 'INVALID_REQUEST',
+            error: `Remove deprecated provider headers: ${deprecated.join(', ')}. Configure providers and slots in OpenMAIC instead. Migration: ${PROVIDER_MIGRATION_URL}`,
+          },
+          { status: 400 },
+        );
+      }
+    }
+    // Fork: `response` already carries the refreshed Supabase session (or the
+    // anonymous owner cookie when Supabase auth is not configured).
+    return response;
+  };
+
   const accessCode = process.env.ACCESS_CODE;
   if (!accessCode) {
-    return response;
+    return forward();
   }
 
   // Whitelist: access-code endpoints, health check
   if (pathname.startsWith('/api/access-code/') || pathname === '/api/health') {
-    return response;
+    return forward();
   }
 
   // Check cookie — validate HMAC signature, not just existence
   const cookie = request.cookies.get('openmaic_access');
   if (cookie?.value && (await verifyAccessTokenEdge(cookie.value, accessCode))) {
-    return response;
+    return forward();
   }
 
   // API requests without valid cookie → 401
@@ -83,5 +111,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|logos/).*)'],
+  // The duplex machine route authenticates its signed descriptor itself. Middleware
+  // forwarding buffers POST bodies and would deadlock a bidirectional stream.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|logos/|api/sandbox/preview/tunnel$).*)'],
 };

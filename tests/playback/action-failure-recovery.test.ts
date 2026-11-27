@@ -118,6 +118,9 @@ describe('stored action failure recovery', () => {
     vi.restoreAllMocks();
   });
 
+  // Two ways a stored `wb_draw_shape` can be rejected, both of which playback
+  // must step over: the whiteboard refusing the element as it is stored, and
+  // the Legacy shape contract refusing the action before any side effect.
   describe('a stored shape action the whiteboard rejects', () => {
     beforeEach(() => {
       board.rejectShapes = true;
@@ -134,6 +137,9 @@ describe('stored action failure recovery', () => {
       expect(onComplete).toHaveBeenCalledTimes(1);
       expect(console.error).toHaveBeenCalledTimes(1);
       expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Skipping failed'));
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining('unsupported stored shape'),
+      );
     });
 
     it('recovers seek restoration after a rejected stored action and can resume', async () => {
@@ -145,6 +151,42 @@ describe('stored action failure recovery', () => {
       expect(onComplete).not.toHaveBeenCalled();
       expect(console.error).toHaveBeenCalledTimes(1);
       expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Skipping failed'));
+
+      engine.continuePlayback();
+      await vi.runAllTimersAsync();
+      expect(engine.getMode()).toBe('idle');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe.each([
+    { name: 'unknown shape', params: { shape: 'ellipse' } },
+    { name: 'Native rotation field', params: { shape: 'rectangle', rotate: 30 } },
+  ])('$name', ({ params }) => {
+    it('continues normal playback after a rejected stored action and completes once', async () => {
+      const { engine, onComplete, onProgress } = setup(shape(params));
+      engine.start();
+      await vi.runAllTimersAsync();
+
+      expect(board.elements.map((element) => element.type)).toEqual(['text']);
+      expect(onProgress.mock.calls.map(([snapshot]) => snapshot.actionIndex)).toContain(2);
+      expect(engine.getMode()).toBe('idle');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Skipping failed'));
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Legacy wb_draw_shape'));
+    });
+
+    it('recovers seek restoration after a rejected stored action and can resume', async () => {
+      const { engine, onComplete } = setup(shape(params));
+
+      await expect(engine.jumpToAction(3, { autoplay: false })).resolves.toBe(true);
+      expect(board.elements.map((element) => element.type)).toEqual(['text']);
+      expect(engine.getSnapshot().actionIndex).toBe(3);
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Skipping failed'));
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Legacy wb_draw_shape'));
 
       engine.continuePlayback();
       await vi.runAllTimersAsync();

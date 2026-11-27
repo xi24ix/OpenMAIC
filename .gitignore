@@ -76,6 +76,7 @@ next-env.d.ts
 # docs
 /docs
 # Eval results
+eval/whiteboard-shapes/results/
 eval/whiteboard-layout/results/
 eval/outline-language/results/
 eval/orchestration/results/
@@ -106,3 +107,11 @@ design-experiments/minecraft-alive-landing/assets/*.mp4
 design-experiments/minecraft-alive-landing/assets/bg-plate.png
 design-experiments/minecraft-alive-landing/assets/reference-mock.png
 design-experiments/minecraft-alive-landing/vendor/
+# Generated, self-hosted Monaco assets
+/public/code-editor/
+
+# Generated interactive libraries
+/public/vendor/interactive
+
+# Local forced-child eval results
+eval/orchestration/results-child-failure/

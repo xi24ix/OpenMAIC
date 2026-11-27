@@ -1,37 +1,35 @@
 /**
  * Pi Director Chat API Endpoint
  *
- * POST /api/chat/pi - default path for running the in-class multi-agent chain
- * as a single server-side Pi agent loop. The build-time flag can disable this
- * route together with the corresponding client path for legacy rollback.
+ * POST /api/chat/pi - runs the in-class multi-agent chain as a single
+ * server-side Pi agent loop.
  */
 import { attachInteractiveState } from '@/lib/chat/pi/interactive-state-evidence';
 import { ModelAuthorizationError } from '@/lib/server/model-config/model-authorization';
+import { PiGeminiNativeRequiredError } from '@/lib/server/model-config/pi-gemini-route';
 import { SlotRequirementError } from '@/lib/server/model-config/llm';
 
 import { NextRequest } from 'next/server';
 import { isProviderKeyRequired } from '@/lib/ai/providers';
 import {
   isCoursewareReferenceEnabled,
-  isPiChatEnabled,
   isPiNativeChildRuntimeEnabled,
   isPiNativeChildSpotlightEnabled,
 } from '@/lib/config/feature-flags';
 import { createLogger } from '@/lib/logger';
-import {
-  getPiMaxActionsPerAgent,
-  getPiMaxAgentTurns,
-  resolveAgentConfigs,
-} from '@/lib/chat/pi/config';
+import { resolveAgentConfigs } from '@/lib/chat/pi/config';
+import { createWhiteboardPreview } from '@/lib/chat/pi/whiteboard-preview';
+import { getRenderServiceCapability } from '@/lib/server/render-service';
 import { runPiDirectorLoop } from '@/lib/chat/pi/director-loop';
 import type { SendEvent } from '@/lib/chat/pi/types';
 import { requestWorkspaceId } from '@/lib/server/model-config/runtime';
 import { resolveModel } from '@/lib/server/resolve-model';
-import { parseUserStageRoutes } from '@/lib/server/model-routes';
 import { apiError } from '@/lib/server/api-response';
 import type { ThinkingConfig } from '@/lib/types/provider';
 import type { StatelessChatRequest } from '@/lib/types/chat';
 import { resolveClassroomWebSearchConfig } from '@/lib/server/web-search-config';
+import { resolveWebFetchCapability } from '@/lib/server/web-fetch-config';
+import type { ClassroomFetchUrlOptions } from '@/lib/server/agent-runtime/fetch-url';
 import { resolveRequestOwner } from '@/lib/server/identity/resolve';
 import {
   attachOwnerCookies,
@@ -51,10 +49,6 @@ import {
 const log = createLogger('Pi Chat API');
 
 export async function POST(req: NextRequest) {
-  if (!isPiChatEnabled()) {
-    return apiError('INVALID_REQUEST', 404, 'Pi chat runtime is disabled');
-  }
-
   // Like every owner-resolving route, a request whose credential an owner
   // auth method refuses is refused here, before any model work. With the
   // default anonymous fallback resolution always succeeds, so this only
@@ -98,6 +92,19 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       !isCoursewareReferenceEnabled()
     ) {
       return apiError('INVALID_REQUEST', 400, 'Courseware references are disabled');
+    }
+
+    // Non-object members (null, primitives, arrays) are never valid scenes and
+    // null throws on scene.id / scene.order in reference lookup and later scene
+    // iteration. Rejecting them once here covers every path before reference
+    // resolution and model resolution.
+    if (
+      Array.isArray(body.storeState.scenes) &&
+      body.storeState.scenes.some(
+        (scene) => typeof scene !== 'object' || scene === null || Array.isArray(scene),
+      )
+    ) {
+      return apiError('INVALID_REQUEST', 400, 'storeState.scenes members must be objects');
     }
 
     let elementReference;
@@ -156,9 +163,6 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       stage: 'chat-adapter',
       requireToolCalling: true,
       workspaceId: await requestWorkspaceId(req),
-      // Honor the classroom-interaction per-stage override the client sends in
-      // `x-model-routes`. A routed stage brings its own key and base URL; otherwise the body credentials are used (never x-* headers).
-      userRoutes: parseUserStageRoutes(req.headers.get('x-model-routes')),
       apiKey: body.apiKey,
       baseUrl: body.baseUrl,
       providerType: body.providerType,
@@ -190,8 +194,6 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
     }
 
     const signal = req.signal;
-    const abortController = new AbortController();
-    signal.addEventListener('abort', () => abortController.abort(), { once: true });
 
     const { readable, writable } = new TransformStream();
     const writer = writable.getWriter();
@@ -205,8 +207,7 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       enabled: false,
     };
 
-    const maxAgentTurns = getPiMaxAgentTurns(body);
-    const maxActionsPerAgent = getPiMaxActionsPerAgent(body);
+    const supportsToolImages = modelInfo?.capabilities?.vision === true;
     const enableWhiteboardTools = body.config.piEnableWhiteboardTools === true;
     const childRuntimeMode = isPiNativeChildRuntimeEnabled() ? 'native' : 'legacy';
     const enableNativeChildSpotlight = isPiNativeChildSpotlightEnabled();
@@ -246,26 +247,32 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       }
     }
     let nativeWebSearchConfig: Awaited<ReturnType<typeof resolveClassroomWebSearchConfig>>;
-    try {
-      nativeWebSearchConfig =
-        childRuntimeMode === 'native'
-          ? await resolveClassroomWebSearchConfig(await requestWorkspaceId(req), {
-              webSearchProviderId: body.webSearchProviderId,
-              webSearchApiKey: body.webSearchApiKey,
-              webSearchBaseUrl: body.webSearchBaseUrl,
-              webSearchModelId: body.webSearchModelId,
-              baiduSubSources: body.baiduSubSources,
-            })
-          : undefined;
-    } catch (error) {
-      if (error instanceof ModelAuthorizationError)
-        return apiError(error.code, error.httpStatus, error.message);
-      const message = error instanceof Error ? error.message : 'Invalid Web Search configuration';
-      return apiError('INVALID_REQUEST', 400, message);
+    let nativeWebFetch: ClassroomFetchUrlOptions | undefined;
+    if (childRuntimeMode === 'native') {
+      try {
+        const workspaceId = await requestWorkspaceId(req);
+        nativeWebSearchConfig = await resolveClassroomWebSearchConfig(workspaceId, {
+          webSearchProviderId: body.webSearchProviderId,
+          webSearchApiKey: body.webSearchApiKey,
+          webSearchBaseUrl: body.webSearchBaseUrl,
+          webSearchModelId: body.webSearchModelId,
+          baiduSubSources: body.baiduSubSources,
+        });
+        const connection = await resolveWebFetchCapability(workspaceId).catch((error: unknown) => {
+          log.warn('Classroom fetch_url unavailable: webFetch slot did not resolve', error);
+          return null;
+        });
+        if (connection) nativeWebFetch = { mode: 'classroom', connection, workspaceId };
+      } catch (error) {
+        if (error instanceof ModelAuthorizationError)
+          return apiError(error.code, error.httpStatus, error.message);
+        const message = error instanceof Error ? error.message : 'Invalid Web Search configuration';
+        return apiError('INVALID_REQUEST', 400, message);
+      }
     }
 
     log.info(
-      `Pi request agents=${body.config.agentIds.join(', ')} messages=${body.messages.length} maxAgentTurns=${maxAgentTurns}`,
+      `Pi request agents=${body.config.agentIds.join(', ')} messages=${body.messages.length}`,
     );
 
     (async () => {
@@ -285,6 +292,18 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       try {
         startHeartbeat();
 
+        // A configured RENDER_SERVICE_URL is not enough for board images: the
+        // service must pass the same /health probe as render_scene_preview
+        // (#2108). Probed only when an image could otherwise be sent; an unset
+        // URL resolves disabled without a request.
+        const whiteboardPreview =
+          supportsToolImages &&
+          nativeWhiteboardService &&
+          validRequestStartStageId &&
+          (await getRenderServiceCapability()).enabled
+            ? createWhiteboardPreview(principal.ownerId, validRequestStartStageId)
+            : undefined;
+
         await runPiDirectorLoop({
           body,
           elementReference,
@@ -292,17 +311,18 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
           agentConfigs,
           send,
           languageModel,
+          supportsToolImages,
+          whiteboardPreview,
           thinkingConfig,
           maxOutputTokens: modelInfo?.outputWindow,
           contextWindow: modelInfo?.contextWindow,
-          abortSignal: abortController.signal,
+          abortSignal: signal,
           signal,
-          maxAgentTurns,
-          maxActionsPerAgent,
           enableWhiteboardTools,
           childRuntimeMode,
           enableNativeChildSpotlight,
           nativeWebSearchConfig,
+          nativeWebFetch,
           nativeWhiteboardService,
           nativeWhiteboardStageId: nativeWhiteboardService ? validRequestStartStageId : undefined,
           nativeWhiteboardLearnerKey,
@@ -355,6 +375,15 @@ async function chat(req: NextRequest, principal: OwnerPrincipal): Promise<Respon
       },
     });
   } catch (error) {
+    if (error instanceof PiGeminiNativeRequiredError) {
+      return apiError(
+        'MODEL_CONFIG_INVALID',
+        400,
+        error.message,
+        undefined,
+        'gemini_native_required',
+      );
+    }
     if (error instanceof SlotRequirementError) {
       return apiError(
         'MODEL_CONFIG_INVALID',

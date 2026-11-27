@@ -12,7 +12,7 @@
 import { attachedModelFallback, fallbackMaxOutputTokens } from '@/lib/ai/model-fallbacks';
 import { callLLM, streamLLM } from '@/lib/ai/llm';
 import {
-  resolveFallbackModel,
+  type FallbackResolution,
   shouldFallbackFor,
   logFallbackFired,
 } from '@/lib/server/llm-fallback';
@@ -171,6 +171,24 @@ function extractDesignDirective(buffer: string): DesignDirective | null {
 function extractCourseTitleFromComplete(buffer: string): string | null {
   const match = buffer.match(COURSE_TITLE_RE);
   return match ? normalizeStreamedTitle(match[1]) : null;
+}
+
+/**
+ * Index of the first `[` outside a JSON string, or -1. A `[` inside a string
+ * (`"E[X]"` in a languageDirective that streams before `outlines`) is not an
+ * array start.
+ */
+function firstArrayStart(buffer: string): number {
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < buffer.length; i++) {
+    const char = buffer[i];
+    if (escaped) escaped = false;
+    else if (char === '\\' && inString) escaped = true;
+    else if (char === '"') inString = !inString;
+    else if (char === '[' && !inString) return i;
+  }
+  return -1;
 }
 
 /**
@@ -696,11 +714,10 @@ async function streamOutlines(
       });
       return false;
     }
-    let fallback: Awaited<ReturnType<typeof resolveFallbackModel>>;
+    let fallback: FallbackResolution | null | undefined;
     try {
-      // The slot's own fallback when the model came from a slot.
-      const attached = attachedModelFallback(languageModel);
-      fallback = attached ? await attached() : await resolveFallbackModel();
+      // The slot's own fallback: the model came from a capability slot.
+      fallback = await attachedModelFallback(languageModel)?.();
     } catch (attachError) {
       // Misconfigured fallback provider — keep the real error instead of
       // surfacing e.g. "API key required for provider: …" to the caller.

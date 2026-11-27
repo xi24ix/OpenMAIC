@@ -80,7 +80,8 @@ function quotaResponse(body: unknown): boolean {
     // an "Insufficient credits" message — an account quota, not a rate limit.
     error.code === 402 ||
     (typeof error.message === 'string' && /insufficient credits/i.test(error.message)) ||
-    error.type === 'insufficient_quota'
+    error.type === 'insufficient_quota' ||
+    error.type === 'insufficient_balance_error'
   );
 }
 

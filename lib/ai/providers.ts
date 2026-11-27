@@ -51,7 +51,7 @@ import type {
   ThinkingConfig,
 } from '@/lib/types/provider';
 import { applyModelMetadata, getCatalogThinkingCapability } from './model-metadata';
-import { findModelById } from './model-aliases';
+import { findModelById, getCatalogAliasModelId } from './model-aliases';
 import {
   getDefaultThinkingConfig,
   getThinkingMode,
@@ -837,22 +837,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         },
       },
       {
-        id: 'qwen3.6-max-preview',
-        name: 'Qwen3.6 Max Preview',
-        contextWindow: 256000,
-        outputWindow: 64000,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: false,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: true,
-            defaultEnabled: false,
-          },
-        },
-      },
-      {
         id: 'qwen3.6-plus',
         name: 'Qwen3.6 Plus',
         contextWindow: 1000000,
@@ -947,13 +931,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         capabilities: { streaming: true, tools: true, vision: true },
       },
       {
-        id: 'qwen3-max',
-        name: 'Qwen3 Max',
-        contextWindow: 262144,
-        outputWindow: 65536,
-        capabilities: { streaming: true, tools: true, vision: false },
-      },
-      {
         id: 'qwen3-vl-plus',
         name: 'Qwen3 VL Plus',
         contextWindow: 262144,
@@ -988,24 +965,8 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         },
       },
       {
-        id: 'deepseek-v4-flash',
-        name: 'DeepSeek V4 Flash',
-        contextWindow: 1048576,
-        outputWindow: 393216,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: false,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: true,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
-        id: 'deepseek-v4-flash-vision-exp',
-        name: 'DeepSeek V4 Flash Vision (Exp)',
+        id: 'deepseek-flash',
+        name: 'DeepSeek Flash',
         contextWindow: 1048576,
         outputWindow: 393216,
         capabilities: {
@@ -1098,39 +1059,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
           },
         },
       },
-      // K2.5 Series (2026) - 1T MoE, 32B active parameters
-      {
-        id: 'kimi-k2.5',
-        name: 'Kimi K2.5',
-        contextWindow: 256000,
-        outputWindow: 8192,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: true,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
-        id: 'kimi-k2-thinking',
-        name: 'Kimi K2 Thinking',
-        contextWindow: 256000,
-        outputWindow: 8192,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: false,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
     ],
   },
 
@@ -1160,6 +1088,49 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         outputWindow: 8192,
         capabilities: { streaming: true, tools: true, vision: false },
       },
+      // Text-generation table: context 204,800. M3 is the multimodal model;
+      // these are language-only, with the same tool calling as M2.7.
+      // Highspeed "效果不变", so M2.7-highspeed keeps M2.7's 8192 output.
+      // M2's documented max output is 128k (including chain of thought).
+      // M2.5 and M2.1 do not publish a max output, so it is omitted.
+      {
+        id: 'MiniMax-M2.7-highspeed',
+        name: 'MiniMax M2.7 Highspeed',
+        contextWindow: 204800,
+        outputWindow: 8192,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
+      {
+        id: 'MiniMax-M2.5',
+        name: 'MiniMax M2.5',
+        contextWindow: 204800,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
+      {
+        id: 'MiniMax-M2.5-highspeed',
+        name: 'MiniMax M2.5 Highspeed',
+        contextWindow: 204800,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
+      {
+        id: 'MiniMax-M2.1',
+        name: 'MiniMax M2.1',
+        contextWindow: 204800,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
+      {
+        id: 'MiniMax-M2.1-highspeed',
+        name: 'MiniMax M2.1 Highspeed',
+        contextWindow: 204800,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
+      {
+        id: 'MiniMax-M2',
+        name: 'MiniMax M2',
+        contextWindow: 204800,
+        outputWindow: 131072,
+        capabilities: { streaming: true, tools: true, vision: false },
+      },
     ],
   },
 
@@ -1186,13 +1157,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         outputWindow: 8192,
         capabilities: { streaming: true, tools: true, vision: false },
       },
-      {
-        id: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B',
-        name: 'DeepSeek-R1-Distill-Qwen-7B',
-        contextWindow: 128000,
-        outputWindow: 8192,
-        capabilities: { streaming: true, tools: true, vision: false },
-      },
       // Qwen Series
       {
         id: 'Qwen/Qwen3-VL-32B-Instruct',
@@ -1200,29 +1164,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         contextWindow: 256000,
         outputWindow: 32768,
         capabilities: { streaming: true, tools: true, vision: true },
-      },
-      // Kimi Series
-      {
-        id: 'Pro/moonshotai/Kimi-K2.5',
-        name: 'Kimi-K2.5',
-        contextWindow: 256000,
-        outputWindow: 96000,
-        capabilities: { streaming: true, tools: true, vision: false },
-      },
-      // GLM Series
-      {
-        id: 'THUDM/GLM-4.1V-9B-Thinking',
-        name: 'GLM-4.1V-9B-Thinking',
-        contextWindow: 64000,
-        outputWindow: 8192,
-        capabilities: { streaming: true, tools: true, vision: true },
-      },
-      {
-        id: 'THUDM/GLM-Z1-Rumination-32B-0414',
-        name: 'GLM-Z1-Rumination-32B',
-        contextWindow: 32000,
-        outputWindow: 16384,
-        capabilities: { streaming: true, tools: true, vision: false },
       },
     ],
   },
@@ -1280,13 +1221,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
       {
         id: 'doubao-seed-2-0-mini-260215',
         name: 'Doubao Seed 2.0 Mini',
-        contextWindow: 128000,
-        outputWindow: 32768,
-        capabilities: { streaming: true, tools: true, vision: true },
-      },
-      {
-        id: 'doubao-seed-1-8-251228',
-        name: 'Doubao Seed 1.8',
         contextWindow: 128000,
         outputWindow: 32768,
         capabilities: { streaming: true, tools: true, vision: true },
@@ -1599,36 +1533,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
           },
         },
       },
-      {
-        id: 'grok-4-1-fast-reasoning',
-        name: 'Grok 4.1 Fast Reasoning',
-        contextWindow: 2000000,
-        outputWindow: 131072,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: true,
-          thinking: {
-            toggleable: false,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
-        id: 'grok-4-1-fast-non-reasoning',
-        name: 'Grok 4.1 Fast',
-        contextWindow: 2000000,
-        outputWindow: 131072,
-        capabilities: { streaming: true, tools: true, vision: true },
-      },
-      {
-        id: 'grok-code-fast-1',
-        name: 'Grok Code Fast',
-        contextWindow: 256000,
-        outputWindow: 32768,
-        capabilities: { streaming: true, tools: true, vision: false },
-      },
     ],
   },
 
@@ -1648,8 +1552,8 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     icon: '/logos/hunyuan.svg',
     models: [
       {
-        id: 'hy3-preview',
-        name: 'Tencent Hy3 Preview',
+        id: 'hy3',
+        name: 'Tencent Hy3',
         contextWindow: 256000,
         outputWindow: 64000,
         capabilities: { streaming: true, tools: true, vision: false },
@@ -1730,22 +1634,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
         },
       },
       {
-        id: 'mimo-v2-pro',
-        name: 'MiMo V2 Pro',
-        contextWindow: 1048576,
-        outputWindow: 131072,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: false,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
         id: 'mimo-v2.5',
         name: 'MiMo V2.5',
         contextWindow: 1048576,
@@ -1754,38 +1642,6 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
           streaming: true,
           tools: true,
           vision: true,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
-        id: 'mimo-v2-omni',
-        name: 'MiMo V2 Omni',
-        contextWindow: 262144,
-        outputWindow: 131072,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: true,
-          thinking: {
-            toggleable: true,
-            budgetAdjustable: false,
-            defaultEnabled: true,
-          },
-        },
-      },
-      {
-        id: 'mimo-v2-flash',
-        name: 'MiMo V2 Flash',
-        contextWindow: 262144,
-        outputWindow: 65536,
-        capabilities: {
-          streaming: true,
-          tools: true,
-          vision: false,
           thinking: {
             toggleable: true,
             budgetAdjustable: false,
@@ -1804,6 +1660,12 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     requiresApiKey: true,
     icon: '/logos/tokendance.svg',
     models: [
+      // The plan's own family. Context, output and vision are not published,
+      // so this row only gives the id a catalog entry. Thinking is attached
+      // from model-metadata.
+      { id: 'cogevol-base', name: 'Cogevol Base' },
+      { id: 'cogevol-slide-0828', name: 'Cogevol Slide' },
+      { id: 'cogevol-interactive-0828', name: 'Cogevol Interactive' },
       {
         id: 'deepseek-v4.1-flash',
         name: 'DeepSeek V4.1 Flash',
@@ -2038,6 +1900,52 @@ function withEmptyToolCallReasoning(requestBody: string): string | undefined {
   }
 }
 
+/** Warn once per model and mode, not on every request. */
+const uncataloguedThinkingWarned = new Set<string>();
+
+/**
+ * Thinking params for a model with no catalog thinking capability (a custom
+ * provider or an unlisted model behind an OpenAI-compatible server).
+ *
+ * Self-hosted servers such as vLLM and sglang render Qwen3-style chat
+ * templates with thinking on by default, so the reasoning lands in the content
+ * field unless the request toggles it off. When the thinking mode is stated
+ * explicitly, send the generic `chat_template_kwargs` switch those servers
+ * understand. With no explicit mode nothing is sent, so unconfigured requests
+ * are unchanged.
+ */
+function getUncataloguedThinkingBodyParams(
+  providerId: ProviderId,
+  modelId: string,
+  config: ThinkingConfig,
+  mode: ReturnType<typeof getThinkingMode>,
+): { params: Record<string, unknown>; disablesThinking: boolean } | undefined {
+  if (mode !== 'enabled' && mode !== 'disabled') return undefined;
+
+  const thinkingEnabled = mode === 'enabled';
+  const chatTemplateKwargs: Record<string, unknown> = { enable_thinking: thinkingEnabled };
+  if (
+    thinkingEnabled &&
+    typeof config.budgetTokens === 'number' &&
+    Number.isFinite(config.budgetTokens) &&
+    config.budgetTokens > 0
+  ) {
+    chatTemplateKwargs.thinking_budget = Math.round(config.budgetTokens);
+  }
+  const warnKey = `${providerId}:${modelId}:${mode}`;
+  if (!uncataloguedThinkingWarned.has(warnKey)) {
+    uncataloguedThinkingWarned.add(warnKey);
+    log.warn(
+      `Model ${providerId}:${modelId} has no catalog thinking capability; ` +
+        `applying generic chat_template_kwargs.enable_thinking=${thinkingEnabled}`,
+    );
+  }
+  return {
+    params: { chat_template_kwargs: chatTemplateKwargs },
+    disablesThinking: !thinkingEnabled,
+  };
+}
+
 function getCompatThinkingBodyParams(
   providerId: ProviderId,
   modelId: string,
@@ -2058,8 +1966,19 @@ function getCompatThinkingBodyParams(
     };
   }
 
+  // Explicit modes also apply to provider aliases absent from the local catalogue.
+  if (providerId === 'deepseek') {
+    if (mode === 'disabled' || config.effort === 'none')
+      return { params: { thinking: { type: 'disabled' } }, disablesThinking: true };
+    if (config.effort === 'low')
+      return {
+        params: { thinking: { type: 'enabled' }, reasoning_effort: 'low' },
+        disablesThinking: false,
+      };
+  }
   const capability = getCatalogThinkingCapability(providerId, modelId);
-  if (!capability || capability.control === 'none') return undefined;
+  if (!capability) return getUncataloguedThinkingBodyParams(providerId, modelId, config, mode);
+  if (capability.control === 'none') return undefined;
 
   const budget = pickThinkingBudget(capability, config);
 
@@ -2118,14 +2037,17 @@ function getCompatThinkingBodyParams(
       if (mode === 'disabled' || config.effort === 'none') {
         return { params: { thinking: { type: 'disabled' } }, disablesThinking: true };
       }
-      // A tool-carrying request may never set reasoning_effort (the transport
-      // rejects function tools combined with it), so the toggle goes alone;
-      // every other request keeps the historical effort (explicit value, else
-      // the default).
-      if (options.hasTools) {
+      // Current DeepSeek endpoints accept explicit low effort with tools.
+      // Preserve the existing toggle-only path for other tool requests.
+      if (options.hasTools && config.effort !== 'low') {
         return { params: { thinking: { type: 'enabled' } }, disablesThinking: false };
       }
-      const effort = config.effort === 'max' || config.effort === 'xhigh' ? 'max' : 'high';
+      const effort =
+        config.effort === 'low'
+          ? 'low'
+          : config.effort === 'max' || config.effort === 'xhigh'
+            ? 'max'
+            : 'high';
       return {
         params: {
           thinking: { type: 'enabled' },
@@ -2412,10 +2334,29 @@ function openAIStreamErrorStatus(error: Record<string, unknown>): number {
  */
 export const LLM_FETCH_TIMEOUT_MS = 15 * 60 * 1000;
 
+/** V3 conversations opt out per call; other model requests keep their policy. */
+export function llmFetchTimeoutMs(): number {
+  const context = (
+    globalThis as typeof globalThis & {
+      __llmExecutionContext?: { getStore(): { unbounded: boolean } | undefined };
+    }
+  ).__llmExecutionContext;
+  return context?.getStore()?.unbounded ? 0 : LLM_FETCH_TIMEOUT_MS;
+}
+let unboundedDispatcherPromise: Promise<unknown> | undefined;
 let llmDispatcherPromise: Promise<unknown> | undefined;
 let warnedLlmDispatcherFailure = false;
 
 function getLlmDispatcher(): Promise<unknown> {
+  if (llmFetchTimeoutMs() === 0) {
+    unboundedDispatcherPromise ??= import(/* webpackIgnore: true */ 'undici')
+      .then(({ Agent }) => new Agent({ headersTimeout: 0, bodyTimeout: 0 }))
+      .catch((error: unknown) => {
+        unboundedDispatcherPromise = undefined;
+        throw error;
+      });
+    return unboundedDispatcherPromise;
+  }
   // `??=` caches whatever promise this produces — including a rejected one.
   // Drop the cache on failure so a single transient undici import (or Agent
   // construction) error can't brick every transportFetch call for the life
@@ -2967,7 +2908,7 @@ export function getModel(config: ModelConfig): ModelWithInfo {
       };
       if (config.proxy) {
         const proxy = config.proxy;
-        let agent: unknown;
+        const agents = new Map<number, unknown>();
         googleOptions.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
           const { ProxyAgent, fetch: undiciFetch } = (await import(
             /* webpackIgnore: true */ 'undici'
@@ -2982,11 +2923,12 @@ export function getModel(config: ModelConfig): ModelWithInfo {
           // LLM request whose headers may only arrive after minutes of thinking.
           // (http/https proxies only — undici's Socks5ProxyAgent drops these
           // options, so socks5:// proxies keep undici's default 300 s cap.)
-          agent ??= new ProxyAgent({
-            uri: proxy,
-            headersTimeout: LLM_FETCH_TIMEOUT_MS,
-            bodyTimeout: LLM_FETCH_TIMEOUT_MS,
-          });
+          const timeout = llmFetchTimeoutMs();
+          let agent = agents.get(timeout);
+          if (!agent) {
+            agent = new ProxyAgent({ uri: proxy, headersTimeout: timeout, bodyTimeout: timeout });
+            agents.set(timeout, agent);
+          }
           const response = await undiciFetch(input, {
             ...(init as Record<string, unknown>),
             dispatcher: agent,
@@ -3005,8 +2947,8 @@ export function getModel(config: ModelConfig): ModelWithInfo {
       throw new Error(`Unsupported provider type: ${providerType}`);
   }
 
-  // Look up model info from the provider registry
-  const modelInfo = findModelById(config.providerId, provider?.models, config.modelId) ?? null;
+  // Catalog metadata only. config.modelId is still the id sent on the wire.
+  const modelInfo = getModelInfo(config.providerId, config.modelId) ?? null;
 
   return { model, modelInfo };
 }
@@ -3086,9 +3028,122 @@ export function getProvider(providerId: ProviderId): ProviderConfig | undefined 
 }
 
 /**
+ * Token-plan chat ids whose endpoints are not the open-platform catalogs.
+ * `getModelInfo` reads this after a miss on `PROVIDERS[provider].models`.
+ * Those arrays back the official presets, which list every registry row, and
+ * api.moonshot.cn / Ark `/api/v3` reject these ids.
+ *
+ * Kimi Code (kimi.com/code/docs, 2026-10-15): `k3` aliases to `kimi-k3`.
+ * Context is from that page; max output is not listed, so it is omitted.
+ * `k3-256k` accepts images (not video). `kimi-for-coding` is K2.8 Preview
+ * (images); the highspeed id is K2.7 Code HighSpeed at 262144 context, not
+ * the open-platform highspeed row's 256000. Tool calling is not stated for
+ * the two coding ids, so it stays unset.
+ *
+ * Ark Agent Plan (套餐概览, 2026-10-19). Not the dated direct-API snapshots:
+ * the plan table lists 1024k context and 256k max output, and the model list
+ * marks Seed 2.1 / Seed 2.0 Mini as 多模态理解. 1k = 1024. `kimi-k2.8-preview`
+ * documents 1024k / 1024k and image input, but callers send `outputWindow` as
+ * `max_tokens` without subtracting the prompt, which exceeds Ark's
+ * input+output limit, so that ceiling is omitted.
+ */
+const PLAN_ONLY_MODELS: Partial<Record<ProviderId, readonly ModelInfo[]>> = {
+  kimi: [
+    {
+      id: 'k3-256k',
+      name: 'Kimi K3 256K',
+      contextWindow: 262144,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+    {
+      id: 'kimi-for-coding',
+      name: 'Kimi for Coding',
+      contextWindow: 1048576,
+      capabilities: { streaming: true, vision: true },
+    },
+    {
+      id: 'kimi-for-coding-highspeed',
+      name: 'Kimi for Coding HighSpeed',
+      contextWindow: 262144,
+      capabilities: { streaming: true, vision: true },
+    },
+  ],
+  doubao: [
+    {
+      id: 'doubao-seed-2.1-pro',
+      name: 'Doubao Seed 2.1 Pro',
+      contextWindow: 1048576,
+      outputWindow: 262144,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+    {
+      id: 'doubao-seed-2.1-lite',
+      name: 'Doubao Seed 2.1 Lite',
+      contextWindow: 1048576,
+      outputWindow: 262144,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+    {
+      id: 'doubao-seed-2.0-mini',
+      name: 'Doubao Seed 2.0 Mini',
+      contextWindow: 262144,
+      outputWindow: 131072,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+    // Console auto-router, not one model, so it has no single window.
+    // The plan calls tools; image input is not a property of the router.
+    {
+      id: 'ark-code-latest',
+      name: 'Ark Code Latest',
+      capabilities: { streaming: true, tools: true, vision: false },
+    },
+    // Plan deepseek-v4-flash is its own 1024k/384k model. The plan page's
+    // vision sentence is for deepseek-v4.1-flash, not this id, and the
+    // direct deepseek-flash row has vision, so this is not an alias.
+    {
+      id: 'deepseek-v4-flash',
+      name: 'DeepSeek V4 Flash',
+      contextWindow: 1048576,
+      outputWindow: 393216,
+      capabilities: { streaming: true, tools: true, vision: false },
+    },
+    // Plan table 1024k/128k and 原生多模态. MiniMax-M3's own output is 32k.
+    {
+      id: 'minimax-m3',
+      name: 'MiniMax M3',
+      contextWindow: 1048576,
+      outputWindow: 131072,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+    // 支持文本和图片输入. Output ceiling omitted; see the comment above.
+    {
+      id: 'kimi-k2.8-preview',
+      name: 'Kimi K2.8 Preview',
+      contextWindow: 1048576,
+      capabilities: { streaming: true, tools: true, vision: true },
+    },
+  ],
+};
+
+/**
  * Get model info
  */
 export function getModelInfo(providerId: ProviderId, modelId: string): ModelInfo | undefined {
   const provider = PROVIDERS[providerId];
-  return findModelById(providerId, provider?.models, modelId);
+  const local = findModelById(providerId, provider?.models, modelId);
+  if (local) return local;
+
+  const planOnly = findModelById(providerId, PLAN_ONLY_MODELS[providerId], modelId);
+  if (planOnly) return planOnly;
+
+  const borrowedId = getCatalogAliasModelId(providerId, modelId);
+  if (!borrowedId) return undefined;
+
+  // Native catalogs are declared before gateway copies (TokenDance), so the
+  // first exact id keeps the row that stores output windows.
+  for (const candidate of Object.values(PROVIDERS)) {
+    const match = candidate.models.find((model) => model.id === borrowedId);
+    if (match) return match;
+  }
+  return undefined;
 }

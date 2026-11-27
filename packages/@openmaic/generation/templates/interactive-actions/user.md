@@ -20,6 +20,10 @@ Scene Phase (this scene drives ONE phase of the intro's shared master timeline â
 
 **Language Directive**: {{languageDirective}}
 
-Output as a JSON array directly (no explanation, no code fences, 3-8 speech/widget-action items):
-- startPhase is "p0"-style: lead with widget_setState {"state":{"phase":startPhase}}, then 1-2 speech beats for that phase only
+Output as a JSON array directly (no explanation, no code fences, 3-8 speech/widget-action items, or as many as a diagram walk needs):
+[{"type":"text","content":"Opening speech content"},{"type":"action","name":"widget_highlight","params":{"target":"#main-control","content":"Focus on this control."}}]
+{{#if startPhase}}
+
+This scene has a Scene Phase, so its array takes this shape instead: lead with widget_setState {"state":{"phase":startPhase}}, then 1-2 speech beats for that phase only:
 [{"type":"action","name":"widget_setState","params":{"state":{"phase":"p0"}}},{"type":"text","content":"Opening speech for this beat"}]
+{{/if}}

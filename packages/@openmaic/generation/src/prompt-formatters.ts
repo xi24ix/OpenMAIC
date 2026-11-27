@@ -138,12 +138,12 @@ export function buildVisionUserContent(
       }
       parts.push({ type: 'text', text: `\n**${img.id}**${dimInfo}:` });
       // Strip data URI prefix — AI SDK only accepts http(s) URLs or raw base64
-      const dataUriMatch = img.src.match(/^data:([^;]+);base64,(.+)$/);
-      if (dataUriMatch) {
+      const dataUrl = parseBase64DataUrl(img.src);
+      if (dataUrl) {
         parts.push({
           type: 'image',
-          image: dataUriMatch[2],
-          mimeType: dataUriMatch[1],
+          image: dataUrl.base64,
+          mimeType: dataUrl.mimeType,
         });
       } else {
         parts.push({ type: 'image', image: img.src });

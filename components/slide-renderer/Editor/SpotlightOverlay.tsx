@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useLayoutEffect, useCallback } from 'react';
+import { measureSpotlightRect } from '@openmaic/renderer';
 import { motion, AnimatePresence } from 'motion/react';
 import { spotlightV1 } from '@/lib/choreography';
 import { useSceneSelector } from '@/lib/contexts/scene-context';
@@ -62,43 +63,36 @@ export function SpotlightOverlay({
     const contentEl = domElement.querySelector('.element-content');
     const targetEl = contentEl ?? domElement;
 
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const targetRect = targetEl.getBoundingClientRect();
-
-    if (containerRect.width === 0 || containerRect.height === 0) {
-      setRect(null);
-      return;
-    }
-
-    // Convert to SVG viewBox 0-100 coordinates
-    setRect({
-      x: ((targetRect.left - containerRect.left) / containerRect.width) * 100,
-      y: ((targetRect.top - containerRect.top) / containerRect.height) * 100,
-      w: (targetRect.width / containerRect.width) * 100,
-      h: (targetRect.height / containerRect.height) * 100,
-    });
+    setRect(measureSpotlightRect(containerRef.current, targetEl));
   }, [spotlightElementId, domIdPrefix]);
 
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement requires effect
     measure();
-  }, [measure, elements]);
+    const container = containerRef.current;
+    const root = spotlightElementId && document.getElementById(domIdPrefix + spotlightElementId);
+    if (!container || !root) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(root.querySelector('.element-content') ?? root);
+    return () => observer.disconnect();
+  }, [measure, elements, spotlightElementId, domIdPrefix]);
 
   // A measurement is only valid for the current layout: the stage box resizes
   // with the window (rotation, fullscreen, viewport-fit controls), and the
   // browser does not re-render the overlay when its DOM measurement goes
-  // stale. Re-measure whenever the container's box changes while the
+  // stale. The layout effect above already observes the container and the
+  // target for box changes; a window resize / rotation can also move the
+  // target without resizing either box, so re-measure on that too while the
   // spotlight is active.
   useEffect(() => {
-    if (!spotlightElementId || !containerRef.current) return;
-    const container = containerRef.current;
-    const observer = new ResizeObserver(() => measure());
-    observer.observe(container);
+    if (!spotlightElementId) return;
     const onWindowResize = () => measure();
     window.addEventListener('resize', onWindowResize);
+    window.addEventListener('orientationchange', onWindowResize);
     return () => {
-      observer.disconnect();
       window.removeEventListener('resize', onWindowResize);
+      window.removeEventListener('orientationchange', onWindowResize);
     };
   }, [measure, spotlightElementId]);
 

@@ -206,6 +206,8 @@ export interface MaterialExtractionView {
   selectedPages?: number[];
   /** The PDF's total pages when the selection was made. */
   sourcePageCount?: number;
+  /** Images found that could not be stored, left out of `imageCount`. */
+  imagesSkipped?: number;
   /** What a course leaves out of this material on its own. */
   truncated?: { textChars?: number; images?: { total: number; max: number } };
 }

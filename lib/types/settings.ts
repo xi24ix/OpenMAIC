@@ -5,6 +5,7 @@
  * own values (`providers`, `image`, ...) so an opener can go straight to one.
  */
 export type SettingsSection =
+  | 'sandbox'
   | 'general'
   | 'token-plan'
   | 'providers'
@@ -13,6 +14,7 @@ export type SettingsSection =
   | 'pdf'
   | 'image'
   | 'video'
+  | 'web-fetch'
   | 'web-search'
   | 'skills'
   | 'course-models'
