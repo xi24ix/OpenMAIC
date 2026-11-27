@@ -112,9 +112,12 @@ function otherModalOpen(): boolean {
   return false;
 }
 
-const WIDE = '(min-width: 768px)';
+// Alostad's tour walks the home's own controls, which a phone has too; its
+// last step falls back to the phone bar's menu button for the rail. The card
+// is 340px wide with a 12px margin each side, so 380px is the narrowest fit.
+const WIDE = '(min-width: 380px)';
 
-/** Wide enough for the tour: the rail it points at only exists from `md` up. */
+/** Wide enough for the tour's card to fit beside or under what it lights. */
 export function useTourViewport(): boolean {
   return useSyncExternalStore(
     (onChange) => {

@@ -81,7 +81,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'rail',
     view: 'home',
-    target: [['[data-testid="pro-nav-destinations"]'], ['[data-testid="pro-nav-rail-mini"]']],
+    // the expanded rail, the folded rail, or (phones) the bar's menu button
+    target: [
+      ['[data-testid="pro-nav-destinations"]'],
+      ['[data-testid="pro-nav-rail-mini"]'],
+      ['[data-testid="pro-mobile-menu"]'],
+    ],
   },
 ];
 

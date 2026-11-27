@@ -57,7 +57,7 @@ projects, quizzes, narration/video export.
   workbench off, `/` is the same home as a full page.
 - **Lesson methods library.** Under the prompt box the methods bar offers five
   ways to teach a lesson — interactive simulation, educational game, 3D model,
-  podcast dialogue, mind map — as one-tap tiles, and "شاهد الطرق" opens the
+  podcast dialogue, mind map — as one-tap tiles, and «استعرض الطرق» opens the
   library dialog with a looping preview of each. Every picked method becomes
   **one scene of its own** in the generated lesson, for free prompts and
   curriculum lessons alike: the picks ride the run input (`methods`), the

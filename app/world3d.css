@@ -1373,11 +1373,20 @@ html.voxel-style .voxel-page .aurora-brand {
     padding-inline: 4px;
     border-inline-end: 0;
   }
+  .w3-methods-lead {
+    gap: 8px;
+  }
   .w3-methods-title {
+    min-width: 0;
     font-size: 15px;
+    white-space: normal;
+  }
+  .w3-methods-slot {
+    flex: none;
   }
   .w3-ui .w3-methods-slot > button {
-    height: 36px;
+    height: 40px;
+    padding: 0 10px 2px;
     font-size: 13px;
   }
   /* three tiles, then two wider ones */
