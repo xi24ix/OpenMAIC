@@ -59,6 +59,14 @@ export function StyleThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The interface style where a provider may be absent (a surface rendered on
+ * its own in a test, an embed): null instead of a throw.
+ */
+export function useOptionalStyleTheme(): StyleTheme | null {
+  return useContext(StyleThemeContext)?.styleTheme ?? null;
+}
+
 export function useStyleTheme() {
   const context = useContext(StyleThemeContext);
   if (!context) {

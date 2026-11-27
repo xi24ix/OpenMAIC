@@ -53,7 +53,9 @@ import { WORKSPACE_NARROW_QUERY } from '@/lib/adaptive/media-queries';
 
 import {
   type CSSProperties,
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -174,6 +176,7 @@ import { SettingsDialog } from '@/components/settings';
 import { isMacPlatform, isNewChatShortcut, isSearchShortcut } from '@/lib/workbench/shortcuts';
 import type { LibraryMaterial } from '@/lib/workbench/material-library-client';
 import { hostPageItems, useWorkbenchShellExtensions } from '@/lib/workbench/shell-extensions';
+import { useOptionalStyleTheme } from '@/lib/hooks/use-style-theme';
 import type { MaterialSeed, MaterialSeedTarget } from '@/components/workbench/compose-extras';
 import { pendingQuestion } from '@/components/workbench/chat/question-card-state';
 import { FetchEventSource } from '@/lib/utils/fetch-event-source';
@@ -216,8 +219,27 @@ function syncAttachedSessionTitle(sessionId: string, title: string | null): void
 export function WorkspaceShell() {
   const searchParams = useSearchParams();
   const [initialPanes] = useState(() => readWorkspacePanes(searchParams));
-  return <WorkspaceShellController initialPanes={initialPanes} />;
+  // Night scope (Alostad): the voxel home is a night world whatever the app
+  // theme, so while it is the home surface the shell's own chrome (rail, phone
+  // bar) is scoped dark instead of sitting white over the night sky. The
+  // controller reports when that is; the first guess covers the common entry
+  // (`/` with nothing open) so a light-theme visitor sees no flash.
+  const voxel = useOptionalStyleTheme() === 'voxel';
+  const hostHome = Boolean(useWorkbenchShellExtensions().homeSurface);
+  const [night, setNight] = useState(
+    () => hostHome && !initialPanes.sessionId && !initialPanes.courseId && !initialPanes.view,
+  );
+  return (
+    <div className={voxel && night ? 'dark contents' : 'contents'}>
+      <NightScopeContext.Provider value={setNight}>
+        <WorkspaceShellController initialPanes={initialPanes} />
+      </NightScopeContext.Provider>
+    </div>
+  );
 }
+
+/** How the controller tells {@link WorkspaceShell} the host's night home is showing. */
+const NightScopeContext = createContext<(night: boolean) => void>(() => {});
 
 function WorkspaceShellController({ initialPanes }: { readonly initialPanes: WorkspacePanes }) {
   const { t } = useI18n();
@@ -1998,6 +2020,14 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
 
   const homeKeyboardOpen =
     render.home && viewport?.scale === 1 && window.innerHeight - viewport.height > 100;
+
+  // The voxel home is a night world whatever the app theme: while it is the
+  // home surface the shell's chrome reads as dark too (see `NightScope`).
+  const reportNight = useContext(NightScopeContext);
+  const nightShell = Boolean(shellExtensions.homeSurface) && render.home && homeMode === 'lesson';
+  useEffect(() => {
+    reportNight(nightShell);
+  }, [nightShell, reportNight]);
 
   return (
     <div
