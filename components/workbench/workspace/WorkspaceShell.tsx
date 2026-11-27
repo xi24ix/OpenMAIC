@@ -1050,7 +1050,12 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
    */
   /** The tour's example prompt on its way to the home composer, taken once. */
   const promptSeeds = usePromptSeed();
+  // A host may bring its own home surface (`homeSurface`): the lesson composer
+  // is what the logo returns to, and the shell's conversation composer is what
+  // "New chat" opens. Without a host surface the mode is never read.
+  const [homeMode, setHomeMode] = useState<'lesson' | 'chat'>('lesson');
   const goHome = () => {
+    setHomeMode('lesson');
     promptSeeds.clear();
     if (panes.sessionId || panes.courseId || panes.view) {
       navigation.push({ sessionId: null, courseId: null });
@@ -1123,6 +1128,7 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
    * the empty composer already lives.
    */
   const startNewConversation = () => {
+    setHomeMode('chat');
     draftVisit.current += 1;
     setNewConversationRequested(true);
     setDraftNamesCourse(false);
@@ -2261,7 +2267,14 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
           />
         ) : null}
 
-        {render.home ? (
+        {render.home && shellExtensions.homeSurface && homeMode === 'lesson' ? (
+          <main
+            data-testid="workspace-home-surface"
+            className="ws-home-surface relative flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden"
+          >
+            {shellExtensions.homeSurface({ onOpenChat: startNewConversation })}
+          </main>
+        ) : render.home ? (
           <WorkspaceHome
             composerReset={composerReset}
             // The home composer's `@` picker names courses from the same one list

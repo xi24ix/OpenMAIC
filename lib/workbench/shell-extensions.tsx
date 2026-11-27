@@ -93,7 +93,20 @@ export interface WorkbenchShellIdentity {
   readonly onSignOut?: () => void;
 }
 
+/** What the shell hands a host's own home surface. */
+export interface WorkbenchHomeSurfaceProps {
+  /** Switch the home to the shell's conversation composer (the agent chat). */
+  readonly onOpenChat: () => void;
+}
+
 export interface WorkbenchShellExtensions {
+  /**
+   * The deployment's own home surface, shown in place of the shell's hero and
+   * conversation composer. The shell's composer stays one step away: "New
+   * chat" in the rail (or the surface's own `onOpenChat`) brings it up, and
+   * the logo returns here. Unset keeps the shell's home.
+   */
+  readonly homeSurface?: (props: WorkbenchHomeSurfaceProps) => ReactNode;
   readonly navItems?: readonly WorkbenchShellNavItem[];
   readonly accountMenuItems?: readonly WorkbenchShellMenuItem[];
   /** A line in the account block and the account menu header (a balance, a plan). */
@@ -134,6 +147,7 @@ export function mergeWorkbenchShellExtensions(
     accountBadge: inner.accountBadge ?? outer.accountBadge,
     identity: inner.identity ?? outer.identity,
     homeSection: inner.homeSection ?? outer.homeSection,
+    homeSurface: inner.homeSurface ?? outer.homeSurface,
     guideCourse: inner.guideCourse ?? outer.guideCourse,
   };
 }

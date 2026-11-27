@@ -5,6 +5,10 @@
  * of the 1672x941 world art and scaled to the viewport (portrait swaps to a
  * flow layout, see app/world3d.css).
  *
+ * Under the composer sits the methods bar (how the lesson is taught: the five
+ * library methods as one-tap tiles, plus the library's own trigger), then the
+ * Create button.
+ *
  * The glass composer hosts the real composer controls as the design's chips:
  * course materials (round attach), learner options ("الضوابط"), skills
  * ("مساعدة الدرس"), speech (round mic) and the curriculum picker
@@ -15,7 +19,10 @@
  */
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { Check, MessagesSquare } from 'lucide-react';
+import { LESSON_METHOD_ICONS } from '@/components/generation/lesson-methods-library';
 import { useI18n } from '@/lib/hooks/use-i18n';
+import { LESSON_METHODS, type LessonMethodId } from '@/lib/lesson-methods/catalog';
 import { cn } from '@/lib/utils';
 
 const DESIGN_W = 1672;
@@ -35,6 +42,11 @@ export function VoxelHero({
   skillsSlot,
   speechSlot,
   curriculumSlot,
+  methods,
+  onToggleMethod,
+  methodsLibrarySlot,
+  methodsDisabled = false,
+  onOpenChat,
 }: {
   requirement: string;
   onRequirementChange: (value: string) => void;
@@ -49,6 +61,14 @@ export function VoxelHero({
   skillsSlot: ReactNode;
   speechSlot: ReactNode;
   curriculumSlot: ReactNode;
+  /** The lesson methods picked so far, in pick order. */
+  methods: readonly LessonMethodId[];
+  onToggleMethod: (id: LessonMethodId) => void;
+  /** The trigger that opens the methods library (previews and details). */
+  methodsLibrarySlot: ReactNode;
+  methodsDisabled?: boolean;
+  /** Present inside the workspace shell: opens its conversation composer. */
+  onOpenChat?: () => void;
 }) {
   const { t, locale } = useI18n();
   const uiRef = useRef<HTMLDivElement>(null);
@@ -59,13 +79,27 @@ export function VoxelHero({
     const ui = uiRef.current;
     if (!ui) return;
     const portrait = matchMedia('(max-aspect-ratio: 1/1), (max-width: 760px)');
+    // The hero's own box, not the window: inside the workspace shell the hero
+    // shares the row with the rail, and scaling to the window would overflow.
+    const hero = ui.parentElement;
     const fit = () => {
-      if (portrait.matches) ui.style.removeProperty('--s');
-      else ui.style.setProperty('--s', String(Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H)));
+      if (portrait.matches) {
+        ui.style.removeProperty('--s');
+        return;
+      }
+      const width = hero?.clientWidth || innerWidth;
+      const height = hero?.clientHeight || innerHeight;
+      ui.style.setProperty('--s', String(Math.min(width / DESIGN_W, height / DESIGN_H)));
     };
     addEventListener('resize', fit);
+    const observer =
+      hero && typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : undefined;
+    if (hero) observer?.observe(hero);
     fit();
-    return () => removeEventListener('resize', fit);
+    return () => {
+      removeEventListener('resize', fit);
+      observer?.disconnect();
+    };
   }, []);
 
   // Failsafe for throttled webviews: a backgrounded pane can freeze the
@@ -102,15 +136,6 @@ export function VoxelHero({
 
   return (
     <section className="w3-hero" aria-label={t('home.slogan')}>
-      {/* the feature icon gradient (the design's #gp) */}
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-        <defs>
-          <linearGradient id="w3-gp" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a7b8ff" />
-            <stop offset="1" stopColor="#6f4cff" />
-          </linearGradient>
-        </defs>
-      </svg>
       <div className="w3-ui" ref={uiRef}>
         <div className="w3-badge w3-rise" style={{ '--d': '.2s' } as React.CSSProperties}>
           ALOSTAD CLASSROOM <i />
@@ -179,6 +204,47 @@ export function VoxelHero({
           </div>
         </section>
 
+        {/* The methods bar: how the lesson is taught. One tap adds a method to
+            the lesson (each becomes a scene of its own); the library button
+            opens the previews and details. */}
+        <section
+          className="w3-methods w3-rise"
+          style={{ '--d': '.62s' } as React.CSSProperties}
+          aria-label={t('lessonMethods.title')}
+          data-tour="lesson-methods-bar"
+        >
+          <div className="w3-methods-lead">
+            <span className="w3-methods-title">{t('lessonMethods.barTitle')}</span>
+            <span className="w3-methods-slot">{methodsLibrarySlot}</span>
+          </div>
+          <div className="w3-methods-list" role="group" aria-label={t('lessonMethods.barTitle')}>
+            {LESSON_METHODS.map((method) => {
+              const Icon = LESSON_METHOD_ICONS[method.id];
+              const active = methods.includes(method.id);
+              return (
+                <button
+                  key={method.id}
+                  type="button"
+                  className="w3-method"
+                  aria-pressed={active}
+                  disabled={methodsDisabled}
+                  onClick={() => onToggleMethod(method.id)}
+                  title={t(`lessonMethods.items.${method.id}.tagline`)}
+                  data-testid={`lesson-method-tile-${method.id}`}
+                  style={{ '--method-accent': method.accent } as React.CSSProperties}
+                >
+                  <span className="w3-method-icon" aria-hidden="true">
+                    {active ? <Check /> : <Icon />}
+                  </span>
+                  <span className="w3-method-name">
+                    {t(`lessonMethods.items.${method.id}.short`)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <button
           type="button"
           className="w3-cta w3-rise"
@@ -198,44 +264,18 @@ export function VoxelHero({
           </div>
         )}
 
-        <div className="w3-features w3-rise" style={{ '--d': '.9s' } as React.CSSProperties}>
-          <div className="w3-feat">
-            <svg viewBox="0 0 24 24" style={{ strokeWidth: 1.6 }} aria-hidden="true">
-              <path
-                d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-.7 4.6a3.2 3.2 0 0 0 5.7 2.3l1-1.4h6.4l1 1.4a3.2 3.2 0 0 0 5.7-2.3l-.7-4.6A4 4 0 0 0 17.3 5z"
-                fill="url(#w3-gp)"
-                stroke="#c4cdff"
-              />
-              <path d="M6 11.5h4M8 9.5v4" stroke="#17124f" strokeWidth="2" />
-              <circle cx="15.5" cy="11" r="1.1" fill="#17124f" stroke="none" />
-              <circle cx="18" cy="13.2" r="1.1" fill="#17124f" stroke="none" />
-            </svg>
-            <span className="l">{t('home.featureInteractive')}</span>
-          </div>
-          <div className="w3-feat">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="13" r="8" />
-              <circle cx="11" cy="13" r="4.5" />
-              <circle cx="11" cy="13" r="1.2" />
-              <path d="M11 13l8-8M17 3v4h4" />
-            </svg>
-            <span className="l">{t('home.featureCustom')}</span>
-          </div>
-          <div className="w3-feat">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-              <rect x="9.5" y="9.5" width="5" height="5" rx=".6" />
-              <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
-            </svg>
-            <span className="l">{t('home.featureAI')}</span>
-          </div>
-          <div className="w3-feat">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <polygon points="12 2.5 15.1 8.8 22 9.8 17 14.7 18.2 21.5 12 18.3 5.8 21.5 7 14.7 2 9.8 8.9 8.8" />
-            </svg>
-            <span className="l">{t('home.featureFun')}</span>
-          </div>
-        </div>
+        {onOpenChat && !error && (
+          <button
+            type="button"
+            className="w3-chat-link w3-rise"
+            style={{ '--d': '.9s' } as React.CSSProperties}
+            onClick={onOpenChat}
+            data-testid="home-open-chat"
+          >
+            <MessagesSquare aria-hidden="true" />
+            <span>{t('home.openChat')}</span>
+          </button>
+        )}
 
         <button
           type="button"

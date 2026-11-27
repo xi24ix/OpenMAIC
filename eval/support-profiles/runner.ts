@@ -23,7 +23,9 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
 import { generateSceneOutlinesFromRequirements } from '@openmaic/generation';
+import type { AICallFn } from '@openmaic/generation';
 
+import { callLLM } from '@/lib/ai/llm';
 import { learnerDirectiveBlock, type SupportProfile } from '@/lib/server/learner-support';
 
 import { resolveEvalModel } from '../shared/resolve-model';
@@ -68,7 +70,7 @@ function rhythmRuns(outlines: Array<{ type: string; widgetType?: string }>): num
 
 async function runProfile(
   profile: SupportProfile | 'none',
-  model: { model: unknown; modelString: string },
+  aiCall: AICallFn,
 ): Promise<ProfileResult> {
   const directive = learnerDirectiveBlock({
     ...(profile !== 'none' ? { supportProfile: profile } : {}),
@@ -78,9 +80,14 @@ async function runProfile(
     const result = await generateSceneOutlinesFromRequirements(
       { requirement },
       undefined,
-      model as never,
+      undefined,
+      aiCall,
+      undefined,
     );
-    const outlines = (result.outlines ?? []) as Array<{
+    if (!result.success || !result.data) {
+      return { profile, error: `Outline generation failed: ${result.error || 'unknown error'}` };
+    }
+    const outlines = (result.data.outlines ?? []) as Array<{
       type: string;
       widgetType?: string;
       mediaGenerations?: unknown[];
@@ -93,7 +100,7 @@ async function runProfile(
       consecutiveSlideRuns: rhythmRuns(outlines),
       quizCount: outlines.filter((o) => o.type === 'quiz').length,
       mediaPlanned: outlines.reduce((count, o) => count + (o.mediaGenerations?.length ?? 0), 0),
-      languageDirective: result.languageDirective?.slice(0, 120),
+      languageDirective: result.data.languageDirective?.slice(0, 120),
     };
   } catch (error) {
     return { profile, error: error instanceof Error ? error.message : String(error) };
@@ -101,11 +108,28 @@ async function runProfile(
 }
 
 async function main(): Promise<void> {
-  const { model, modelString } = resolveEvalModel('EVAL_INFERENCE_MODEL');
+  const { model, modelInfo, modelString } = await resolveEvalModel(
+    'EVAL_INFERENCE_MODEL',
+    process.env.DEFAULT_MODEL,
+  );
+  const aiCall: AICallFn = async (systemPrompt, userPrompt, _images) => {
+    const result = await callLLM(
+      {
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        maxOutputTokens: modelInfo?.outputWindow,
+      },
+      'eval-support-profiles',
+    );
+    return result.text;
+  };
   const results: ProfileResult[] = [];
   for (const profile of PROFILES) {
     process.stdout.write(`Generating for profile "${profile}"...\n`);
-    results.push(await runProfile(profile, model));
+    results.push(await runProfile(profile, aiCall));
   }
 
   const dir = join(

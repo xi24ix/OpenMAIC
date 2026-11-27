@@ -375,7 +375,7 @@ export function LessonMethodsButton({
           <LayoutGrid className="size-3.5" aria-hidden="true" />
           <span>{label}</span>
           {value.length > 0 && (
-            <span className="rounded-full bg-primary/12 px-1.5 text-[10px] font-medium tabular-nums text-primary">
+            <span className="lesson-methods-count rounded-full bg-primary/12 px-1.5 text-[10px] font-medium tabular-nums text-primary">
               {value.length}
             </span>
           )}

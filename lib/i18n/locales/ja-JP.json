@@ -37,7 +37,8 @@
     "featureInteractive": "インタラクティブな内容",
     "featureCustom": "オーダーメイドの授業",
     "featureAI": "高度なAI",
-    "featureFun": "楽しい学習体験"
+    "featureFun": "楽しい学習体験",
+    "openChat": "Or build the lesson step by step in a chat with Alostad"
   },
   "toolbar": {
     "pdfParser": "パーサー",
@@ -3868,7 +3869,8 @@
         "get1": "Sliders and toggles for the lesson's real variables",
         "get2": "A live graph or model that responds to every move",
         "get3": "A \"predict first\" question and a challenge with a clear target",
-        "bestFor": "Physics, chemistry, maths, economics"
+        "bestFor": "Physics, chemistry, maths, economics",
+        "short": "Simulation"
       },
       "game": {
         "title": "Educational game",
@@ -3876,7 +3878,8 @@
         "get1": "Three rounds of rising difficulty",
         "get2": "Score, timer and a \"play again\" button",
         "get3": "A short explanation after every wrong answer",
-        "bestFor": "Practice and revision in any subject"
+        "bestFor": "Practice and revision in any subject",
+        "short": "Game"
       },
       "model3d": {
         "title": "3D model",
@@ -3884,7 +3887,8 @@
         "get1": "Rotate and zoom by touch or mouse",
         "get2": "A label and an explanation card for every part",
         "get3": "A guided tour that moves through the parts in order",
-        "bestFor": "Biology, chemistry, geometry, geography"
+        "bestFor": "Biology, chemistry, geometry, geography",
+        "short": "3D model"
       },
       "podcast": {
         "title": "Podcast dialogue",
@@ -3892,7 +3896,8 @@
         "get1": "Two voices trading questions and answers",
         "get2": "A \"did you know?\" moment and a closing recap",
         "get3": "The transcript follows the audio line by line",
-        "bestFor": "Lesson openers, languages, history, audio revision"
+        "bestFor": "Lesson openers, languages, history, audio revision",
+        "short": "Podcast"
       },
       "mindmap": {
         "title": "Mind map",
@@ -3900,9 +3905,12 @@
         "get1": "Coloured branches revealed in teaching order",
         "get2": "Details for each node when tapped",
         "get3": "The full map on one screen for quick revision",
-        "bestFor": "Summaries and revision before a test"
+        "bestFor": "Summaries and revision before a test",
+        "short": "Mind map"
       }
-    }
+    },
+    "barTitle": "How should it be taught?",
+    "barOpen": "See the methods"
   },
   "auth": {
     "title": "Sign in to Alostad",

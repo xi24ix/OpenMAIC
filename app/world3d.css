@@ -407,6 +407,7 @@
   height: 100dvh;
   min-height: 560px;
   width: 100%;
+  flex: none;
   overflow: hidden;
   z-index: 10;
 }
@@ -751,7 +752,7 @@ html.voxel-style
 
 .w3-ui .w3-cta {
   left: 709px;
-  top: 628px;
+  top: 738px;
   width: 254px;
   height: 70px;
   border-radius: 30px;
@@ -841,7 +842,7 @@ html.voxel-style
 /* run-start errors surface under the CTA (same glass language, red ink) */
 .w3-error {
   left: 371px;
-  top: 714px;
+  top: 820px;
   width: 930px;
   border-radius: 20px;
   padding: 10px 18px;
@@ -854,13 +855,17 @@ html.voxel-style
   backdrop-filter: blur(10px);
 }
 
-.w3-features {
+/* The methods bar: how the lesson is taught. Five one-tap method tiles and the
+   library's trigger, between the composer and the Create button. */
+.w3-methods {
   left: 338px;
-  top: 775px;
+  top: 626px;
   width: 992px;
-  height: 85px;
-  display: grid;
-  grid-template-columns: 207fr 210fr 278fr 297fr;
+  height: 92px;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
   direction: rtl;
   border-radius: 28px;
   background: rgba(21, 19, 68, 0.92);
@@ -871,69 +876,162 @@ html.voxel-style
     0 0 40px rgba(90, 60, 220, 0.22),
     0 14px 40px rgba(6, 3, 30, 0.45);
 }
-.w3-feat {
+html[dir='ltr'] .w3-methods {
+  direction: ltr;
+}
+.w3-methods-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  min-width: 178px;
+  padding-inline: 12px 16px;
+  border-inline-end: 1.5px solid rgba(170, 164, 240, 0.2);
+}
+.w3-methods-title {
+  font-weight: 800;
+  font-size: 15.5px;
+  line-height: 1.2;
+  color: #f3f0ff;
+  white-space: nowrap;
+}
+/* the library trigger (LessonMethodsButton) as the bar's quiet pill */
+.w3-ui .w3-methods-slot > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px 2px;
+  border-radius: 12px;
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffd2c2;
+  background: rgba(251, 92, 60, 0.14);
+  border: 1.3px solid rgba(255, 140, 105, 0.55);
+  white-space: nowrap;
+  transition: 0.2s;
+}
+.w3-ui .w3-methods-slot > button:hover {
+  background: rgba(251, 92, 60, 0.26);
+  color: #fff;
+}
+.w3-ui .w3-methods-slot > button svg {
+  width: 15px;
+  height: 15px;
+}
+.w3-ui .w3-methods-slot > button > .lesson-methods-count {
+  background: #fb5c3c;
+  color: #fff;
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 999px;
+}
+.w3-methods-list {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.w3-ui .w3-method {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  font-weight: 600;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 8px 2px;
+  border-radius: 18px;
+  font-weight: 700;
   font-size: 15px;
-  color: #dcd8ff;
+  color: #e6e2ff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.4px solid rgba(180, 172, 250, 0.3);
   white-space: nowrap;
-  transition: 0.25s;
-  direction: rtl;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
 }
-.w3-feat + .w3-feat {
-  border-right: 1.5px solid rgba(170, 164, 240, 0.2);
+.w3-ui .w3-method:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
 }
-.w3-feat svg {
-  width: 31px;
-  height: 31px;
-  fill: currentColor;
-  fill-opacity: 0.2;
-  stroke: currentColor;
-  stroke-width: 2.1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.w3-ui .w3-method:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.w3-ui .w3-method:focus-visible,
+.w3-ui .w3-methods-slot > button:focus-visible,
+.w3-ui .w3-chat-link:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 2px;
+}
+.w3-ui .w3-method[aria-pressed='true'] {
+  color: #fff;
+  background: color-mix(in srgb, var(--method-accent) 24%, rgba(21, 19, 68, 0.6));
+  border-color: var(--method-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--method-accent) 45%, transparent);
+}
+.w3-method-icon {
   flex: none;
-  transition: transform 0.25s;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--method-accent);
+  background: color-mix(in srgb, var(--method-accent) 22%, transparent);
+  transition: 0.2s;
 }
-.w3-feat .l {
-  position: relative;
-  top: -4px;
+.w3-method[aria-pressed='true'] .w3-method-icon {
+  color: #10142e;
+  background: var(--method-accent);
 }
-.w3-feat:nth-child(3) {
-  padding-left: 20px;
+.w3-method-icon svg {
+  width: 18px;
+  height: 18px;
 }
-.w3-feat:nth-child(4) {
-  padding-left: 38px;
+.w3-method-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.w3-feat:hover {
-  text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+
+/* the way into the workspace's conversation composer, under the CTA */
+.w3-ui .w3-chat-link {
+  left: 436px;
+  top: 826px;
+  width: 800px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  direction: rtl;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #d5cfff;
+  text-shadow: 0 1px 8px rgba(8, 5, 40, 0.8);
+  transition: color 0.2s;
 }
-.w3-feat:hover svg {
-  transform: scale(1.18) rotate(-7deg);
+html[dir='ltr'] .w3-ui .w3-chat-link {
+  direction: ltr;
 }
-.w3-feat:nth-child(1) svg {
-  fill-opacity: 1;
-  filter: drop-shadow(0 0 5px rgba(122, 92, 255, 0.85));
+.w3-ui .w3-chat-link:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.w3-feat:nth-child(2) svg {
-  color: #ff8a5a;
-  filter: drop-shadow(0 0 8px #ff6a3a);
-}
-.w3-feat:nth-child(3) svg {
-  color: #a37dff;
-  filter: drop-shadow(0 0 9px #8a5bff);
-}
-.w3-feat:nth-child(4) svg {
-  color: #ff7e6a;
-  filter: drop-shadow(0 0 8px #ff6a4a);
+.w3-ui .w3-chat-link svg {
+  width: 17px;
+  height: 17px;
 }
 
 .w3-scroll {
   left: 818px;
-  top: 856px;
+  top: 872px;
   width: 36px;
   display: flex;
   flex-direction: column;
@@ -1184,42 +1282,82 @@ html.voxel-style .voxel-page .aurora-brand {
     width: auto;
     max-width: 100%;
   }
-  .w3-features {
+  .w3-methods {
     width: 100%;
     height: auto;
-    grid-template-columns: 1fr 1fr;
-    padding: 3px 4px;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 24px;
   }
-  .w3-feat {
-    padding: 13px 6px;
+  .w3-methods-lead {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding-inline: 4px;
+    border-inline-end: 0;
+  }
+  .w3-methods-title {
+    font-size: 15px;
+  }
+  .w3-ui .w3-methods-slot > button {
+    height: 36px;
     font-size: 13px;
+  }
+  /* three tiles, then two wider ones */
+  .w3-methods-list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
-    justify-content: center;
   }
-  .w3-feat:nth-child(3),
-  .w3-feat:nth-child(4) {
-    padding-left: 6px;
+  .w3-ui .w3-method {
+    grid-column: span 2;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 66px;
+    padding: 8px 4px 7px;
+    font-size: 12.5px;
+    border-radius: 16px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
-  .w3-feat .l {
-    top: 0;
+  .w3-ui .w3-method:nth-child(n + 4) {
+    grid-column: span 3;
+    flex-direction: row;
+    min-height: 50px;
+    gap: 8px;
   }
-  .w3-feat svg {
-    width: 24px;
-    height: 24px;
-  }
-  .w3-feat + .w3-feat {
-    border-right: 0;
-  }
-  .w3-feat:nth-child(odd) {
-    border-left: 1.5px solid rgba(170, 164, 240, 0.2);
-  }
-  .w3-feat:nth-child(n + 3) {
-    border-top: 1.5px solid rgba(170, 164, 240, 0.2);
+  .w3-ui .w3-chat-link {
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13.5px;
+    text-align: center;
   }
   .w3-scroll {
     display: none;
   }
 }
+/* Inside the workspace shell the world stays the background plate: the
+   shell's own canvas gradient steps aside while the Alostad home is the home
+   surface, and the rail floats over the world as glass. */
+html.voxel-style .ws-root:has(> .ws-pane-row > .ws-home-surface) {
+  background: transparent;
+}
+
+/* Inside the workspace shell the page has no fixed topbar of its own (the
+   shell's bar sits above the pane), so the phone layout needs no clearance. */
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .ws-home-surface .w3-ui {
+    padding-top: 20px;
+  }
+  .ws-home-surface .w3-hero {
+    min-height: 0;
+  }
+}
+
 /* popovers center in the viewport at every size: trigger-anchored panels
    hug the composer's side chips, while dialogs (curriculum) sit centered —
    they must match (Radix portals to body, so scope by the style class +

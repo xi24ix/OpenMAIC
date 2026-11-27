@@ -18,7 +18,7 @@ import { StorageHealthNotice } from '@/components/storage-health-notice';
 import { AccessCodeGuard } from '@/components/access-code-guard';
 import { AuthBoundary } from '@/components/auth/auth-boundary';
 import { AuthProvider } from '@/components/auth/auth-provider';
-import { WorkbenchShellExtensionsProvider } from '@/lib/workbench/shell-extensions';
+import { AlostadShellExtensions } from '@/components/home/alostad-shell-extensions';
 import { loadLocaleResource } from '@/lib/i18n/load-resource';
 import { LOCALE_COOKIE, resolveRequestLocale } from '@/lib/i18n/resolve-locale';
 
@@ -112,15 +112,14 @@ export default async function RootLayout({
                 <AuthProvider>
                   <ModelSettingsInit />
                   <AgentRegistryInit />
-                  {/* The workspace shell's host extension slots. A deployment
-                      that adds rail entries, account menu items or an account
-                      summary provides them here (see
-                      `lib/workbench/shell-extensions.tsx`). */}
-                  <WorkbenchShellExtensionsProvider>
+                  {/* The workspace shell's host extension slots: Alostad's own
+                      home surface inside upstream's shell (see
+                      `components/home/alostad-shell-extensions.tsx`). */}
+                  <AlostadShellExtensions>
                     <AccessCodeGuard>
                       <AuthBoundary>{children}</AuthBoundary>
                     </AccessCodeGuard>
-                  </WorkbenchShellExtensionsProvider>
+                  </AlostadShellExtensions>
                 </AuthProvider>
                 <Toaster position="top-center" />
                 {/* After the Toaster: this one raises a toast on mount when

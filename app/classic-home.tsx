@@ -52,6 +52,11 @@ import { cn } from '@/lib/utils';
 import { SettingsDialog } from '@/components/settings';
 import { GenerationToolbar } from '@/components/generation/generation-toolbar';
 import { SkillPicker, type GenerationSkill } from '@/components/generation/skill-picker';
+import {
+  LessonMethodChips,
+  LessonMethodsButton,
+} from '@/components/generation/lesson-methods-library';
+import { useLessonMethods } from '@/lib/lesson-methods/use-lesson-methods';
 import { CurriculumLessonPicker } from '@/components/curriculum/curriculum-lesson-picker';
 import {
   LearnerOptionsButton,
@@ -148,7 +153,18 @@ const initialFormState: FormState = {
   vocationalTestMode: false,
 };
 
-function HomePage() {
+interface HomePageProps {
+  /**
+   * Rendered as the workspace shell's home surface: the shell owns the page
+   * chrome (its rail and account menu replace this page's own top bar) and
+   * the pane's height.
+   */
+  embedded?: boolean;
+  /** Embedded only: bring up the shell's conversation composer. */
+  onOpenChat?: () => void;
+}
+
+function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
   const { t } = useI18n();
   const { theme, setTheme } = useTheme();
   const { styleTheme, setStyleTheme } = useStyleTheme();
@@ -170,6 +186,9 @@ function HomePage() {
   const showVocationalTestUi = shouldShowVocationalTestUi();
   const [form, setForm] = useState<FormState>(initialFormState);
   const [selectedSkills, setSelectedSkills] = useState<GenerationSkill[]>([]);
+  // The lesson methods picked from the methods library: each becomes one
+  // scene of its own in the generated lesson.
+  const lessonMethods = useLessonMethods();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<
     import('@/lib/types/settings').SettingsSection | undefined
@@ -589,6 +608,8 @@ function HomePage() {
     maxScenes?: number;
     sourceVisuals?: readonly GenerationSourceVisual[];
     interactive?: boolean;
+    /** The requirement already is a structured brief (the curriculum picker). */
+    requirementPrepared?: boolean;
   }): Promise<boolean> => {
     // No model/provider guard here: generation is gated by `canGenerate`
     // (requires a usable provider), and under the #580 invariant a usable
@@ -635,6 +656,10 @@ function HomePage() {
         ...(learner.teachingStyle === 'game' || learner.teachingStyle === 'animation'
           ? { teachingStyle: learner.teachingStyle }
           : {}),
+        // Free prompt and curriculum lesson alike: each picked method becomes
+        // one scene of its own.
+        methods: lessonMethods.methods,
+        ...(overrides?.requirementPrepared ? { requirementPrepared: true } : {}),
         capabilities,
       });
       router.push(`/generation-preview?run=${encodeURIComponent(run.id)}`);
@@ -688,6 +713,7 @@ function HomePage() {
         maxScenes: testRun ? 3 : 8,
         sourceVisuals: prepared.visuals,
         interactive: true,
+        requirementPrepared: true,
       });
       if (!started) throw new Error(t('curriculum.generationFailed'));
     };
@@ -722,11 +748,23 @@ function HomePage() {
     />
   );
 
+  const methodsLibraryButton = (triggerLabel?: string) => (
+    <LessonMethodsButton
+      value={lessonMethods.methods}
+      onToggle={lessonMethods.toggle}
+      onClear={() => lessonMethods.setMethods([])}
+      disabled={preparingGenerate}
+      triggerLabel={triggerLabel}
+    />
+  );
+
   return (
     <div
       data-testid="home-page"
+      data-embedded={embedded || undefined}
       className={cn(
-        'min-h-[100dvh] w-full flex flex-col items-center overflow-x-hidden',
+        'w-full flex flex-col items-center overflow-x-hidden',
+        embedded ? 'min-h-full shrink-0' : 'min-h-[100dvh]',
         // The voxel style forces the app's own dark palette inside the page
         // (its literal dark: utilities) and layers the world's tokens on top.
         // Its hero carries no page padding: it is the world's first viewport,
@@ -754,7 +792,8 @@ function HomePage() {
           className="hidden"
         />
       )}
-      {/* ═══ Aurora topbar ═══ */}
+      {/* ═══ Aurora topbar ═══ (the workspace shell brings its own chrome) */}
+      {!embedded && (
       <header
         ref={toolbarRef}
         className="aurora-home-topbar fixed top-0 inset-x-0 z-50 flex items-center justify-between gap-4 px-4 md:px-8"
@@ -912,6 +951,7 @@ function HomePage() {
           </div>
         </div>
       </header>
+      )}
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={(open) => {
@@ -982,6 +1022,11 @@ function HomePage() {
               onGenerate={handleCurriculumGenerate}
             />
           }
+          methods={lessonMethods.methods}
+          onToggleMethod={lessonMethods.toggle}
+          methodsLibrarySlot={methodsLibraryButton(t('lessonMethods.barOpen'))}
+          methodsDisabled={preparingGenerate}
+          onOpenChat={embedded ? onOpenChat : undefined}
         />
       ) : (
       <div
@@ -1044,11 +1089,19 @@ function HomePage() {
               </div>
             )}
 
+            <LessonMethodChips
+              methods={lessonMethods.methods}
+              onRemove={lessonMethods.toggle}
+              className="px-4 pb-2"
+            />
+
             {/* Toolbar row */}
-            <div className="aurora-composer-actions px-3 pb-3 flex items-end gap-2">
+            <div className="aurora-composer-actions px-3 pb-3 flex flex-wrap items-end gap-2">
               <div className="aurora-composer-tools-wrap flex-1 min-w-0">
                 {generationToolbar}
               </div>
+
+              {methodsLibraryButton()}
 
               <SkillPicker
                 value={selectedSkills}
@@ -1869,6 +1922,6 @@ function ClassroomCard({
 }
 
 /** The classic home, rendered at `/` whenever the workbench entry is off (see `app/page.tsx`). */
-export function ClassicHomePage() {
-  return <HomePage />;
+export function ClassicHomePage(props: HomePageProps = {}) {
+  return <HomePage {...props} />;
 }
