@@ -199,6 +199,8 @@ export function lessonMethodsDirective(methods: readonly LessonMethodId[] | unde
     '',
     ...lines,
     '',
+    `Lesson size: plan at least ${picked.length * 2 + 2} scenes — an opening slide, then for each method a short teaching slide followed by that method's scene, then the closing quiz. This overrides any smaller scene count suggested elsewhere, unless a hard scene limit is given.`,
+    '',
     'Arrangement rules:',
     '- Each picked method is ONE scene; never plan the same method twice, and never fold two methods into one scene.',
     '- Teach before the learner does: a short teaching slide introduces the idea a method scene then lets the learner explore, play, inspect, hear or map.',
@@ -214,6 +216,16 @@ export function lessonMethodsDirective(methods: readonly LessonMethodId[] | unde
 }
 
 /** The widget type a method's scene is generated as. */
+/**
+ * The scenes a lesson needs to give every picked method its own scene with a
+ * teaching slide before it: an opening slide, a slide + scene per method, and
+ * the closing quiz. Callers that cap a run's scenes (the curriculum flow)
+ * raise their cap to this.
+ */
+export function scenesForMethods(count: number): number {
+  return count > 0 ? count * 2 + 2 : 0;
+}
+
 export function methodWidgetType(id: LessonMethodId): NonNullable<SceneOutline['widgetType']> {
   return lessonMethod(id).widgetType;
 }

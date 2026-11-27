@@ -15,7 +15,6 @@
 import { randomBytes } from 'node:crypto';
 
 import { normalizeLessonMethods, type LessonMethodId } from '@/lib/lesson-methods/catalog';
-import { methodWidgetOutline, methodWidgetType } from '@/lib/server/lesson-methods';
 import type { SceneOutline } from '@/lib/types/generation';
 
 /** Scenes the intro explosion already cut into phases (and the cover) are not conversion candidates. */
@@ -65,6 +64,11 @@ function asQuiz(outline: SceneOutline): SceneOutline {
     ...outline,
     id: `${outline.id}-check`,
     type: 'quiz',
+    // The source may be an interactive scene (a lesson with no plain slide
+    // left): the quiz keeps its teaching content, not its widget.
+    widgetType: undefined,
+    widgetOutline: undefined,
+    interactiveConfig: undefined,
     mediaGenerations: undefined,
     suggestedImageIds: undefined,
     quizConfig: {
@@ -140,14 +144,11 @@ export function ensureEngagementRhythm(
   outlines: readonly SceneOutline[],
   context: { teachingStyle?: 'game' | 'animation'; methods?: readonly LessonMethodId[] } = {},
 ): SceneOutline[] {
-  // A teacher who picked methods from the library gets those and no other
-  // widget: the rotation is their picks (in order), so a long lesson repeats a
-  // picked method rather than introduce one nobody chose. The podcast is left
-  // out of the rotation — one conversation per lesson is the method — and a
-  // podcast-only pick therefore converts nothing here.
-  const picked = normalizeLessonMethods(context.methods ?? []);
-  const methodRotation = picked.filter((id) => id !== 'podcast');
-  if (picked.length > 0 && methodRotation.length === 0) return [...outlines];
+  // A teacher who picked methods from the library decided which scenes are
+  // interactive: the method guarantee has already given each pick its scene,
+  // and converting further slides here would repeat a method or introduce one
+  // nobody chose. The rhythm guarantee is for runs with no picks.
+  if (normalizeLessonMethods(context.methods ?? []).length > 0) return [...outlines];
   const rotation = RHYTHM_ROTATION[context.teachingStyle ?? 'classic'];
   const result = [...outlines];
   let widgetIndex = 0;
@@ -158,18 +159,14 @@ export function ensureEngagementRhythm(
     const previousIsTeaching = previous.type === 'slide' && !previous.widgetType;
     if (!previousIsTeaching || !isConvertible(current)) continue;
     const concept = current.description?.trim() || current.title?.trim() || 'the lesson map';
-    const method =
-      methodRotation.length > 0 ? methodRotation[widgetIndex % methodRotation.length]! : null;
-    const widgetType = method ? methodWidgetType(method) : rotation[widgetIndex % rotation.length]!;
+    const widgetType = rotation[widgetIndex % rotation.length]!;
     widgetIndex += 1;
     conversions += 1;
     result[i] = {
       ...current,
       type: 'interactive',
       widgetType,
-      widgetOutline: method
-        ? methodWidgetOutline(method, concept)
-        : rhythmWidgetOutline(widgetType, concept),
+      widgetOutline: rhythmWidgetOutline(widgetType, concept),
       mediaGenerations: undefined,
       suggestedImageIds: undefined,
     };

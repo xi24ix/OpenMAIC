@@ -710,7 +710,9 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       const started = await handleGenerate({
         requirement: prepared.requirement,
         skillIds: prepared.skillIds,
-        maxScenes: testRun ? 3 : 8,
+        // Each picked method needs a teaching slide before its scene, so a
+        // lesson with many methods gets a higher ceiling than the usual 8.
+        maxScenes: testRun ? 3 : Math.max(8, lessonMethods.methods.length * 2 + 2),
         sourceVisuals: prepared.visuals,
         interactive: true,
         requirementPrepared: true,

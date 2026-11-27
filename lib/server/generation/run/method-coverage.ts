@@ -14,9 +14,11 @@
  *  2. a second scene of an already-covered method, or an interactive scene of
  *     a library method nobody picked, is retargeted to a missing method;
  *  3. a plain teaching slide is converted (its title, description and key
- *     points ride along, so everything stays in the teaching language),
- *     chosen to keep method scenes apart;
- *  4. only when no slide is left, a scene is inserted before the closing one.
+ *     points ride along, so everything stays in the teaching language), as
+ *     long as a teaching scene still sits between method scenes;
+ *  4. otherwise a scene is added right after a teaching slide ("teach, then
+ *     do"), within the run's scene ceiling;
+ *  5. and when neither is possible, the pick still wins over the spacing.
  */
 import {
   LESSON_METHODS,
@@ -158,7 +160,12 @@ export function ensureMethodCoverage(
     }
   });
 
-  const missing = () => picked.filter((id) => !placed.has(id));
+  // Placement order: the podcast first (it takes the early slot), the mind map
+  // last (it takes the late one), the rest as the teacher picked them.
+  const rank = (id: LessonMethodId) =>
+    PLACEMENT[id] === 'early' ? -1 : PLACEMENT[id] === 'late' ? picked.length : picked.indexOf(id);
+  const missing = () =>
+    picked.filter((id) => !placed.has(id)).sort((a, b) => rank(a) - rank(b));
 
   // 2. Retarget spare interactive scenes.
   for (const id of missing()) {
@@ -168,34 +175,90 @@ export function ensureMethodCoverage(
     placed.set(id, index);
   }
 
-  // 3. Convert teaching slides, never the opening or the closing scene.
-  for (const id of missing()) {
-    const candidates = result
+  const methodIndexes = () => [...placed.values()];
+  /** Convertible teaching slides between the opening and the closing scene. */
+  const slideCandidates = (minGap: number) =>
+    result
       .map((outline, index) => ({ outline, index }))
       .filter(
         ({ outline, index }) =>
-          index >= 1 && index <= result.length - 2 && isConvertibleSlide(outline),
+          index >= 1 &&
+          index <= result.length - 2 &&
+          isConvertibleSlide(outline) &&
+          gap(index, methodIndexes()) >= minGap,
       )
       .map(({ index }) => index);
-    const index = pickSlide(candidates, [...placed.values()], id);
-    if (index === undefined) break;
-    result[index] = asMethodScene(result[index]!, id);
-    placed.set(id, index);
-  }
-
-  // 4. Insert before the closing scene, from the nearest teaching content.
-  for (const id of missing()) {
-    if (options.maxScenes !== undefined && result.length >= options.maxScenes) break;
-    const at = Math.max(1, result.length - 1);
-    const source =
-      [...result.slice(0, at)].reverse().find((outline) => outline.type === 'slide') ??
-      result[at - 1] ??
-      result[0]!;
+  const insertAt = (at: number, id: LessonMethodId, source: SceneOutline) => {
     result.splice(at, 0, asMethodScene({ ...source, id: `${source.id}-${id}` }, id));
     for (const [method, index] of placed) {
       if (index >= at) placed.set(method, index + 1);
     }
     placed.set(id, at);
+  };
+  const room = () => options.maxScenes === undefined || result.length < options.maxScenes;
+
+  // 3. Convert teaching slides that keep a teaching scene between method
+  //    scenes (never the opening or the closing scene).
+  for (const id of missing()) {
+    const index = pickSlide(slideCandidates(2), methodIndexes(), id);
+    if (index === undefined) break;
+    result[index] = asMethodScene(result[index]!, id);
+    placed.set(id, index);
+  }
+
+  // 4. No such slide left: add a scene right after a teaching slide ("teach,
+  //    then do"), where the scene after it is not a method scene either. The
+  //    lesson grows by one scene; the run's ceiling is respected.
+  for (const id of missing()) {
+    if (!room()) break;
+    const points = result
+      .map((outline, index) => ({ outline, at: index + 1 }))
+      .filter(
+        ({ outline, at }) =>
+          at <= result.length - 1 &&
+          outline.type === 'slide' &&
+          !outline.widgetType &&
+          !methodIndexes().includes(at - 1) &&
+          !methodIndexes().includes(at),
+      )
+      .map(({ at }) => at);
+    const at = pickSlide(points, methodIndexes(), id);
+    if (at === undefined) break;
+    insertAt(at, id, result[at - 1]!);
+  }
+
+  // 5. Still missing: a method the teacher picked beats the spacing. While
+  //    there is room, add it after a teaching slide even if a method scene
+  //    follows (the slide survives, which keeps more of the lesson's teaching
+  //    than converting it would); at the ceiling, convert a remaining slide;
+  //    with no slide at all, add it before the closing scene.
+  for (const id of missing()) {
+    if (!room()) break;
+    const points = result
+      .map((outline, index) => ({ outline, at: index + 1 }))
+      .filter(
+        ({ outline, at }) =>
+          at <= result.length - 1 && outline.type === 'slide' && !outline.widgetType,
+      )
+      .map(({ at }) => at);
+    const at = pickSlide(points, methodIndexes(), id);
+    if (at === undefined) break;
+    insertAt(at, id, result[at - 1]!);
+  }
+  for (const id of missing()) {
+    const index = pickSlide(slideCandidates(1), methodIndexes(), id);
+    if (index === undefined) break;
+    result[index] = asMethodScene(result[index]!, id);
+    placed.set(id, index);
+  }
+  for (const id of missing()) {
+    if (!room()) break;
+    const at = Math.max(1, result.length - 1);
+    const source =
+      [...result.slice(0, at)].reverse().find((outline) => outline.type === 'slide') ??
+      result[at - 1] ??
+      result[0]!;
+    insertAt(at, id, source);
   }
 
   return result.map((outline, index) => ({ ...outline, order: index }));
