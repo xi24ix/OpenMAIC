@@ -27,6 +27,13 @@
       "audience": "للأهل · من الحياة اليومية",
       "accent": "#E2553A",
       "src": "/sample-lessons/lunchbox/ar.json"
+    },
+    {
+      "slug": "water-cycle",
+      "title": "رحلة قطرة الماء",
+      "audience": "العلوم · للأطفال من 6 إلى 9 سنوات",
+      "accent": "#1E88E5",
+      "src": "/sample-lessons/water-cycle/ar.json"
     }
   ]
 }

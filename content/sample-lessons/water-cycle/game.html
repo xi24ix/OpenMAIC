@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="maic-viewport" content="responsive">
+<title>رتّب الرحلة</title>
+<style>
+  :root {
+    --sky-1: #bfe6ff;
+    --sky-2: #e6f5ff;
+    --card: #ffffff;
+    --line: #cfe4f5;
+    --ink: #0b3a66;
+    --muted: #2f5d86;
+    --blue: #1e88e5;
+    --blue-dk: #0b5394;
+    --water: #3aa0f0;
+    --sun: #ffc83d;
+    --sun-dk: #7a4f00;
+    --grass: #3fae49;
+    --grass-dk: #1d6b28;
+    --coral: #ff6f59;
+    --coral-dk: #b3361f;
+    --shadow: 0 8px 24px rgba(11, 58, 102, .10);
+    --pic: clamp(64px, min(20vw, 24vh), 150px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 50%, #ffffff 100%) fixed;
+    color: var(--ink);
+    font-family: 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); }
+  svg.pic { border-radius: 14px; overflow: hidden; }
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; display: inline-block; }
+
+  #app {
+    max-width: 1240px;
+    min-height: 100vh;
+    margin-inline: auto;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* ---------- Header ---------- */
+  #head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand svg { width: 38px; height: 46px; flex: none; }
+  .brand h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; line-height: 1.25; }
+  .hud { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 4px 14px; border-radius: 999px;
+    background: #fff; border: 2px solid var(--line);
+    font-size: 17px; font-weight: 800;
+  }
+  .pips { display: inline-flex; gap: 6px; }
+  .pip { width: 14px; height: 14px; border-radius: 50%; background: #dbe8f4; }
+  .pip.now { background: transparent; box-shadow: inset 0 0 0 3px var(--blue-dk); }
+  .pip.done { background: var(--grass); }
+  .pill .star { width: 26px; height: 26px; fill: var(--sun); stroke: #d99a00; stroke-width: 1.2; }
+
+  /* ---------- Prompt ---------- */
+  #prompt { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  #prompt > svg { flex: none; width: 44px; height: 53px; }
+  #prompt h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; }
+  #feedback { margin: 0; min-height: 1.5em; font-size: 17px; font-weight: 700; color: var(--muted); }
+  #feedback.good { color: var(--grass-dk); }
+  #feedback.try { color: var(--coral-dk); }
+  #prompt.cheer > svg { animation: hop .6s ease-out; }
+
+  /* ---------- Board ---------- */
+  #board { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .lbl { margin: 0 4px; font-size: 16px; font-weight: 800; color: var(--muted); }
+
+  /* the four numbered slots (round 1) */
+  #slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  .slot {
+    position: relative; min-height: 96px; padding: 6px 4px;
+    border-radius: 20px; border: 3px dashed #a9c3db; background: #f4f9fd;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    text-align: center;
+  }
+  .slot .n {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    background: #dbe8f4; color: var(--muted); font-size: 19px; font-weight: 800;
+  }
+  .slot.next { border-color: var(--blue); background: #fff; }
+  .slot.next .n { background: var(--blue-dk); color: #fff; }
+  .slot.full { border-style: solid; background: #fff; }
+  .slot.full .n { position: absolute; top: -12px; inset-inline-start: -8px; width: 30px; height: 30px; font-size: 16px; color: #fff; }
+  .slot svg { width: min(64px, 9vh, 15vw); height: auto; }
+  .slot .nm { font-size: 16px; font-weight: 800; line-height: 1.3; }
+  .slot.pop { animation: pop .4s ease-out; }
+
+  /* picture cards */
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pcard {
+    position: relative;
+    min-height: 56px; padding: 8px 6px;
+    border-radius: 22px; border: 3px solid var(--line); background: #fff;
+    box-shadow: 0 5px 0 #cfe0ef;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    text-align: center; cursor: pointer;
+    transition: transform .12s ease-out, box-shadow .12s ease-out, opacity .25s ease-out, border-color .2s ease-out;
+  }
+  .pcard svg { width: calc(var(--pic) * 1.25); max-width: 100%; height: auto; pointer-events: none; }
+  .pcard .cap { font-size: 17px; font-weight: 800; line-height: 1.35; pointer-events: none; }
+  .pcard:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #cfe0ef; }
+  .pcard:disabled { cursor: default; }
+  .pcard.used { opacity: .45; box-shadow: none; }
+  .pcard.used::after, .pcard.matched::after {
+    content: ''; position: absolute; top: 6px; inset-inline-start: 6px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--grass-dk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-8.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 22px no-repeat;
+  }
+  .pcard.sel { border-color: var(--blue); box-shadow: 0 0 0 5px rgba(30, 136, 229, .28), 0 5px 0 #9cc8ee; }
+  .pcard.right { border-color: var(--grass); background: #eef9ee; }
+  .pcard.wiggle { animation: wiggle .45s ease-in-out; border-color: var(--coral); }
+  .pcard.matched { border-color: var(--grass); background: #eef9ee; box-shadow: none; }
+
+  /* round 2: now → next */
+  #now-wrap { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  #now { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #fff8e1; border-color: #f2d27a; }
+  #now svg { flex: none; width: calc(var(--pic) * 1.1); height: auto; }
+  #now .cap { font-size: 19px; font-weight: 800; }
+  #now .q { display: block; font-size: 17px; font-weight: 800; color: var(--sun-dk); }
+  .qdots { display: inline-flex; gap: 6px; margin-inline-start: 6px; vertical-align: middle; }
+  .qdots i { width: 12px; height: 12px; border-radius: 50%; background: #e8dcb8; }
+  .qdots i.done { background: var(--grass); }
+  .qdots i.now { background: transparent; box-shadow: inset 0 0 0 3px var(--sun-dk); }
+
+  /* round 3: words */
+  #words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .word {
+    min-height: 60px; padding: 4px 6px; border-radius: 20px;
+    border: 3px solid var(--line); background: #fff; box-shadow: 0 5px 0 #cfe0ef;
+    font-size: 21px; font-weight: 800; cursor: pointer;
+  }
+  .word.sel { border-color: var(--blue); background: #e6f3ff; box-shadow: 0 0 0 5px rgba(30, 136, 229, .28); }
+  .word.matched { border-color: var(--grass); background: #eef9ee; color: var(--grass-dk); box-shadow: none; cursor: default; }
+  .word.wiggle { animation: wiggle .45s ease-in-out; }
+  .pcard .tagw { font-size: 17px; font-weight: 800; color: var(--grass-dk); min-height: 1.35em; }
+
+  /* ---------- Overlay ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(11, 58, 102, .32);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto;
+    padding: 18px 20px 20px; text-align: center;
+    animation: rise .35s cubic-bezier(.2, .9, .3, 1.1);
+  }
+  .sheet h2 { margin: 4px 0 6px; font-size: 26px; font-weight: 800; }
+  .sheet p { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+  .big-stars { display: flex; justify-content: center; gap: 10px; }
+  .big-stars svg { width: 56px; height: 56px; fill: #e3edf6; stroke: #a9c3db; stroke-width: 1; }
+  .big-stars svg.on { fill: var(--sun); stroke: #d99a00; animation: pop .5s ease-out both; }
+  .big-stars svg.on:nth-child(2) { animation-delay: .15s; }
+  .big-stars svg.on:nth-child(3) { animation-delay: .3s; }
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 14px; padding: 0; list-style: none; }
+  .loop li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 16px; font-weight: 800; }
+  .loop svg { width: 100%; max-width: 96px; height: auto; }
+  .primary {
+    min-height: 60px; min-width: 220px; padding: 8px 24px;
+    border: 0; border-radius: 22px; background: var(--blue-dk); color: #fff;
+    box-shadow: 0 6px 0 #073763;
+    font-size: 20px; font-weight: 800; cursor: pointer;
+  }
+  .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #073763; }
+
+  /* ---------- Teacher spotlight ---------- */
+  .hl-ring {
+    position: fixed; z-index: 60; pointer-events: none;
+    border: 4px solid var(--coral-dk); border-radius: 22px;
+    box-shadow: 0 0 0 7px rgba(255, 111, 89, .25);
+  }
+  .hl-tip {
+    position: fixed; z-index: 61; pointer-events: none;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 14px; border-radius: 14px;
+    background: var(--ink); color: #fff; font-size: 17px; font-weight: 800;
+  }
+
+  @media (min-width: 760px) {
+    #now-wrap { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.6fr); align-items: stretch; }
+    #now { flex-direction: column; justify-content: center; text-align: center; }
+  }
+  @media (max-width: 599px) {
+    #cards.grid:not(.three) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pcard svg { width: min(100%, 120px); }
+  }
+  @media (max-width: 420px) {
+    :root { --pic: clamp(56px, 18vw, 96px); }
+    #app { padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+    #head { flex-wrap: nowrap; gap: 6px; }
+    .hud { gap: 6px; flex-wrap: nowrap; }
+    .brand { gap: 6px; }
+    .brand svg { width: 26px; height: 32px; }
+    .brand h1 { font-size: 19px; white-space: nowrap; }
+    .pill { min-height: 40px; padding: 2px 10px; gap: 4px; font-size: 16px; white-space: nowrap; }
+    .pill .star { width: 22px; height: 22px; }
+    .pips { display: none; }
+    #prompt { padding: 8px 10px; gap: 8px; }
+    #prompt > svg { width: 34px; height: 41px; }
+    #prompt h2 { font-size: 18px; }
+    #feedback { font-size: 16px; }
+    #slots { padding: 6px; gap: 6px; }
+    .slot { min-height: 84px; }
+    .slot .nm { font-size: 16px; }
+    .grid { gap: 8px; }
+    .pcard { padding: 6px 4px; border-radius: 18px; }
+    .pcard .cap { font-size: 16px; }
+    .word { font-size: 18px; min-height: 58px; padding: 2px; }
+    #now svg { width: 92px; }
+    #now .cap { font-size: 17px; }
+  }
+  /* Short screens (phone 360 × 640, wide classroom slot): tighter vertical rhythm. */
+  @media (max-height: 700px) {
+    #app { gap: 8px; padding-top: 8px; }
+    #board { gap: 8px; }
+    #prompt { padding-block: 6px; }
+    .slot { min-height: 80px; }
+    .lbl { display: none; }
+  }
+  @media (max-height: 700px) and (max-width: 599px) {
+    .pcard svg { width: min(100%, 104px); }
+    .pcard { padding: 4px; gap: 2px; }
+  }
+
+  @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 40% { transform: rotate(4deg); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } }
+  @keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="qatra" viewBox="0 0 100 120">
+    <path d="M50 4C50 4 10 52 10 78A40 40 0 0 0 90 78C90 52 50 4 50 4Z" fill="#3aa0f0" stroke="#1f7bd1" stroke-width="4"/>
+    <path d="M27 66C24 74 24 84 28 92C30 95 34 94 33 90C30 82 30 74 33 68C35 64 29 62 27 66Z" fill="#bde3ff"/>
+    <ellipse cx="27" cy="90" rx="6" ry="4" fill="#ff9c8a"/>
+    <ellipse cx="73" cy="90" rx="6" ry="4" fill="#ff9c8a"/>
+    <ellipse cx="38" cy="76" rx="6" ry="7.5" fill="#0b3a66"/>
+    <ellipse cx="62" cy="76" rx="6" ry="7.5" fill="#0b3a66"/>
+    <circle cx="40" cy="73" r="2.2" fill="#fff"/>
+    <circle cx="64" cy="73" r="2.2" fill="#fff"/>
+    <path d="M40 92Q50 102 60 92" fill="none" stroke="#0b3a66" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<div id="app">
+  <header id="head">
+    <div class="brand">
+      <svg viewBox="0 0 100 120" aria-hidden="true"><use href="#qatra"/></svg>
+      <h1>رتّب الرحلة</h1>
+    </div>
+    <div class="hud">
+      <span class="pill" id="round-pill">الجولة <span class="num" id="round-num">1</span> من <span class="num">3</span>
+        <span class="pips" id="pips" aria-hidden="true"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span>
+      </span>
+      <span class="pill" id="stars-pill"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg><span class="num" id="stars-num">0</span></span>
+    </div>
+  </header>
+
+  <section id="prompt" class="card">
+    <svg viewBox="0 0 100 120" aria-hidden="true"><use href="#qatra"/></svg>
+    <div>
+      <h2 id="prompt-title"></h2>
+      <p id="feedback" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main id="board"></main>
+</div>
+
+<div id="overlay" hidden>
+  <div class="sheet card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="big-stars" id="big-stars" aria-hidden="true"></div>
+    <h2 id="sheet-title"></h2>
+    <div id="sheet-body"></div>
+    <button class="primary" id="sheet-btn" type="button"></button>
+  </div>
+</div>
+
+<script type="application/json" id="widget-config">{"type":"game","gameType":"sequencing","title":"رتّب الرحلة","rounds":3,"scoring":{"starsPerRound":1}}</script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- Pictures (viewBox 100 × 80) ---------- */
+
+var STAR = '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>';
+var CLOUD_D = 'M-66 34A28 28 0 0 1 -70 -12A36 36 0 0 1 -4 -32A30 30 0 0 1 46 -12A24 24 0 0 1 60 34Z';
+var SKY = '<rect width="100" height="80" fill="#dff1ff"/>';
+var SEA = '<path d="M0 54q12.5 -7 25 0t25 0t25 0t25 0V80H0Z" fill="#3aa0f0"/><path d="M14 66q6 -4 12 0M60 70q6 -4 12 0" stroke="#bfe6ff" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+function sun(x, y, r) {
+  var rays = '';
+  for (var i = 0; i < 8; i++) {
+    var a = i * Math.PI / 4;
+    rays += '<line x1="' + (x + Math.cos(a) * (r + 3)).toFixed(1) + '" y1="' + (y + Math.sin(a) * (r + 3)).toFixed(1) +
+      '" x2="' + (x + Math.cos(a) * (r + 9)).toFixed(1) + '" y2="' + (y + Math.sin(a) * (r + 9)).toFixed(1) + '"/>';
+  }
+  return '<g stroke="#f5a623" stroke-width="3" stroke-linecap="round">' + rays + '</g><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffc83d" stroke="#f5a623" stroke-width="2"/>';
+}
+function cloud(x, y, s, fill, stroke, dots) {
+  var d = dots ? '<g fill="#6fb2ee"><circle cx="-40" cy="8" r="5"/><circle cx="-16" cy="-6" r="5"/><circle cx="8" cy="10" r="5"/><circle cx="30" cy="-2" r="5"/><circle cx="-24" cy="24" r="4.5"/><circle cx="20" cy="24" r="4.5"/></g>' : '';
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="' + CLOUD_D + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="5"/>' + d + '</g>';
+}
+function drops(list) {
+  return '<g fill="#1e88e5">' + list.map(function (p) {
+    var x = p[0], y = p[1];
+    return '<path d="M' + x + ' ' + y + 'c0 0 -5 7 -5 10a5 5 0 0 0 10 0c0 -3 -5 -10 -5 -10z"/>';
+  }).join('') + '</g>';
+}
+var MTN = '<path d="M-2 62L34 16L52 38L62 28L96 62Z" fill="#7bc67e"/><path d="M34 16L26 27L33 25L38 30L44 25Z" fill="#fff"/><rect x="0" y="58" width="100" height="22" rx="0" fill="#5cc46a"/>';
+
+var ART = {
+  warm: SKY + sun(72, 22, 13) + SEA,
+  evap: SKY + sun(80, 16, 9) + SEA +
+    '<g fill="none" stroke="#2f7fd0" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 5"><path d="M26 48q-5 -9 0 -18t0 -18"/><path d="M46 48q-5 -9 0 -18t0 -18"/><path d="M66 48q-5 -9 0 -18t0 -18"/></g>' +
+    '<g fill="none" stroke="#2f7fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15l5 -6 5 6M41 15l5 -6 5 6M61 15l5 -6 5 6"/></g>',
+  cond: SKY + cloud(52, 40, 0.42, '#ffffff', '#7fa3cc', true),
+  heavy: SKY + cloud(50, 38, 0.56, '#b8cce4', '#6f8fb5', true),
+  rain: SKY + cloud(50, 26, 0.4, '#b8cce4', '#6f8fb5', false) + drops([[30, 48], [48, 56], [66, 46], [40, 66], [60, 64]]),
+  mtnrain: SKY + MTN + cloud(50, 16, 0.3, '#b8cce4', '#6f8fb5', false) +
+    '<g stroke="#1e88e5" stroke-width="3" stroke-linecap="round"><path d="M34 32l-2 6M46 30l-2 6M58 34l-2 6M40 42l-2 6M52 44l-2 6"/></g>',
+  river: SKY + MTN + '<path d="M38 34C44 44 28 50 40 60S66 64 78 70" fill="none" stroke="#1f7bd1" stroke-width="7" stroke-linecap="round"/><path d="M38 34C44 44 28 50 40 60S66 64 78 70" fill="none" stroke="#5db8f5" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M58 80C60 72 72 67 100 66V80Z" fill="#3aa0f0"/>'
+};
+function pic(id) { return '<svg class="pic" viewBox="0 0 100 80" aria-hidden="true">' + ART[id] + '</svg>'; }
+
+/* ---------- The stations ---------- */
+
+var ST = {
+  evap: { name: 'تَبَخُّر', short: 'الماء يصعد بخارًا', art: 'evap' },
+  cond: { name: 'تَكاثُف', short: 'البخار يصير غيمة', art: 'cond' },
+  rain: { name: 'هُطول', short: 'الغيمة تُمطر', art: 'rain' },
+  gather: { name: 'تَجَمُّع', short: 'الماء يعود للبحر', art: 'river' }
+};
+var ORDER = ['evap', 'cond', 'rain', 'gather'];
+
+var R1_HINT = [
+  'ليس بعد! الرحلة تبدأ حين تُدفئ الشمسُ الماءَ فيصعد.',
+  'قريب! البخار يصعد أوّلًا، ثم يبرد ويصير غيمة.',
+  'حاولوا مرّة أخرى: ماذا تفعل الغيمة الثقيلة؟',
+  'تقريبًا! إلى أين يذهب ماء المطر في النهاية؟'
+];
+var R1_GOOD = [
+  'أحسنتم! أوّلًا: تَبَخُّر.',
+  'رائع! ثانيًا: تَكاثُف.',
+  'ممتاز! ثالثًا: هُطول.',
+  'أحسنتم! رابعًا: تَجَمُّع. اكتملت الرحلة!'
+];
+
+var R2 = [
+  { now: 'warm', nowCap: 'الشمسُ تُدفئ البحر', answer: 'evap',
+    opts: [['rain', 'مطرٌ يسقط'], ['evap', 'بخارٌ يصعد'], ['river', 'نهرٌ يجري']],
+    hint: 'فكّروا: الماء الدافئ يصعد إلى الأعلى بخارًا.', good: 'نعم! الماء الدافئ يتبخّر ويصعد.' },
+  { now: 'heavy', nowCap: 'غيمةٌ ثقيلة بالقطرات', answer: 'rain',
+    opts: [['warm', 'شمسٌ تُدفئ'], ['cond', 'غيمةٌ صغيرة'], ['rain', 'مطرٌ يسقط']],
+    hint: 'الغيمة الثقيلة لا تحمل قطراتها طويلًا... ماذا يسقط منها؟', good: 'صحيح! الغيمة الثقيلة تُمطر.' },
+  { now: 'mtnrain', nowCap: 'مطرٌ على الجبل', answer: 'river',
+    opts: [['river', 'نهرٌ يجري للبحر'], ['heavy', 'غيمةٌ ثقيلة'], ['warm', 'شمسٌ تُدفئ']],
+    hint: 'ماء المطر يجري من الجبل... إلى أين؟', good: 'أحسنتم! الماء يجري في النهر إلى البحر.' }
+];
+
+var R3_HINT = {
+  evap: 'التَّبَخُّر: ابحثوا عن البحر والبخار الصاعد.',
+  cond: 'التَّكاثُف: ابحثوا عن الغيمة البيضاء.',
+  rain: 'الهُطول: ابحثوا عن قطرات المطر.',
+  gather: 'التَّجَمُّع: ابحثوا عن النهر والبحر.'
+};
+
+var ROUNDS = [
+  { title: 'انقروا الصور بالترتيب.', lesson: 'تبخّر، ثم تكاثف، ثم هطول، ثم تجمّع.' },
+  { title: 'ماذا يحدث بعد؟', lesson: 'كل محطّة تقود إلى المحطّة التي بعدها.' },
+  { title: 'صِلوا كل كلمة بصورتها.', lesson: 'تعرفون الآن أسماء المحطّات الأربع!' }
+];
+
+/* ---------- State ---------- */
+
+var G = { round: 0, stars: 0, phase: 'play', r1: 0, r2: 0, r3: { word: null, pic: null, done: [] }, order: [] };
+var els = {};
+var ready = false;
+var queue = [];
+
+function $(id) { return document.getElementById(id); }
+function shuffle(list, notSame) {
+  var a = list.slice();
+  for (var tries = 0; tries < 8; tries++) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    if (!notSame || a.join() !== list.join()) break;
+  }
+  return a;
+}
+function say(msg, tone) { els.feedback.textContent = msg; els.feedback.className = tone || ''; }
+function cheer() { els.prompt.classList.remove('cheer'); void els.prompt.offsetWidth; els.prompt.classList.add('cheer'); }
+function wiggle(el) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); setTimeout(function () { el.classList.remove('wiggle'); }, 500); }
+
+function renderHud() {
+  els.roundNum.textContent = String(G.round + 1);
+  var pips = els.pips.children;
+  for (var i = 0; i < pips.length; i++) pips[i].className = 'pip' + (i < G.round || (i === G.round && G.phase !== 'play') ? ' done' : i === G.round ? ' now' : '');
+  els.starsNum.textContent = String(G.stars);
+}
+
+function cardBtn(art, cap, data) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pcard';
+  b.innerHTML = pic(art) + (cap ? '<span class="cap">' + cap + '</span>' : '<span class="tagw"></span>');
+  b.setAttribute('aria-label', cap || 'صورة');
+  Object.keys(data).forEach(function (k) { b.dataset[k] = data[k]; });
+  return b;
+}
+
+/* ---------- Round 1: the four stations in order ---------- */
+
+function renderR1() {
+  var html = '<div id="slots" class="card" aria-label="ترتيب الرحلة">';
+  for (var i = 0; i < 4; i++) {
+    var key = ORDER[i];
+    if (i < G.r1) {
+      html += '<div class="slot full' + (i === G.r1 - 1 ? ' pop' : '') + '"><span class="n num">' + (i + 1) + '</span>' + pic(ST[key].art) + '<span class="nm">' + ST[key].name + '</span></div>';
+    } else {
+      html += '<div class="slot' + (i === G.r1 ? ' next' : '') + '"><span class="n num">' + (i + 1) + '</span></div>';
+    }
+  }
+  html += '</div><div id="cards" class="grid"></div>';
+  els.board.innerHTML = html;
+  var cards = $('cards');
+  G.order.forEach(function (key) {
+    var b = cardBtn(ST[key].art, ST[key].name, { key: key });
+    if (ORDER.indexOf(key) < G.r1) { b.classList.add('used'); b.disabled = true; }
+    cards.appendChild(b);
+  });
+  cards.addEventListener('click', function (e) {
+    var b = e.target.closest('.pcard');
+    if (!b || b.disabled || G.phase !== 'play') return;
+    var key = b.dataset.key;
+    if (key === ORDER[G.r1]) {
+      say(R1_GOOD[G.r1], 'good');
+      G.r1++;
+      cheer();
+      renderR1();
+      if (G.r1 === 4) roundDone();
+    } else {
+      wiggle(b);
+      say(R1_HINT[G.r1], 'try');
+    }
+  });
+}
+
+/* ---------- Round 2: what happens next? ---------- */
+
+function renderR2() {
+  var q = R2[G.r2];
+  var dots = '<span class="qdots" aria-hidden="true">' + R2.map(function (_, i) {
+    return '<i class="' + (i < G.r2 ? 'done' : i === G.r2 ? 'now' : '') + '"></i>';
+  }).join('') + '</span>';
+  els.board.innerHTML =
+    '<div id="now-wrap">' +
+      '<div id="now" class="card">' + pic(q.now) +
+        '<div><span class="cap">' + q.nowCap + '</span><span class="q">ثم ماذا يحدث؟' + dots + '</span></div></div>' +
+      '<div id="cards" class="grid three"></div>' +
+    '</div>';
+  var cards = $('cards');
+  q.opts.forEach(function (o) { cards.appendChild(cardBtn(o[0], o[1], { key: o[0] })); });
+  cards.addEventListener('click', function (e) {
+    var b = e.target.closest('.pcard');
+    if (!b || b.disabled || G.phase !== 'play') return;
+    if (b.dataset.key === q.answer) {
+      b.classList.add('right');
+      Array.prototype.forEach.call(cards.children, function (c) { c.disabled = true; });
+      say(q.good, 'good');
+      cheer();
+      setTimeout(function () {
+        if (G.round !== 1 || G.phase !== 'play') return;
+        G.r2++;
+        if (G.r2 < R2.length) renderR2(); else roundDone();
+      }, 1100);
+    } else {
+      wiggle(b);
+      say(q.hint, 'try');
+    }
+  });
+}
+
+/* ---------- Round 3: match each word to its picture ---------- */
+
+function renderR3() {
+  var st = G.r3;
+  els.board.innerHTML = '<p class="lbl">الكلمات</p><div id="words"></div><p class="lbl">الصور</p><div id="cards" class="grid"></div>';
+  var words = $('words');
+  var cards = $('cards');
+  G.wordOrder.forEach(function (key) {
+    var w = document.createElement('button');
+    w.type = 'button';
+    w.className = 'word' + (st.done.indexOf(key) >= 0 ? ' matched' : '') + (st.word === key ? ' sel' : '');
+    w.dataset.key = key;
+    w.textContent = ST[key].name;
+    if (st.done.indexOf(key) >= 0) w.disabled = true;
+    words.appendChild(w);
+  });
+  G.order.forEach(function (key) {
+    var b = cardBtn(ST[key].art, '', { key: key });
+    b.setAttribute('aria-label', 'صورة ' + (G.order.indexOf(key) + 1));
+    if (st.done.indexOf(key) >= 0) { b.classList.add('matched'); b.disabled = true; b.querySelector('.tagw').textContent = ST[key].name; }
+    if (st.pic === key) b.classList.add('sel');
+    cards.appendChild(b);
+  });
+  words.addEventListener('click', function (e) {
+    var w = e.target.closest('.word');
+    if (!w || w.disabled || G.phase !== 'play') return;
+    st.word = st.word === w.dataset.key ? null : w.dataset.key;
+    tryMatch(w);
+  });
+  cards.addEventListener('click', function (e) {
+    var b = e.target.closest('.pcard');
+    if (!b || b.disabled || G.phase !== 'play') return;
+    st.pic = st.pic === b.dataset.key ? null : b.dataset.key;
+    tryMatch(b);
+  });
+}
+
+function tryMatch(lastEl) {
+  var st = G.r3;
+  if (!st.word || !st.pic) {
+    renderR3();
+    say(st.word ? 'والآن انقروا صورة «' + ST[st.word].name + '».' : st.pic ? 'والآن انقروا الكلمة التي تناسب هذه الصورة.' : '', '');
+    return;
+  }
+  if (st.word === st.pic) {
+    st.done.push(st.word);
+    var name = ST[st.word].name;
+    st.word = null; st.pic = null;
+    renderR3();
+    say('أحسنتم! هذه صورة «' + name + '».', 'good');
+    cheer();
+    if (st.done.length === 4) setTimeout(roundDone, 700);
+  } else {
+    var word = st.word;
+    st.pic = null;
+    renderR3();
+    var sel = lastEl && lastEl.classList.contains('word') ? document.querySelector('.word[data-key="' + lastEl.dataset.key + '"]') : document.querySelector('.pcard[data-key="' + lastEl.dataset.key + '"]');
+    if (sel) wiggle(sel);
+    say('ليست هذه. ' + R3_HINT[word], 'try');
+  }
+}
+
+/* ---------- Flow ---------- */
+
+function startRound(n) {
+  G.round = Math.max(0, Math.min(ROUNDS.length - 1, n));
+  G.stars = G.round;
+  G.phase = 'play';
+  G.r1 = 0; G.r2 = 0; G.r3 = { word: null, pic: null, done: [] };
+  G.order = shuffle(ORDER, true);
+  G.wordOrder = shuffle(ORDER, false);
+  hideOverlay();
+  els.promptTitle.textContent = ROUNDS[G.round].title;
+  say(G.round === 0 ? 'ماذا يحدث أوّلًا في رحلة قطرة؟' : G.round === 1 ? 'انقروا الصورة التي تأتي بعدها.' : 'انقروا كلمة، ثم انقروا صورتها.', '');
+  renderHud();
+  if (G.round === 0) renderR1(); else if (G.round === 1) renderR2(); else renderR3();
+}
+
+function restart() { startRound(0); }
+
+function roundDone() {
+  if (G.phase !== 'play') return;
+  G.phase = 'done';
+  G.stars = G.round + 1;
+  renderHud();
+  setTimeout(showRoundDone, 500);
+}
+
+function showRoundDone() {
+  var last = G.round === ROUNDS.length - 1;
+  if (last) { showFinal(); return; }
+  setBigStars(G.stars);
+  els.sheetTitle.textContent = G.round === 0 ? 'أحسنتم! رتّبتم الرحلة' : 'رائع! عرفتم ماذا يحدث بعد';
+  els.sheetBody.innerHTML = '<p></p>';
+  els.sheetBody.firstChild.textContent = ROUNDS[G.round].lesson;
+  els.sheetBtn.textContent = 'الجولة التالية';
+  els.sheetBtn.onclick = function () { startRound(G.round + 1); };
+  showOverlay();
+}
+
+function showFinal() {
+  setBigStars(3);
+  els.sheetTitle.textContent = 'رائع! ثلاث نجمات لكم';
+  var html = '<p>عرفتم رحلة قطرة كلّها:</p><ol class="loop">';
+  ORDER.forEach(function (key) { html += '<li>' + pic(ST[key].art) + '<span>' + ST[key].name + '</span></li>'; });
+  html += '</ol>';
+  els.sheetBody.innerHTML = html;
+  els.sheetBtn.textContent = 'العبوا مرّة أخرى';
+  els.sheetBtn.onclick = restart;
+  G.phase = 'final';
+  showOverlay();
+}
+
+function setBigStars(n) {
+  var h = '';
+  for (var i = 0; i < 3; i++) h += '<svg viewBox="0 0 24 24" class="' + (i < n ? 'on' : '') + '">' + STAR + '</svg>';
+  els.bigStars.innerHTML = h;
+}
+function showOverlay() { els.overlay.hidden = false; setTimeout(function () { els.sheetBtn.focus(); }, 50); }
+function hideOverlay() { els.overlay.hidden = true; }
+
+/* ---------- Classroom protocol ---------- */
+
+var spots = [];
+function clearSpots() {
+  spots.forEach(function (s) { clearInterval(s.iv); clearTimeout(s.to); s.ring.remove(); if (s.tip) s.tip.remove(); });
+  spots = [];
+}
+function spotlight(sel, caption, ms) {
+  var el;
+  try { el = document.querySelector(sel); } catch (e) { el = null; }
+  if (!el) return;
+  clearSpots();
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+  var ring = document.createElement('div');
+  ring.className = 'hl-ring';
+  document.body.appendChild(ring);
+  var tip = null;
+  if (caption) {
+    tip = document.createElement('div');
+    tip.className = 'hl-tip';
+    tip.textContent = caption;
+    document.body.appendChild(tip);
+  }
+  function place() {
+    var r = el.getBoundingClientRect();
+    ring.style.left = (r.left - 6) + 'px'; ring.style.top = (r.top - 6) + 'px';
+    ring.style.width = (r.width + 12) + 'px'; ring.style.height = (r.height + 12) + 'px';
+    if (tip) {
+      var vw = document.documentElement.clientWidth;
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      var top = r.top - th - 14;
+      if (top < 8) top = Math.min(window.innerHeight - th - 8, r.bottom + 14);
+      tip.style.left = Math.max(8, Math.min(vw - tw - 8, r.left + r.width / 2 - tw / 2)) + 'px';
+      tip.style.top = top + 'px';
+    }
+  }
+  place();
+  var s = { ring: ring, tip: tip, iv: setInterval(place, 150) };
+  s.to = setTimeout(function () { clearInterval(s.iv); ring.remove(); if (tip) tip.remove(); spots = spots.filter(function (x) { return x !== s; }); }, ms || 2600);
+  spots.push(s);
+}
+
+function applyState(s) {
+  if (!s || typeof s !== 'object') return;
+  if (s.reset === true) restart();
+  if (s.round != null && isFinite(Number(s.round))) {
+    var n = Math.round(Number(s.round)) - 1;
+    if (n !== G.round || G.phase !== 'play' || G.r1 || G.r2 || G.r3.done.length) startRound(n);
+  }
+}
+
+function handle(data) {
+  switch (data.type) {
+    case 'SET_WIDGET_STATE': applyState(data.state); break;
+    case 'HIGHLIGHT_ELEMENT': spotlight(data.target, data.content, 2600); break;
+    case 'ANNOTATE_ELEMENT': spotlight(data.target, data.content, 4000); break;
+    case 'REVEAL_ELEMENT': spotlight(data.target, '', 1500); break;
+  }
+}
+window.addEventListener('message', function (event) {
+  var data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (ready) handle(data); else queue.push(data);
+});
+
+/* ---------- Init ---------- */
+
+function init() {
+  els = {
+    roundNum: $('round-num'), pips: $('pips'), starsNum: $('stars-num'),
+    prompt: $('prompt'), promptTitle: $('prompt-title'), feedback: $('feedback'), board: $('board'),
+    overlay: $('overlay'), bigStars: $('big-stars'), sheetTitle: $('sheet-title'),
+    sheetBody: $('sheet-body'), sheetBtn: $('sheet-btn')
+  };
+  restart();
+  ready = true;
+  queue.splice(0).forEach(handle);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+})();
+</script>
+</body>
+</html>
