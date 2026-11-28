@@ -2464,7 +2464,8 @@
         "date": "Ngày"
       },
       "limits": {
-        "perFile": "Tối đa {{document}} cho mỗi tài liệu hoặc hình ảnh, {{media}} cho mỗi âm thanh hoặc video"
+        "perFile": "Tối đa {{document}} cho mỗi tài liệu hoặc hình ảnh, {{media}} cho mỗi âm thanh hoặc video",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "Đã dùng {{used}} / {{max}} · {{count}} / {{maxCount}} tệp",
@@ -2710,7 +2711,9 @@
       "makeCourse": "Tạo bài học",
       "pin": "Ghim lên đầu",
       "unpin": "Bỏ ghim",
-      "pinned": "Đã ghim"
+      "pinned": "Đã ghim",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "Toàn màn hình",

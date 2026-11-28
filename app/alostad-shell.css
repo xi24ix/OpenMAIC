@@ -102,6 +102,30 @@ html .ws-tour-card {
   clip-path: inset(0 round 18px);
 }
 
+/* Readable at arm's length: the shell's tour card is set a size smaller. */
+html .ws-tour-title {
+  font-size: 16px;
+}
+html .ws-tour-body {
+  font-size: 14px;
+  line-height: 1.7;
+}
+html .ws-tour-lines {
+  font-size: 13px;
+}
+html .ws-tour-count {
+  font-size: 13px;
+}
+html .ws-tour-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+html .ws-tour-close {
+  width: 32px;
+  height: 32px;
+}
+
 /* The knowledge base's one primary action ("upload"), in the same coral as
    "new lesson" — the product has a single primary colour. */
 html .ws-root .ws-kb-upload {
@@ -118,4 +142,22 @@ html .ws-root .ws-kb-upload:hover {
 html .ws-root .ws-kb-upload:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* A page's primary action ("new lesson" on My lessons, the empty library's
+   "make a lesson"): the same coral, not the shell's violet. */
+html .ws-root .ws-page-btn-primary,
+html.dark .ws-root .ws-page-btn-primary {
+  border-color: rgba(255, 160, 110, 0.55);
+  color: #fff;
+  background: linear-gradient(180deg, #ff8350 0%, #fb5c3c 60%, #ec4524 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 4px 12px -5px rgba(251, 92, 60, 0.7);
+}
+html .ws-root .ws-page-btn-primary:hover:not(:disabled) {
+  border-color: rgba(255, 190, 150, 0.8);
+  color: #fff;
+  opacity: 1;
+  filter: brightness(1.06);
 }

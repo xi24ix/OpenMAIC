@@ -2438,6 +2438,17 @@
   color: var(--ws-ink);
 }
 
+/* One line under a page's title: what the page is for, or the one fact needed
+   before using it. */
+.ws-page-lede {
+  max-width: 62ch;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ws-ink-mute);
+  text-align: start;
+}
+
 .ws-page-search {
   display: flex;
   width: 240px;
@@ -2489,6 +2500,12 @@
   .ws-page-btn {
     height: 44px;
   }
+
+  /* An action a phone already has in its top bar is not drawn twice. (Stated
+     here, not as a `hidden` utility: `.ws-page-btn` sets `display` itself.) */
+  .ws-page-btn-wide {
+    display: none;
+  }
 }
 
 .ws-page-btn:hover:not(:disabled) {
@@ -2523,23 +2540,21 @@
   min-width: 0;
 }
 
-/* A card's ⋯ on My courses (course or folder): beside the card's name, at the
-   trailing end of the lines under the thumbnail — never on the thumbnail,
-   where it sat over the slide's own title. Shown on hover, on keyboard focus,
-   and while its menu is open; always on a touch screen. A sibling of the card
-   button, never inside it. */
+/* A card's ⋯ on My courses (course or folder): on the first line of the
+   card's name, at its trailing end — never on the thumbnail, where it sat over
+   the slide's own title. Always shown (a control that appears only under a
+   pointer is not found), a 44px press area around an 18px glyph. A sibling of
+   the card button, never inside it.
+   `margin-top` in percent is measured against the card's WIDTH, so 56.25% is
+   the 16:9 cover's height whatever the column is; then the gap under the cover
+   and half a line of the name, less half the button. */
 .ws-card-more {
+  --ws-card-more-size: 2.75rem;
   position: absolute;
-  /* Centred on the name and the line under it (about 42px of text). */
-  inset-block-end: 7px;
-  inset-inline-end: -2px;
-  opacity: 0;
-  transition: opacity 160ms var(--ws-ease);
-}
-
-/* A folder card has one line under its cover, not two. */
-.ws-card-more-line {
-  inset-block-end: -3px;
+  top: 0;
+  margin-top: calc(56.25% + 9px + 0.725 * 14.5px - var(--ws-card-more-size) / 2);
+  /* The glyph, not the press area, ends at the card's edge. */
+  inset-inline-end: calc((18px - var(--ws-card-more-size)) / 2);
 }
 
 /* While the name is a field, the field has the whole line. */
@@ -2547,50 +2562,23 @@
   display: none;
 }
 
-/* The lines under the cover end before the ⋯, so a long name never runs under it. */
+/* The name ends before the ⋯, so a long one never runs under it. */
 .ws-card-wrap:has(> .ws-card-more) .ws-course-card-name,
-.ws-card-wrap:has(> .ws-card-more) .ws-course-card-meta,
 .ws-card-wrap:has(> .ws-card-more) .ws-card-label {
-  padding-inline-end: 30px;
-}
-
-.ws-card-wrap:hover .ws-card-more,
-.ws-card-more:focus-within,
-.ws-card-more:has([data-state='open']) {
-  opacity: 1;
-}
-
-@media (pointer: coarse) {
-  .ws-card-more {
-    opacity: 1;
-  }
-}
-
-/* A phone: the ⋯ is a full 44px target, always shown, with its glyph where the
-   28px button's was. */
-@media (max-width: 767px) {
-  .ws-card-more {
-    inset-block-end: 2px;
-    inset-inline-end: -8px;
-    opacity: 1;
-  }
-
-  .ws-card-more-line {
-    inset-block-end: -11px;
-  }
-
-  .ws-card-wrap:has(> .ws-card-more) .ws-course-card-name,
-  .ws-card-wrap:has(> .ws-card-more) .ws-course-card-meta,
-  .ws-card-wrap:has(> .ws-card-more) .ws-card-label {
-    padding-inline-end: 34px;
-  }
+  padding-inline-end: 28px;
 }
 
 .ws-card-more-btn {
-  color: var(--ws-ink-mute);
+  border-radius: 9999px;
+  color: var(--ws-ink-soft);
   transition:
     background-color 160ms var(--ws-ease),
     color 160ms var(--ws-ease);
+}
+
+.ws-card-more-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .ws-card-more-btn:hover,
@@ -2660,21 +2648,44 @@
 
 .ws-course-card-name {
   margin-top: 9px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 14.5px;
   font-weight: 500;
+  line-height: 1.45;
   color: var(--ws-ink);
 }
 
-.ws-course-card-meta {
-  margin-top: 2px;
+/* A lesson's name: two lines before it is cut, not one. */
+.ws-course-card-title {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.ws-course-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 3px;
   font-size: 12.5px;
   color: var(--ws-ink-mute);
+}
+
+/* A small label on a card's detail line ("sample lesson"). */
+.ws-card-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: var(--ws-accent-wash);
+  color: var(--ws-accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 /* ── Classroom pane header ── */

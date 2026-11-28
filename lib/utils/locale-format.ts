@@ -59,8 +59,11 @@ export function formatDisplayDate(
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
-/** بايت، كيلوبايت، ميغابايت، غيغابايت، تيرابايت — the abbreviations Arabic readers know. */
-const BYTE_UNITS_AR = ['بايت', 'ك.ب', 'م.ب', 'غ.ب', 'ت.ب'] as const;
+/**
+ * Arabic writes the unit out. The dotted abbreviations ("م.ب", "غ.ب") are not
+ * ones a teacher meets anywhere else, and read as punctuation beside a number.
+ */
+const BYTE_UNITS_AR = ['بايت', 'كيلوبايت', 'ميغابايت', 'غيغابايت', 'تيرابايت'] as const;
 
 /** A byte count for people: one of five units, with at most one decimal. */
 export function formatByteSize(bytes: number, locale: string): string {
@@ -79,6 +82,6 @@ export function formatByteSize(bytes: number, locale: string): string {
   } catch {
     number = unit === 0 ? String(Math.round(value)) : value.toFixed(1);
   }
-  // Arabic: a no-break space, so a wrapped line never parts "10" from "غ.ب".
+  // Arabic: a no-break space, so a wrapped line never parts "10" from its unit.
   return `${number}${isArabicLocale(locale) ? '\u00A0' : ' '}${units[unit]}`;
 }

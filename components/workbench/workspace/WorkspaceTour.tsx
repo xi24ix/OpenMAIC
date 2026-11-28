@@ -421,7 +421,7 @@ export function WorkspaceTour({
   const vw = viewport.w || (typeof window === 'undefined' ? 1440 : window.innerWidth);
   const vh = viewport.h || (typeof window === 'undefined' ? 900 : window.innerHeight);
   const lit = step.target === null ? null : rect;
-  const card = placeTourCard(lit, cardH, vw, vh);
+  const card = placeTourCard(lit, cardH, vw, vh, { beside: step.beside });
   // A centred step shrinks the light to a point in the middle, so the next
   // step's light opens out of the card rather than out of a corner.
   const hole = lit ?? { x: vw / 2, y: vh / 2, w: 0, h: 0 };

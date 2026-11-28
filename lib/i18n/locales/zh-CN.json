@@ -2464,7 +2464,8 @@
         "date": "日期"
       },
       "limits": {
-        "perFile": "单个文档或图片不超过 {{document}}，音视频不超过 {{media}}"
+        "perFile": "单个文档或图片不超过 {{document}}，音视频不超过 {{media}}",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "已用 {{used}} / {{max}} · {{count}} / {{maxCount}} 个文件",
@@ -2710,7 +2711,9 @@
       "makeCourse": "做一节课",
       "pin": "置顶",
       "unpin": "取消置顶",
-      "pinned": "已置顶"
+      "pinned": "已置顶",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "全屏",

@@ -21,7 +21,7 @@ export type LessonMethodId = (typeof LESSON_METHOD_IDS)[number];
 export const MAX_LESSON_METHODS = LESSON_METHOD_IDS.length;
 
 /** How widely Arab teachers already use the method (research, Nov 2026). */
-export type LessonMethodPopularity = 'high' | 'rising';
+export type LessonMethodPopularity = 'top' | 'high' | 'rising';
 
 /** The filter chips of the library dialog. */
 export type LessonMethodKind = 'interactive' | 'visual' | 'audio' | 'review';
@@ -50,7 +50,7 @@ export const LESSON_METHODS: readonly LessonMethod[] = [
     id: 'simulation',
     widgetType: 'simulation',
     kind: 'interactive',
-    popularity: 'high',
+    popularity: 'top',
     preview: preview('simulation'),
     accent: '#f4796b',
     generationSeconds: 45,

@@ -2464,7 +2464,8 @@
         "date": "Дата"
       },
       "limits": {
-        "perFile": "До {{document}} на документ или изображение, {{media}} на аудио или видео"
+        "perFile": "До {{document}} на документ или изображение, {{media}} на аудио или видео",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "Занято {{used}} из {{max}} · Файлов: {{count}} из {{maxCount}}",
@@ -2710,7 +2711,9 @@
       "makeCourse": "Создать урок",
       "pin": "Закрепить вверху",
       "unpin": "Открепить",
-      "pinned": "Закреплено"
+      "pinned": "Закреплено",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "Во весь экран",

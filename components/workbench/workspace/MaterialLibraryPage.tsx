@@ -22,7 +22,6 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronRight,
   Database,
@@ -47,7 +46,6 @@ import { toast } from 'sonner';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { cn } from '@/lib/utils/cn';
 import { formatLocale } from '@/lib/utils/locale-format';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   extractionLabelKey,
   createLibraryFolder,
@@ -81,6 +79,7 @@ import {
   type LibraryMenuItem,
 } from './MaterialLibraryDialogs';
 import { InlineName, newFolderName, type CommitCause } from './inline-name';
+import { WorkspacePageBack } from './WorkspacePageBack';
 import { MaterialKindIcon } from '../material-kind';
 import { useTreeDrag } from './use-tree-drag';
 import { WORKBENCH_MATERIAL_ACCEPT } from '@/lib/workbench/material-upload-policy';
@@ -1565,12 +1564,18 @@ export function MaterialLibraryPage({
     );
   }
 
-  const perFileLimits = tree.limits
-    ? t('workspace.knowledgeBase.limits.perFile', {
-        document: formatMaterialBytes(tree.limits.documentMaxBytes, locale),
-        media: formatMaterialBytes(tree.limits.mediaMaxBytes, locale),
-      })
-    : null;
+  // One number when documents and media share a limit (they do by default):
+  // "50 MB per file", not the same size said twice in one sentence.
+  const perFileLimits = !tree.limits
+    ? null
+    : tree.limits.documentMaxBytes === tree.limits.mediaMaxBytes
+      ? t('workspace.knowledgeBase.limits.perFileSame', {
+          size: formatMaterialBytes(tree.limits.documentMaxBytes, locale),
+        })
+      : t('workspace.knowledgeBase.limits.perFile', {
+          document: formatMaterialBytes(tree.limits.documentMaxBytes, locale),
+          media: formatMaterialBytes(tree.limits.mediaMaxBytes, locale),
+        });
   const uploadButton = (
     <button
       type="button"
@@ -1594,37 +1599,39 @@ export function MaterialLibraryPage({
       // Room for the sticky column names, so a row given the focus is not under them.
       className="ws-canvas relative flex min-w-0 flex-1 flex-col overflow-y-auto [overflow-anchor:none] [scroll-padding-top:2.75rem]"
     >
-      {/* Below `md` the rail is gone, so the page carries its own way out. */}
-      <div className="flex h-12 shrink-0 items-center px-4 md:hidden">
-        <button
-          type="button"
-          data-testid="kb-back"
-          onClick={onLeave}
-          className="ws-quiet -ms-1 inline-flex h-11 items-center gap-1.5 px-1 text-[13px]"
-        >
-          {/* "Back" points against the reading direction: right in Arabic. */}
-          <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-          {t('workspace.knowledgeBase.back')}
-        </button>
-      </div>
+      {/* Below `md` the rail is gone, so the page carries its own way out
+          (the same row My lessons has). */}
+      <WorkspacePageBack testId="kb-back" onLeave={onLeave} />
 
-      {/* Three regions told apart by space, not rules (#1835 review §2). */}
-      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 pb-12 pt-2 sm:px-8 md:pt-8">
+      {/* Three regions told apart by space, not rules (#1835 review §2). The
+          column is My lessons' own (width, gutters, top), so the two pages'
+          titles and toolbars sit at the same height. */}
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 pb-16 pt-1 sm:px-6 md:pt-10 lg:px-10">
         <header data-testid="kb-header" className="flex flex-col gap-3">
-          {/* My lessons' header, the same: the title at the leading edge (right
-              in Arabic) and the toolbar at the trailing one. A phone stacks the
-              toolbar under the title: the actions on one row, the search alone
-              on the next, full width. From `md` it is one row. */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1
-              ref={heading}
-              id="pro-workspace-library-title"
-              tabIndex={-1}
-              className="ws-page-title min-w-0 text-start outline-none"
-            >
-              {t('workspace.knowledgeBase.title')}
-            </h1>
-            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:flex-nowrap">
+          {/* My lessons' header, the same: the title and one line under it at
+              the leading edge (right in Arabic), the toolbar at the trailing
+              one. A phone stacks the toolbar under them: the actions on one
+              row, the search alone on the next, full width. */}
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <h1
+                ref={heading}
+                id="pro-workspace-library-title"
+                tabIndex={-1}
+                className="ws-page-title min-w-0 text-start outline-none"
+              >
+                {t('workspace.knowledgeBase.title')}
+              </h1>
+              {/* The per-file limit, said once and in the open at every width
+                  (it used to be a tooltip from `md`): the upload button is
+                  described by it. */}
+              {perFileLimits ? (
+                <p id={limitsId} data-testid="kb-upload-limits" className="ws-page-lede">
+                  {perFileLimits}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:max-w-full">
               {/* Outlined, as the buttons beside it are. */}
               <label className="order-last flex h-11 w-full items-center gap-2 rounded-lg border border-[color:var(--ws-line)] bg-[color:var(--ws-surface)] px-3 text-[color:var(--ws-ink-mute)] transition-[border-color,box-shadow] focus-within:border-[color:var(--ws-accent-thread)] focus-within:shadow-[0_0_0_3px_var(--ws-accent-wash)] md:order-none md:h-9 md:w-64">
                 <Search className="size-4 shrink-0" aria-hidden="true" />
@@ -1649,14 +1656,7 @@ export function MaterialLibraryPage({
                 <FolderPlus className="size-4 shrink-0 opacity-60" aria-hidden="true" />
                 {t('workspace.knowledgeBase.folder.new')}
               </button>
-              {perFileLimits ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>{uploadButton}</TooltipTrigger>
-                  <TooltipContent className="hidden md:block">{perFileLimits}</TooltipContent>
-                </Tooltip>
-              ) : (
-                uploadButton
-              )}
+              {uploadButton}
               <input
                 ref={fileInput}
                 data-testid="kb-upload-input"
@@ -1672,18 +1672,6 @@ export function MaterialLibraryPage({
               />
             </div>
           </div>
-          {/* Touch screens have no hover: below `md` the per-file limits are
-              written out; above it they are the upload button's tooltip.
-              Either way the button is described by them. */}
-          {perFileLimits ? (
-            <p
-              id={limitsId}
-              data-testid="kb-upload-limits"
-              className="text-[12px] text-[color:var(--ws-ink-mute)] md:hidden"
-            >
-              {perFileLimits}
-            </p>
-          ) : null}
         </header>
 
         {tree.limits ? (

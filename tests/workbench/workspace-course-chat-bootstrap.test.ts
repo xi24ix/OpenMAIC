@@ -1159,16 +1159,22 @@ describe('the navigation rail default', () => {
     expect(mocks.railProps?.collapsed).toBe(collapsed);
   });
 
-  it.each(['course=stage-1', 'session=session-1', 'view=library'])(
-    'keeps the expanded default for the deep link ?%s',
-    async (query) => {
+  // Alostad: a lesson on screen folds the rail (the stage gets the room), as
+  // a view of the moment: nothing is stored, so closing the lesson restores it.
+  it.each([
+    ['course=stage-1', true],
+    ['session=session-1', false],
+    ['view=library', false],
+  ])(
+    'the deep link ?%s starts with the rail folded: %s, storing nothing',
+    async (query, folded) => {
       mocks.searchParams = new URLSearchParams(query);
       mocks.store.sessionId = query.startsWith('session=') ? 'session-1' : null;
       mocks.sessionRows = [{ id: 'session-1', stageId: 'stage-1', updatedAt: 9 }];
 
       await render();
 
-      expect(mocks.railProps?.collapsed).toBe(false);
+      expect(mocks.railProps?.collapsed).toBe(folded);
       expect(localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY)).toBeNull();
     },
   );

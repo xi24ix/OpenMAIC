@@ -650,7 +650,11 @@ export function WorkspaceRail({
       <div
         data-testid="pro-nav-list-heading"
         aria-hidden="true"
-        className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-2.5 text-[11.5px] font-medium tracking-[0.02em] text-[color:var(--ws-ink-mute)]"
+        className={cn(
+          'flex shrink-0 items-center gap-2 px-4 pb-1 pt-2.5 font-medium tracking-[0.02em] text-[color:var(--ws-ink-mute)]',
+          // The phone sheet is read at arm's length: a readable label there.
+          drawer ? 'text-[13px]' : 'text-[11.5px]',
+        )}
       >
         <span>{t('workspace.sections.sessions')}</span>
       </div>

@@ -1962,7 +1962,15 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
     // conversation): the fold is spent, and showing it again leaves the rail be.
     setHomeRequest({ ...homeRequest, used: true });
   }
-  const autoFold = homePreview && homeSurfaceOpen && homeRequest.requestKey !== null;
+  // A lesson on screen folds the navigation too, the same way: the stage needs
+  // the width far more than a list of destinations does (with the rail open a
+  // 1440px window left the slide about 430px wide). It is a view state like the
+  // preview's — the saved rail preference is not written, so closing the lesson
+  // gives the rail back exactly as the teacher had it — and a rail reopened by
+  // hand stays open for as long as a lesson is on screen.
+  const lessonOnScreen = Boolean(panes.courseId) && classroomOpen && !collapse.value.classroom;
+  const autoFold =
+    (homePreview && homeSurfaceOpen && homeRequest.requestKey !== null) || lessonOnScreen;
   const paneSteady = usePaneSteady(previewPaneOpen || (Boolean(panes.courseId) && classroomOpen));
   const [navReopenedForPreview, setNavReopenedForPreview] = useState(false);
   if (!autoFold && navReopenedForPreview) setNavReopenedForPreview(false);
@@ -2339,6 +2347,7 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
             onOpenCourse={browseCourse}
             onDeleteCourse={handleCourseDeleted}
             onMakeCourse={goHome}
+            onLeave={leaveView}
             onDiscardRun={discardPendingRun}
           />
         ) : render.view ? (

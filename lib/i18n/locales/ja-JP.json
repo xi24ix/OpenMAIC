@@ -2464,7 +2464,8 @@
         "date": "日付"
       },
       "limits": {
-        "perFile": "文書・画像は {{document}} まで、音声・動画は {{media}} まで"
+        "perFile": "文書・画像は {{document}} まで、音声・動画は {{media}} まで",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "{{max}} 中 {{used}} を使用 · {{count}} / {{maxCount}} ファイル",
@@ -2710,7 +2711,9 @@
       "makeCourse": "クラスを作る",
       "pin": "トップに固定",
       "unpin": "固定を解除",
-      "pinned": "固定済み"
+      "pinned": "固定済み",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "全画面",

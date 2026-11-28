@@ -2464,7 +2464,8 @@
         "date": "날짜"
       },
       "limits": {
-        "perFile": "문서·이미지는 최대 {{document}}, 오디오·동영상은 최대 {{media}}"
+        "perFile": "문서·이미지는 최대 {{document}}, 오디오·동영상은 최대 {{media}}",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "{{max}} 중 {{used}} 사용 · 파일 {{count}} / {{maxCount}}개",
@@ -2710,7 +2711,9 @@
       "makeCourse": "수업 만들기",
       "pin": "맨 위에 고정",
       "unpin": "고정 해제",
-      "pinned": "고정됨"
+      "pinned": "고정됨",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "전체 화면",

@@ -39,6 +39,7 @@ export function placeTourCard(
   cardH: number,
   vw: number,
   vh: number,
+  options: { readonly beside?: 'center' | 'start' } = {},
 ): TourCardPlacement {
   const maxHeight = Math.max(0, vh - TOUR_MARGIN * 2);
   // The card as it will be drawn: never taller than the window allows.
@@ -56,7 +57,9 @@ export function placeTourCard(
   const roomRight = vw - (rect.x + rect.w) - TOUR_GAP - TOUR_MARGIN;
   const roomLeft = rect.x - TOUR_GAP - TOUR_MARGIN;
   const narrow = rect.w < vw * 0.4;
-  const besideY = rect.y + rect.h / 2 - h / 2;
+  // `start`: the card's top lines up with the target's, so a card taller than
+  // a small target (a button) grows downwards instead of over what sits above.
+  const besideY = options.beside === 'start' ? rect.y : rect.y + rect.h / 2 - h / 2;
   if (narrow && roomRight >= TOUR_CARD_W) return at(rect.x + rect.w + TOUR_GAP, besideY);
   if (narrow && roomLeft >= TOUR_CARD_W) return at(rect.x - TOUR_GAP - TOUR_CARD_W, besideY);
 

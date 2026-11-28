@@ -11,7 +11,8 @@
  *
  * The page listens for the classroom's `SET_WIDGET_STATE` message
  * (`{ turn: n }`) so the transcript follows the narration, and plays itself at
- * reading pace when opened outside a narrated classroom.
+ * reading pace when opened outside a narrated classroom. Framed by a lesson
+ * player it hides its own prev / play / next (one transport: the lesson's).
  */
 import type { Action } from '@openmaic/dsl';
 
@@ -323,6 +324,10 @@ h1{font-size:clamp(17px,2.4vw,24px);font-weight:800;line-height:1.35;min-width:0
   .name{font-size:14px}.role{font-size:12px}
   .all span{display:none}
 }
+/* Hosted by a lesson player: its bar is the one transport. The page keeps the
+   passive parts only (progress, turn count, the full conversation). */
+.hosted #prev,.hosted #play,.hosted #next{display:none}
+.hosted .all span{display:inline}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 
@@ -335,6 +340,12 @@ const PAGE_SCRIPT = `
   var count = document.getElementById('count'), recap = document.getElementById('recap');
   var playBtn = document.getElementById('play'), prev = document.getElementById('prev'), next = document.getElementById('next');
   var current = -1, timer = null, playing = false, shownAll = false;
+  // Inside a lesson player (any parent frame) the lesson's own bar plays the
+  // conversation through SET_WIDGET_STATE, so this page shows no second
+  // prev / play / next. Opened on its own, it keeps them and plays itself.
+  var hosted = true;
+  try { hosted = window.parent !== window; } catch (e) {}
+  if (hosted) document.documentElement.classList.add('hosted');
   var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 

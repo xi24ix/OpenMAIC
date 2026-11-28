@@ -74,6 +74,28 @@ export function VoxelHero({
 }) {
   const { t, locale } = useI18n();
   const uiRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const dockRestRef = useRef<HTMLSpanElement>(null);
+
+  // Phones: the Create bar is sticky at the bottom. While its resting place is
+  // still below the screen it floats over the page and needs a backing;
+  // once the page has scrolled to it, it sits on the world like everything else.
+  useEffect(() => {
+    const dock = dockRef.current;
+    const rest = dockRestRef.current;
+    if (!dock || !rest || typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        const bottom = entry.rootBounds?.bottom ?? innerHeight;
+        const floating = !entry.isIntersecting && entry.boundingClientRect.top >= bottom - 1;
+        dock.toggleAttribute('data-stuck', floating);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(rest);
+    return () => observer.disconnect();
+  }, []);
 
   // fit(): scale the 1672x941 stage to the viewport (portrait uses the flow
   // layout instead, see the media query in world3d.css).
@@ -256,31 +278,39 @@ export function VoxelHero({
           </div>
         </section>
 
-        <button
-          type="button"
-          className="w3-cta w3-rise"
-          style={{ '--d': '.7s' } as React.CSSProperties}
-          onClick={onGenerate}
-          aria-disabled={!canGenerate || preparing}
-        >
-          <span>{preparing ? t('stage.generating') : t('home.cta')}</span>
-          {/* after the label, pointing the way the text reads (mirrored in RTL) */}
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </button>
+        {/* Create and the reason it is not lit yet travel together: on phones
+            they are one bar that stays in reach at the bottom of the screen
+            (`data-stuck` gives it a backing only while it floats over the
+            page); on wide screens the wrapper has no box of its own. */}
+        <div className="w3-cta-dock" ref={dockRef}>
+          <button
+            type="button"
+            className="w3-cta w3-rise"
+            style={{ '--d': '.7s' } as React.CSSProperties}
+            onClick={onGenerate}
+            aria-disabled={!canGenerate || preparing}
+          >
+            <span>{preparing ? t('stage.generating') : t('home.cta')}</span>
+            {/* after the label, pointing the way the text reads (mirrored in RTL) */}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          {/* Why Create is not lit yet: the one thing still missing. */}
+          {!error && !preparing && !requirement.trim() && (
+            <p className="w3-cta-hint w3-rise" style={{ '--d': '.8s' } as React.CSSProperties}>
+              {t('home.ctaHint')}
+            </p>
+          )}
+        </div>
+        {/* marks where the bar rests, so we know when it is floating */}
+        <span className="w3-dock-rest" ref={dockRestRef} aria-hidden="true" />
 
         {error && (
           <div className="w3-error" role="alert">
             {error}
           </div>
-        )}
-
-        {/* Why Create is not lit yet: the one thing still missing. */}
-        {!error && !preparing && !requirement.trim() && (
-          <p className="w3-cta-hint w3-rise" style={{ '--d': '.8s' } as React.CSSProperties}>
-            {t('home.ctaHint')}
-          </p>
         )}
 
         {onOpenChat && !error && (

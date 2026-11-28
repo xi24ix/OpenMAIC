@@ -99,8 +99,13 @@ export function fitGenUiViewport(
 const GENUI_RESPONSIVE_META =
   /<meta\b(?=[^>]*\bname\s*=\s*["']maic-viewport["'])(?=[^>]*\bcontent\s*=\s*["']responsive["'])[^>]*>/i;
 
-/** Narrowest viewport a responsive page is asked to lay out for; smaller slots scale. */
-export const GENUI_RESPONSIVE_MIN_WIDTH = 340;
+/**
+ * Narrowest viewport a responsive page is asked to lay out for; smaller slots
+ * scale. 320 is the narrowest phone in use: a 360px phone's stage (≈330–340px
+ * once the chrome's gutters are off) must get its own pixels, not a 0.96 scale
+ * that resamples every glyph.
+ */
+export const GENUI_RESPONSIVE_MIN_WIDTH = 320;
 
 /** The marker a responsive page carries in its head. */
 export const GENUI_RESPONSIVE_META_TAG = '<meta name="maic-viewport" content="responsive">';

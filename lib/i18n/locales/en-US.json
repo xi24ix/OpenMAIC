@@ -2464,7 +2464,8 @@
         "date": "Date"
       },
       "limits": {
-        "perFile": "Up to {{document}} per document or image, {{media}} per audio or video"
+        "perFile": "Up to {{document}} per document or image, {{media}} per audio or video",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "Storage used: {{used}} of {{max}} · Files: {{count}} of {{maxCount}}",
@@ -2710,7 +2711,9 @@
       "makeCourse": "Make a class",
       "pin": "Pin to top",
       "unpin": "Unpin",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "Full screen",
@@ -2724,7 +2727,7 @@
       "gotIt": "Got it"
     },
     "tour": {
-      "skip": "Skip",
+      "skip": "Skip tour",
       "prev": "Back",
       "next": "Next",
       "done": "Start now",

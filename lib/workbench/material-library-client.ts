@@ -323,7 +323,7 @@ export function joinLibraryPages(
 /**
  * A byte count for people: B, KB, MB or GB with at most one decimal. The
  * digits and the unit names are the interface's (`locale-format`): an Arabic
- * interface reads "50 م.ب", never "٥٠ MB".
+ * interface reads "50 ميغابايت", never "٥٠ MB".
  */
 export function formatMaterialBytes(bytes: number, locale: string): string {
   return formatByteSize(bytes, locale);

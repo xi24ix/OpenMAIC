@@ -22,6 +22,9 @@ describe('YAML-only AliDocMind for classroom materials', () => {
     for (const key of ['ALIDOCMIND_ACCESS_KEY_ID', 'ALIDOCMIND_ACCESS_KEY_SECRET']) {
       vi.stubEnv(key, '');
     }
+    // Alostad: tests/setup-env.ts never reads the fork's tracked <repo>/openmaic.yml
+    // implicitly, so the faked file has to be named explicitly to be loaded.
+    vi.stubEnv('OPENMAIC_CONFIG', 'openmaic.yml');
     (await import('@/lib/server/model-config/runtime')).setDeploymentConfigForTests();
     yaml.content =
       'providers:\n  docs:\n    preset: alidocmind\n    credentials:\n      accessKeyId: yaml-ak\n      accessKeySecret: yaml-sk\nslots:\n  document: docs\n';

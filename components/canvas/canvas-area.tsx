@@ -249,6 +249,11 @@ export function CanvasArea({
       )}
       {/* Slide area — takes remaining space */}
       <div
+        // Phone: a scene that fills the stage (widget, quiz) gets the stage's
+        // full width — the side gutter would only narrow its layout viewport.
+        data-phone-fill={
+          (phone && (phoneQuiz || currentScene?.type === 'interactive')) || undefined
+        }
         className={cn(
           !mobile && 'aurora-canvas-stage',
           'flex-1 min-h-0 relative overflow-hidden flex p-2 transition-colors duration-500',

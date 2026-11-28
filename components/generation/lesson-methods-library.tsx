@@ -144,29 +144,16 @@ function MethodCard({
       <span className="relative block aspect-video w-full overflow-hidden bg-[#0b1030]">
         <MethodPreview method={method} label={t('lessonMethods.previewAlt', { name: title })} />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/55 to-transparent" />
-        <span className="absolute bottom-2.5 start-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-sm">
-          {method.popularity === 'high' ? (
-            <Users className="size-3" aria-hidden="true" />
-          ) : (
-            <TrendingUp className="size-3" aria-hidden="true" />
-          )}
-          {t(
-            method.popularity === 'high'
-              ? 'lessonMethods.popularityHigh'
-              : 'lessonMethods.popularityRising',
-          )}
-        </span>
-        <span
-          className={cn(
-            'absolute end-2.5 top-2.5 grid size-8 place-items-center rounded-full border-2 text-sm font-bold transition-colors',
-            selected
-              ? 'border-transparent bg-[color:var(--method-accent)] text-[#10142e]'
-              : 'border-white/70 bg-black/45 text-white backdrop-blur-sm',
-          )}
-          aria-hidden="true"
-        >
-          {selected ? order : <Plus className="size-4" />}
-        </span>
+        {/* the pick's place in the lesson; an unpicked card has one way to
+            add it, the button at its foot */}
+        {selected && (
+          <span
+            className="absolute end-2.5 top-2.5 grid size-8 place-items-center rounded-full bg-[color:var(--method-accent)] text-sm font-bold text-[#10142e] shadow-md"
+            aria-hidden="true"
+          >
+            {order}
+          </span>
+        )}
       </span>
 
       <span className="flex flex-1 flex-col gap-2 bg-card p-3.5 sm:p-4">
@@ -177,9 +164,31 @@ function MethodCard({
           >
             <Icon className="size-4" aria-hidden="true" />
           </span>
-          <span className="text-[15px] font-bold leading-tight text-foreground sm:text-base">
+          <span className="min-w-0 flex-1 text-[15px] font-bold leading-tight text-foreground sm:text-base">
             {title}
           </span>
+          {/* a badge only where it tells cards apart, and off the preview so
+              it never covers the preview's own captions */}
+          {method.popularity !== 'high' && (
+            <span
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold"
+              style={{
+                color: method.accent,
+                background: `color-mix(in srgb, ${method.accent} 16%, transparent)`,
+              }}
+            >
+              {method.popularity === 'top' ? (
+                <Users className="size-3" aria-hidden="true" />
+              ) : (
+                <TrendingUp className="size-3" aria-hidden="true" />
+              )}
+              {t(
+                method.popularity === 'top'
+                  ? 'lessonMethods.popularityHigh'
+                  : 'lessonMethods.popularityRising',
+              )}
+            </span>
+          )}
         </span>
         <span className="text-[13px] leading-relaxed text-muted-foreground">
           {t(`${key}.tagline`)}

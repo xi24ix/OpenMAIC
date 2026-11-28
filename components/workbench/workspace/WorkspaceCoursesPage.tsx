@@ -60,6 +60,7 @@ import {
   PinOff,
   Plus,
   Search,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { FOLDER_TILE_FRAME, FolderTileCover } from '@/components/discovery/folder-card';
@@ -115,6 +116,8 @@ import {
   WorkspaceFolderNameError,
 } from './workspace-folder-seam';
 import { WorkspaceRowMenu } from './workspace-row-controls';
+import { WorkspacePageBack } from './WorkspacePageBack';
+import { isCurrentGuideCourseId } from '@/lib/persistence/guide-course-id';
 import { InlineName, newFolderName, type CommitCause } from './inline-name';
 import { RenameNameDialog } from './RenameNameDialog';
 import { useMobileLayout } from '@/lib/adaptive/adaptive-provider';
@@ -166,6 +169,7 @@ export function WorkspaceCoursesPage({
   onDeleteCourse,
   onDiscardRun,
   onMakeCourse,
+  onLeave,
 }: {
   readonly courses: Discovery;
   readonly courseRuns: ReadonlyMap<string, RunSnapshot>;
@@ -175,8 +179,13 @@ export function WorkspaceCoursesPage({
   readonly onDeleteCourse: (courseId: string) => Promise<void> | void;
   /** Discard a run whose course does not exist yet. */
   readonly onDiscardRun?: (runId: string) => Promise<void> | void;
-  /** The empty library's way to a first course: the home composer. */
+  /**
+   * The way to a new lesson — the home composer: the page's primary action,
+   * and the empty library's way to a first course.
+   */
   readonly onMakeCourse?: () => void;
+  /** Leave the page for what it covers (a phone's "back" row). */
+  readonly onLeave?: () => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
@@ -688,12 +697,30 @@ export function WorkspaceCoursesPage({
       aria-label={t('workspace.nav.myCourses')}
       className="ws-canvas ws-page relative flex min-w-0 flex-1 flex-col overflow-y-auto"
     >
-      <div className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-4 sm:px-6 md:pt-10 lg:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="ws-page-title min-w-0">{t('workspace.nav.myCourses')}</h1>
+      {/* Below `md` the rail is gone, so the page carries its own way out (the
+          same row the knowledge base has). */}
+      {onLeave ? <WorkspacePageBack testId="workspace-courses-leave" onLeave={onLeave} /> : null}
+      <div
+        className={cn(
+          'mx-auto w-full max-w-[1120px] px-4 pb-16 sm:px-6 md:pt-10 lg:px-10',
+          onLeave ? 'pt-1' : 'pt-4',
+        )}
+      >
+        {/* `items-start`, and a title block that takes the room the toolbar
+            leaves: the toolbar sits on the title's own line here and on the
+            knowledge base alike, however long the line under the title runs. */}
+        <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-[1_1_16rem]">
+            <h1 className="ws-page-title min-w-0">{t('workspace.nav.myCourses')}</h1>
+            {/* One line saying what the page is for, so a library of one
+                lesson is not a title over an empty canvas. */}
+            <p data-testid="workspace-courses-lede" className="ws-page-lede">
+              {t('workspace.coursesPage.lede')}
+            </p>
+          </div>
           {/* A phone stacks the toolbar under the title: the actions on one row and
               the search alone on the next, full width. From `md` it is one row. */}
-          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:flex-nowrap">
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:max-w-full">
             <label
               data-testid="workspace-courses-search-field"
               className="ws-page-search order-last md:order-none"
@@ -730,6 +757,20 @@ export function WorkspaceCoursesPage({
               >
                 <FolderPlus className="size-4" aria-hidden="true" />
                 <span>{t('classroom.newFolderTitle')}</span>
+              </button>
+            ) : null}
+            {/* The page's primary action, last in the row as the knowledge
+                base's upload is. From `md` only: a phone already carries
+                "new lesson" in its top bar, one thumb away. */}
+            {onMakeCourse ? (
+              <button
+                type="button"
+                data-testid="workspace-courses-new-lesson"
+                onClick={onMakeCourse}
+                className="ws-page-btn ws-page-btn-primary ws-page-btn-wide"
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                <span>{t('workspace.newLesson')}</span>
               </button>
             ) : null}
           </div>
@@ -787,7 +828,7 @@ export function WorkspaceCoursesPage({
         ) : null}
 
         {courses.state === 'loading' && courses.classrooms.length === 0 ? (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
+          <div className={COURSE_GRID}>
             {Array.from({ length: 4 }, (_, index) => (
               <div key={index} className="ws-course-card-thumb relative">
                 <ThumbnailSkeleton />
@@ -823,10 +864,7 @@ export function WorkspaceCoursesPage({
                 : t('workspace.coursesEmpty')}
           </p>
         ) : (
-          <div
-            data-testid="workspace-courses-grid"
-            className="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-3 xl:grid-cols-4"
-          >
+          <div data-testid="workspace-courses-grid" className={COURSE_GRID}>
             {showFolders && edit?.kind === 'newFolder' ? (
               <FolderTile
                 testId="workspace-courses-new-folder-card"
@@ -913,10 +951,18 @@ export function WorkspaceCoursesPage({
 }
 
 /**
- * A card's ⋯: a 44px touch target on a phone, the desktop's 28px from `md`.
- * It sits beside the card's name (`.ws-card-more`), not on the thumbnail.
+ * A card's ⋯: a 44px press area at every width, around an 18px glyph. It sits
+ * on the first line of the card's name (`.ws-card-more`), not on the thumbnail.
  */
-const CARD_MORE_BUTTON = 'ws-card-more-btn size-11 md:size-7';
+const CARD_MORE_BUTTON = 'ws-card-more-btn size-11';
+
+/**
+ * The card grid: one full-width card per row on a narrow phone (two 160px
+ * columns left a title three words and an empty column beside one lesson),
+ * two from 480px, then three and four.
+ */
+const COURSE_GRID =
+  'grid grid-cols-1 gap-x-5 gap-y-6 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4';
 
 /** Course cards per scroll page: a few rows of the grid at any width. */
 const COURSE_PAGE_SIZE = 24;
@@ -1105,7 +1151,7 @@ function FolderTile({
         </button>
       )}
       {menu ? (
-        <div data-ws-no-drag="true" className="ws-card-more ws-card-more-line">
+        <div data-ws-no-drag="true" className="ws-card-more">
           {menu}
         </div>
       ) : null}
@@ -1230,13 +1276,25 @@ function CourseCard({
           ) : null}
         </div>
         {nameField ? null : (
-          <div className="ws-course-card-name flex min-w-0 items-center gap-1.5">
-            {pinned ? <PinnedMark testId={`workspace-courses-pinned-${course.id}`} /> : null}
-            <span className="min-w-0 truncate">{name}</span>
+          <div className="ws-course-card-name flex min-w-0 items-start gap-1.5">
+            {pinned ? (
+              <span className="flex h-[1.45em] shrink-0 items-center">
+                <PinnedMark testId={`workspace-courses-pinned-${course.id}`} />
+              </span>
+            ) : null}
+            {/* Two lines before it is cut: a lesson's name is how it is found. */}
+            <span className="ws-course-card-title min-w-0">{name}</span>
           </div>
         )}
         {nameField ? null : (
           <div className="ws-course-card-meta">
+            {/* The lesson the product put here itself, said as such: a teacher
+                should not wonder where a lesson they never made came from. */}
+            {isCurrentGuideCourseId(course.id) ? (
+              <span data-testid={`workspace-courses-sample-${course.id}`} className="ws-card-chip">
+                {t('workspace.coursesPage.sample')}
+              </span>
+            ) : null}
             {t('workspace.sceneCount', { count: course.sceneCount })}
             <span aria-hidden="true"> · </span>
             {/* The interface's language and digits, not the browser's. */}
@@ -1318,7 +1376,9 @@ function PendingRunCard({
             {courseRunStatusText(status, t)}
           </span>
         </div>
-        <div className="ws-course-card-name">{name}</div>
+        <div className="ws-course-card-name">
+          <span className="ws-course-card-title">{name}</span>
+        </div>
         <div className="ws-course-card-meta">{t('workspace.viewGenerationProgress')}</div>
       </button>
       {onDiscard ? (

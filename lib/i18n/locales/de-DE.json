@@ -2464,7 +2464,8 @@
         "date": "Datum"
       },
       "limits": {
-        "perFile": "Bis {{document}} pro Dokument oder Bild, {{media}} pro Audio oder Video"
+        "perFile": "Bis {{document}} pro Dokument oder Bild, {{media}} pro Audio oder Video",
+        "perFileSame": "Up to {{size}} per file"
       },
       "usage": {
         "summary": "{{used}} von {{max}} belegt · {{count}} von {{maxCount}} Dateien",
@@ -2710,7 +2711,9 @@
       "makeCourse": "Kurs erstellen",
       "pin": "Oben anheften",
       "unpin": "Lösen",
-      "pinned": "Angeheftet"
+      "pinned": "Angeheftet",
+      "lede": "All your lessons in one place: open one to teach or edit it, or create a new one.",
+      "sample": "Sample lesson"
     },
     "fullscreen": {
       "expand": "Vollbild",

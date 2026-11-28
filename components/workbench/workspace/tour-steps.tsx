@@ -22,6 +22,9 @@
  *   the example prompts that send at once (the tour's last step).
  * - `needsGuide`: left out when the deployment has no built-in course or the
  *   viewer removed it from My courses.
+ * - `beside`: `start` lines the card's top up with a small target's, so the
+ *   card never covers what sits above it (the Create button under the methods
+ *   bar).
  */
 
 import type { LucideIcon } from 'lucide-react';
@@ -40,6 +43,7 @@ export interface TourStep {
   readonly lines?: readonly { readonly icon: LucideIcon; readonly key: string }[];
   readonly action?: 'openGuide' | 'examples';
   readonly needsGuide?: boolean;
+  readonly beside?: 'center' | 'start';
 }
 
 // Alostad's home surface inside the shell (`components/home/alostad-shell-extensions.tsx`):
@@ -77,6 +81,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: 'create',
     view: 'home',
     target: [[`${HOME} .w3-cta`], [`${HOME} [data-testid="home-generate"]`]],
+    beside: 'start',
   },
   {
     id: 'rail',

@@ -399,14 +399,14 @@ describe('the list', () => {
     );
     expect(page.query('kb-usage')!.contains(bar)).toBe(true);
     expect(bar.getAttribute('aria-label')).toBe(page.query('kb-usage-summary')?.textContent);
-    // The upload button is described by the per-file limits, written out
-    // where there is no hover.
+    // The upload button is described by the per-file limit, written out under
+    // the title at every width, and said once when documents and media share it.
     const upload = page.query('kb-upload')!;
     const describedBy = upload.getAttribute('aria-describedby')!;
     expect(document.getElementById(describedBy)?.textContent).toBe(
-      'workspace.knowledgeBase.limits.perFile{"document":"50 MB","media":"50 MB"}',
+      'workspace.knowledgeBase.limits.perFileSame{"size":"50 MB"}',
     );
-    expect(page.query('kb-upload-limits')?.className).toContain('md:hidden');
+    expect(page.query('kb-upload-limits')?.className).toContain('ws-page-lede');
     // The pool quota is its own line, outside the usage group and its bar.
     const storage = page.query('kb-file-storage')!;
     expect(storage.textContent).toBe(

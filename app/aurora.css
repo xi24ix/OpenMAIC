@@ -1301,3 +1301,11 @@
     height: 18px;
   }
 }
+
+/* Phone stage: a scene that fills it (interactive widget, quiz) takes its full
+   width, so a 360px phone gives a responsive widget ≥340 real pixels. */
+@media (max-width: 1100px) {
+  .aurora-canvas-stage[data-phone-fill] {
+    padding-inline: 0;
+  }
+}
