@@ -411,7 +411,7 @@ describe('outline validation', () => {
       ['s3', 'slide'],
     ]);
     // The unusable entry is counted, not kept.
-    expect(parsed.ok && parsed.dropped).toBe(1);
+    expect(parsed.ok && (parsed as { dropped?: number }).dropped).toBe(1);
     // The normal form is a fixed point: a repaired outline confirms unchanged
     // (and has nothing left to drop).
     expect(parseOutlines(parsed.ok && parsed.value)).toEqual({ ...parsed, dropped: 0 });

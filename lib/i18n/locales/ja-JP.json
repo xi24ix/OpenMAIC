@@ -878,7 +878,13 @@
     "aiGrading": "AIが採点中...",
     "aiGradingWait": "回答を分析しています。お待ちください",
     "quizReport": "クイズレポート",
-    "retry": "やり直す"
+    "retry": "やり直す",
+    "questionsCounted": "{{count}} questions",
+    "questionsCounted_one": "{{count}} question",
+    "questionsCounted_other": "{{count}} questions",
+    "pointsCounted": "{{count}} points",
+    "pointsCounted_one": "{{count}} point",
+    "pointsCounted_other": "{{count}} points"
   },
   "roundtable": {
     "teacher": "教師",

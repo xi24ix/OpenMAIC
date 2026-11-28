@@ -189,6 +189,9 @@ export function WorkspaceRowMenu({
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // A finger's press in progress on the trigger, and whether the menu was open
+  // when it began (see the trigger's handlers).
+  const touchPress = useRef<{ wasOpen: boolean } | null>(null);
 
   return (
     <DropdownMenu
@@ -209,8 +212,27 @@ export function WorkspaceRowMenu({
           data-testid={testId}
           aria-label={t('workspace.rowMore', { name: label })}
           title={t('workspace.rowMore', { name: label })}
-          onClick={(event) => event.stopPropagation()}
-          onPointerDown={(event) => event.stopPropagation()}
+          // A finger opens the menu when it lifts, not when it lands. Radix
+          // opens on the press, and a menu drawn under the finger then takes
+          // the release as a choice: a tap on a card's ⋯ picked whichever
+          // entry appeared beneath it. A mouse keeps the press.
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            if (event.pointerType !== 'touch') {
+              touchPress.current = null;
+              return;
+            }
+            touchPress.current = { wasOpen: open };
+            event.preventDefault();
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            const press = touchPress.current;
+            if (!press) return;
+            touchPress.current = null;
+            setOpen(!press.wasOpen);
+            if (press.wasOpen) setConfirming(false);
+          }}
           className={cn(
             'inline-flex shrink-0 items-center justify-center rounded-md',
             triggerClassName ?? 'ws-row-action size-6',

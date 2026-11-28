@@ -249,20 +249,26 @@ describe('ensureMethodCoverage', () => {
     expect(Math.abs(positions[0]! - positions[1]!)).toBeGreaterThan(1);
   });
 
-  it('inserts a scene only when no slide is left to convert', () => {
-    // Two middle slides, two picks: both converted, nothing inserted.
-    const enough = ensureMethodCoverage(allSlides(4), ['simulation', 'game']);
-    expect(enough).toHaveLength(4);
-    expect(enough.map((o) => o.id)).toEqual(['s1', 's2', 's3', 's4']);
+  it('adds a scene after a teaching slide rather than converting neighbouring slides', () => {
+    // Two middle slides, two picks: converting both would put the two method
+    // scenes back to back, so one is converted and one is added after a slide.
+    const spaced = ensureMethodCoverage(allSlides(4), ['simulation', 'game']);
+    expect(spaced).toHaveLength(5);
+    expect(countOf(spaced, 'simulation')).toBe(1);
+    expect(countOf(spaced, 'game')).toBe(1);
+    const methodAt = methodsOf(spaced).map(Boolean);
+    expect(methodAt.some((isMethod, i) => isMethod && methodAt[i + 1])).toBe(false);
+    expect(spaced[0]).toMatchObject({ id: 's1', type: 'slide' });
+    expect(spaced[4]).toMatchObject({ id: 's4', type: 'slide' });
 
-    // One middle slide, two picks: one converted, one inserted before the close.
+    // One middle slide, two picks: one converted, one added from the slide before.
     const short = ensureMethodCoverage(allSlides(3), ['simulation', 'game']);
     expect(short).toHaveLength(4);
     expect(short[0]).toMatchObject({ id: 's1', type: 'slide' });
     expect(short[3]).toMatchObject({ id: 's3', type: 'slide' });
     expect(countOf(short, 'simulation')).toBe(1);
     expect(countOf(short, 'game')).toBe(1);
-    // The inserted scene is a new scene built from teaching content.
+    // The added scene is a new scene built from teaching content.
     const ids = short.map((o) => o.id);
     expect(new Set(ids).size).toBe(ids.length);
     const inserted = short.find((o) => !['s1', 's2', 's3'].includes(o.id))!;
@@ -270,13 +276,31 @@ describe('ensureMethodCoverage', () => {
     expect(lessonMethodOfScene(inserted)).toBeDefined();
   });
 
-  it('covers every method of the library, each once, inserting what slides cannot take', () => {
+  it('covers every method of the library, each once, and keeps the teaching slides it can', () => {
     const result = ensureMethodCoverage(allSlides(6), ALL);
-    // Four middle slides converted, one scene inserted.
-    expect(result).toHaveLength(7);
     for (const id of ALL) expect(countOf(result, id)).toBe(1);
+    expect(result.length).toBeGreaterThanOrEqual(7);
     expect(result[0]!.type).toBe('slide');
-    expect(result[6]!.type).toBe('slide');
+    expect(result.at(-1)!.type).toBe('slide');
+    // Growing the lesson is preferred to converting every slide: at least
+    // three teaching slides survive.
+    expect(result.filter((o) => o.type === 'slide').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('opens with the podcast and closes with the mind map among the method scenes', () => {
+    const result = ensureMethodCoverage(allSlides(12), [
+      'mindmap',
+      'game',
+      'podcast',
+      'simulation',
+    ]);
+    const order = methodsOf(result).filter(Boolean);
+    expect(order[0]).toBe('podcast');
+    expect(order.at(-1)).toBe('mindmap');
+    // Twelve slides are plenty: nothing is added, nothing sits back to back.
+    expect(result).toHaveLength(12);
+    const methodAt = methodsOf(result).map(Boolean);
+    expect(methodAt.some((isMethod, i) => isMethod && methodAt[i + 1])).toBe(false);
   });
 
   it('never inserts past the run scene ceiling', () => {
@@ -327,53 +351,25 @@ describe('ensureMethodCoverage', () => {
 });
 
 describe('ensureEngagementRhythm with picked methods', () => {
-  it('rotates through the picked methods only, in the order they were picked', () => {
-    const result = ensureEngagementRhythm(allSlides(7), { methods: ['simulation', 'game'] });
+  it('converts nothing once the teacher picked methods: coverage already placed them', () => {
+    for (const methods of [['simulation', 'game'], ['podcast'], ['model3d']] as const) {
+      for (const teachingStyle of [undefined, 'game', 'animation'] as const) {
+        const outlines = allSlides(9);
+        const result = ensureEngagementRhythm(outlines, {
+          ...(teachingStyle ? { teachingStyle } : {}),
+          methods: [...methods],
+        });
+        expect(result).toEqual(outlines);
+      }
+    }
+  });
 
-    expect(result.map((o) => o.type)).toEqual([
-      'slide',
-      'interactive',
-      'slide',
-      'interactive',
-      'slide',
-      'interactive',
-      'slide',
-    ]);
+  it('never repeats a picked method or adds an unpicked widget after coverage', () => {
+    const picks: LessonMethodId[] = ['simulation', 'game'];
+    const covered = ensureMethodCoverage(allSlides(11), picks);
+    const result = ensureEngagementRhythm(covered, { methods: picks });
     const widgets = result.filter((o) => o.type === 'interactive').map((o) => o.widgetType);
-    expect(widgets).toEqual(['simulation', 'game', 'simulation']);
-    for (const scene of result.filter((o) => o.type === 'interactive')) {
-      expect(scene.widgetOutline?.lessonMethod).toBe(lessonMethodOfScene(scene));
-    }
-    expect(result.map((o) => o.order)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-  });
-
-  it('never introduces a widget the teacher did not pick, whatever the teaching style', () => {
-    for (const teachingStyle of [undefined, 'game', 'animation'] as const) {
-      const result = ensureEngagementRhythm(allSlides(9), {
-        ...(teachingStyle ? { teachingStyle } : {}),
-        methods: ['model3d'],
-      });
-      const widgets = result.filter((o) => o.type === 'interactive').map((o) => o.widgetType);
-      expect(widgets.length).toBeGreaterThan(0);
-      expect(new Set(widgets)).toEqual(new Set(['visualization3d']));
-    }
-  });
-
-  it('keeps the podcast out of the rotation', () => {
-    const result = ensureEngagementRhythm(allSlides(7), { methods: ['podcast', 'mindmap'] });
-    const interactive = result.filter((o) => o.type === 'interactive');
-    expect(interactive.length).toBeGreaterThan(0);
-    for (const scene of interactive) {
-      expect(scene.widgetType).toBe('diagram');
-      expect(scene.widgetOutline).toMatchObject({ diagramType: 'mindmap', lessonMethod: 'mindmap' });
-    }
-  });
-
-  it('converts nothing when the podcast is the only pick', () => {
-    const outlines = allSlides(7);
-    const result = ensureEngagementRhythm(outlines, { methods: ['podcast'] });
-    expect(result).toEqual(outlines);
-    expect(result.every((o) => o.type === 'slide')).toBe(true);
+    expect(widgets.sort()).toEqual(['game', 'simulation']);
   });
 
   it('falls back to its own rotation when no method was picked', () => {

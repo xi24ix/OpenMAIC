@@ -1705,8 +1705,8 @@ describe('the rows’ columns', () => {
       expect(lead.children[1]?.tagName.toLowerCase()).toBe('svg');
     }
     // Indented one level inside an open folder.
-    expect(nested.firstElementChild!.className).toContain('pl-6');
-    expect(fileRow.firstElementChild!.className).not.toContain('pl-6');
+    expect(nested.firstElementChild!.className).toContain('ps-6');
+    expect(fileRow.firstElementChild!.className).not.toContain('ps-6');
     // Name over two columns, then Size ("N items"), Date and the ⋯: five columns as a file's.
     expect(gridChildren(folderRow)).toEqual(['name×2', 'SPAN', 'SPAN', 'SPAN']);
     expect(gridChildren(fileRow)).toEqual(['DIV', 'SPAN', 'SPAN', 'SPAN', 'SPAN']);

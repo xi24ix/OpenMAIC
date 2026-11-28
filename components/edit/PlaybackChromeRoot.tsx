@@ -2133,7 +2133,12 @@ export const PlaybackChromeRoot = forwardRef<PlaybackChromeRootHandle, PlaybackC
             <SceneSidebar
               collapsed={sidebarCollapsed}
               onCollapseChange={setSidebarCollapsed}
-              onSceneSelect={gatedSceneSwitch}
+              onSceneSelect={(sceneId) => {
+                gatedSceneSwitch(sceneId);
+                // On the phone player the plan is a drawer over the stage:
+                // picking a scene is done with it.
+                if (isPhone) setSidebarCollapsed(true);
+              }}
               onRetryOutline={onRetryOutline}
               isCourseComplete={nextOpensEnd}
             />

@@ -878,7 +878,13 @@
     "aiGrading": "Correction par l’IA…",
     "aiGradingWait": "Veuillez patienter, analyse de vos réponses en cours",
     "quizReport": "Bilan du quiz",
-    "retry": "Recommencer"
+    "retry": "Recommencer",
+    "questionsCounted": "{{count}} questions",
+    "questionsCounted_one": "{{count}} question",
+    "questionsCounted_other": "{{count}} questions",
+    "pointsCounted": "{{count}} points",
+    "pointsCounted_one": "{{count}} point",
+    "pointsCounted_other": "{{count}} points"
   },
   "roundtable": {
     "teacher": "PROFESSEUR",

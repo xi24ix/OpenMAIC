@@ -191,17 +191,13 @@ function QuizCover({
           <div className="w-7 h-7 rounded-lg bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
             <BookOpenText className="w-3.5 h-3.5 text-violet-500" />
           </div>
-          <span>
-            {questionCount} {t('quiz.questionsCount')}
-          </span>
+          <span>{t('quiz.questionsCounted', { count: questionCount })}</span>
         </div>
         <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
           <div className="w-7 h-7 rounded-lg bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
             <PieChart className="w-3.5 h-3.5 text-violet-500" />
           </div>
-          <span>
-            {t('quiz.totalPrefix')} {totalPoints} {t('quiz.pointsSuffix')}
-          </span>
+          <span>{t('quiz.pointsCounted', { count: totalPoints })}</span>
         </div>
       </motion.div>
 
@@ -212,7 +208,7 @@ function QuizCover({
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={onStart}
-        className="mt-1 min-h-11 shrink-0 px-8 py-2.5 bg-gradient-to-r from-violet-500 to-purple-500 text-white rounded-full font-medium shadow-lg shadow-violet-200/50 dark:shadow-violet-900/50 hover:shadow-violet-300/50 transition-shadow z-10 flex items-center gap-2"
+        className="mt-1 min-h-11 shrink-0 px-8 py-2.5 bg-gradient-to-b from-[#ff8350] to-[#ec4524] text-white rounded-full font-medium shadow-lg shadow-[#fb5c3c]/30 hover:shadow-[#fb5c3c]/45 transition-shadow z-10 flex items-center gap-2"
       >
         {t('quiz.startQuiz')}
         <ChevronRight className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
@@ -961,7 +957,7 @@ export function QuizView({ questions, sceneId, stageId }: QuizViewProps) {
                 className={cn(
                   'shrink-0 px-4 py-1.5 rounded-lg text-xs font-medium transition-all max-[1100px]:min-h-11 max-[1100px]:text-sm',
                   allAnswered
-                    ? 'bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-sm hover:shadow-md hover:shadow-violet-200/50 dark:hover:shadow-violet-900/50 active:scale-[0.97]'
+                    ? 'bg-gradient-to-b from-[#ff8350] to-[#ec4524] text-white shadow-sm hover:shadow-md hover:shadow-violet-200/50 dark:hover:shadow-violet-900/50 active:scale-[0.97]'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed',
                 )}
               >

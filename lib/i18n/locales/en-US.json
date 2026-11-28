@@ -878,7 +878,13 @@
     "aiGrading": "AI is grading...",
     "aiGradingWait": "Please wait, analyzing your answers",
     "quizReport": "Quiz Report",
-    "retry": "Retry"
+    "retry": "Retry",
+    "questionsCounted": "{{count}} questions",
+    "questionsCounted_one": "{{count}} question",
+    "questionsCounted_other": "{{count}} questions",
+    "pointsCounted": "{{count}} points",
+    "pointsCounted_one": "{{count}} point",
+    "pointsCounted_other": "{{count}} points"
   },
   "roundtable": {
     "teacher": "TEACHER",

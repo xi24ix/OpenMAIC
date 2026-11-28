@@ -614,13 +614,13 @@ describe('fold placement', () => {
     // The header row owns the wordmark and the fold, and auto margin pushes
     // the fold to the rail boundary instead of pinning it beside the logo.
     const row =
-      /<div className="flex h-14 shrink-0 items-center gap-2 pl-4 pr-3">([\s\S]*?)<\/div>/.exec(
+      /<div className="flex h-14 shrink-0 items-center gap-2 ps-4 pe-3">([\s\S]*?)<\/div>/.exec(
         rail,
       );
     expect(row, 'the rail’s header row').not.toBeNull();
     expect(row![1]).toContain('testId="pro-nav-home"');
     expect(row![1]).toContain('testId="pro-nav-collapse"');
-    expect(row![1]).toContain('className="ml-auto"');
+    expect(row![1]).toContain('className="ms-auto"');
     expect(row![1].indexOf('pro-nav-collapse')).toBeGreaterThan(row![1].indexOf('pro-nav-home'));
 
     // And it is the same button the other two panes fold with — one fold
@@ -667,7 +667,7 @@ describe('fold placement', () => {
     expect(mini).toContain('onClick={onToggleCollapsed}');
     // The mark, not the wordmark: 60px holds the square logo only.
     expect(mini).toContain('testId="pro-nav-home-mini"');
-    expect(mini).toContain('brand.markSrc');
+    expect(mini).toContain('AlostadMark');
     // The strip is the list of destinations, and saved courses are not one any
     // more: the drawer is gone, so there is no glyph that opens it.
     expect(mini).not.toContain('pro-nav-mini-saved');

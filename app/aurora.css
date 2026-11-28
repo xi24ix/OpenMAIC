@@ -1287,3 +1287,17 @@
     height: 44px;
   }
 }
+
+/* Phone lesson-plan drawer: its close control is a full touch target. */
+@media (max-width: 1100px) {
+  .aurora-plan-collapse {
+    width: 44px;
+    height: 44px;
+    margin-block: -8px;
+  }
+
+  .aurora-plan-collapse svg {
+    width: 18px;
+    height: 18px;
+  }
+}

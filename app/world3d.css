@@ -1487,15 +1487,17 @@ html.voxel-style .ws-root:has(> .ws-pane-row > .ws-home-surface) {
 /* popovers center in the viewport at every size: trigger-anchored panels
    hug the composer's side chips, while dialogs (curriculum) sit centered —
    they must match (Radix portals to body, so scope by the style class +
-   its popper wrapper) */
-html.voxel-style [data-radix-popper-content-wrapper] {
+   its popper wrapper). Popovers only (`role="dialog"`): dropdown menus,
+   selects and tooltips — the workspace rail's and the account's among them —
+   stay anchored to what opened them. */
+html.voxel-style [data-radix-popper-content-wrapper]:has(> [role='dialog']) {
   position: fixed !important;
   left: 50% !important;
   top: 50% !important;
   transform: translate(-50%, -50%) !important;
   max-width: min(calc(100vw - 24px), 480px);
 }
-html.voxel-style [data-radix-popper-content-wrapper] > * {
+html.voxel-style [data-radix-popper-content-wrapper]:has(> [role='dialog']) > * {
   max-height: min(72dvh, 560px);
 }
 

@@ -878,7 +878,19 @@
     "aiGrading": "الذكاء الاصطناعي يصحح...",
     "aiGradingWait": "يرجى الانتظار، جارٍ تحليل إجاباتك",
     "quizReport": "تقرير الاختبار",
-    "retry": "إعادة المحاولة"
+    "retry": "إعادة المحاولة",
+    "questionsCounted": "{{count}} سؤال",
+    "questionsCounted_one": "سؤال واحد",
+    "questionsCounted_two": "سؤالان",
+    "questionsCounted_few": "{{count}} أسئلة",
+    "questionsCounted_many": "{{count}} سؤالًا",
+    "questionsCounted_other": "{{count}} سؤال",
+    "pointsCounted": "{{count}} نقطة",
+    "pointsCounted_one": "نقطة واحدة",
+    "pointsCounted_two": "نقطتان",
+    "pointsCounted_few": "{{count}} نقاط",
+    "pointsCounted_many": "{{count}} نقطة",
+    "pointsCounted_other": "{{count}} نقطة"
   },
   "roundtable": {
     "teacher": "المعلّم",

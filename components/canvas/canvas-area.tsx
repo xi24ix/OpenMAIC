@@ -621,7 +621,11 @@ function StageViewport({
   if (stacked) {
     return (
       <div
-        className={cn(aurora && 'aurora-stage-viewport', 'aspect-[16/9] w-full shrink-0', className)}
+        className={cn(
+          aurora && 'aurora-stage-viewport',
+          'aspect-[16/9] w-full shrink-0',
+          className,
+        )}
         onClick={onClick}
       >
         {children}

@@ -1411,7 +1411,8 @@ export function Roundtable({
               {!overStage &&
                 !isInputOpen &&
                 !isVoiceOpen &&
-                !bubbleRole &&
+                // Only the learner's own bubble is drawn in this card.
+                bubbleRole !== 'user' &&
                 !thinkingState &&
                 !isCueUser &&
                 !showSuggestedReplies && (
