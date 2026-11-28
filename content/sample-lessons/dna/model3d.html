@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الحلزون المزدوج: اضغط درجة من السلّم</title>
+<style>
+  :root {
+    --bg: #f7fafc;
+    --surface: #ffffff;
+    --ink: #0d2b36;
+    --muted: #4b6470;
+    --line: rgba(13, 43, 54, .13);
+    --teal: #0b7a75;
+    --coral: #b93a1f;
+    --violet: #6d4ae0;
+    --amber: #9a6700;
+    --base-a: #ff8a6b;
+    --base-t: #f6b73c;
+    --base-c: #a996f7;
+    --base-g: #4cc9b8;
+    --ok: #0b7a75;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+  .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+  /* ---------- frame: phone first, one column ---------- */
+  #experiment {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+    background:
+      radial-gradient(70% 50% at 50% 0%, rgba(76, 201, 184, .14), transparent 70%),
+      radial-gradient(70% 50% at 50% 100%, rgba(169, 150, 247, .16), transparent 70%),
+      var(--bg);
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(13, 43, 54, .07);
+  }
+
+  /* task */
+  #task { padding: 10px 14px; min-width: 0; }
+  .eyebrow { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; line-height: 1.4; }
+  #task h1 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.4; }
+  #task-text { margin: 4px 0 8px; font-size: 15px; line-height: 1.55; }
+  .goals { display: flex; gap: 8px; flex-wrap: wrap; }
+  .goal {
+    flex: 1 1 0; min-width: 0; min-height: 40px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 4px 10px; border-radius: 12px;
+    border: 1.5px dashed rgba(13, 43, 54, .28); color: var(--muted); font-weight: 700;
+    transition: background-color .2s ease-out, border-color .2s ease-out, color .2s ease-out;
+  }
+  .goal .mark { inline-size: 20px; block-size: 20px; border-radius: 50%; border: 2px solid currentColor; display: grid; place-items: center; flex: none; }
+  .goal .mark svg { inline-size: 13px; block-size: 13px; opacity: 0; }
+  .goal.done { border-style: solid; border-color: var(--ok); background: rgba(11, 122, 117, .09); color: var(--ok); }
+  .goal.done .mark { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .goal.done .mark svg { opacity: 1; }
+  #success { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: rgba(11, 122, 117, .1); color: #075e5a; font-weight: 700; font-size: 15px; }
+
+  /* stage */
+  #stage {
+    position: relative; min-height: 0; min-width: 0; overflow: hidden;
+    border-radius: 18px; border: 1px solid var(--line);
+    background:
+      radial-gradient(60% 60% at 50% 50%, #ffffff 0%, rgba(255, 255, 255, .5) 60%, transparent 100%),
+      linear-gradient(rgba(13, 43, 54, .025), rgba(13, 43, 54, .025));
+    background-image:
+      radial-gradient(rgba(13, 43, 54, .07) 1px, transparent 1.4px),
+      radial-gradient(60% 60% at 50% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 100%);
+    background-size: 22px 22px, 100% 100%;
+  }
+  #scene { position: absolute; inset: 0; }
+  #scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #scene canvas.over-pair { cursor: pointer; }
+  #scene canvas:active { cursor: grabbing; }
+  #scene:focus-visible { outline-offset: -4px; }
+
+  #labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .tag {
+    position: absolute; left: 0; top: 0; will-change: transform;
+    padding: 1px 9px; border-radius: 999px; font-weight: 800; font-size: 14px; line-height: 1.5;
+    background: rgba(255, 255, 255, .92); border: 1px solid var(--line); color: var(--ink);
+    direction: ltr; white-space: nowrap;
+  }
+  .tag.end { color: var(--muted); font-size: 14px; }
+  .tag.base { font-size: 17px; padding: 1px 11px; border: 2px solid var(--ink); box-shadow: 0 4px 12px rgba(13, 43, 54, .18); }
+  .tag.off { opacity: 0; }
+
+  #hint {
+    position: absolute; z-index: 2; inset-inline: 8px; bottom: 8px; margin: 0 auto; max-inline-size: 360px;
+    padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .9); border: 1px solid var(--line);
+    text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; pointer-events: none;
+    transition: opacity .4s ease-out;
+  }
+  #hint.seen { opacity: 0; }
+
+  #tools { position: absolute; z-index: 3; top: 8px; inset-inline-end: 8px; display: flex; gap: 6px; }
+  .icon-btn {
+    inline-size: 44px; block-size: 44px; display: grid; place-items: center; padding: 0;
+    border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .94); cursor: pointer; color: var(--ink);
+    transition: background-color .15s ease-out, transform .15s ease-out;
+  }
+  .icon-btn:hover { background: #eef6f6; }
+  .icon-btn:active { transform: scale(.94); }
+  .icon-btn[aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .icon-btn svg { inline-size: 20px; block-size: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  #scene-status {
+    position: absolute; z-index: 3; inset-inline: 12px; top: 50%; transform: translateY(-50%);
+    margin-inline: auto; max-inline-size: 420px; padding: 14px; text-align: center;
+  }
+  #scene-status p { margin: 0; }
+  .status-title { font-size: 16px; font-weight: 800; margin-block-end: 4px; }
+  .spinner { inline-size: 34px; block-size: 34px; margin: 0 auto 10px; border-radius: 50%; border: 3px solid rgba(13, 43, 54, .12); border-top-color: var(--teal); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* fallback ladder: the same task without 3D */
+  #ladder { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; }
+  #experiment[data-mode="fallback"] #ladder { display: block; }
+  #experiment[data-mode="fallback"] #tools, #experiment[data-mode="fallback"] #hint { display: none; }
+  #ladder-note { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 14px; }
+  #ladder ol { list-style: none; margin: 0 auto; padding: 0; max-inline-size: 320px; display: grid; gap: 6px; }
+  .rung {
+    inline-size: 100%; min-block-size: 44px; display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center;
+    padding: 0 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+    direction: ltr;
+  }
+  .rung .b { block-size: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+  .rung .hb { text-align: center; color: var(--muted); font-weight: 800; letter-spacing: 1px; }
+  .rung[aria-pressed="true"] { border: 2px solid var(--ink); }
+
+  /* pair card */
+  #info-card { padding: 10px 14px 12px; min-width: 0; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #card-title { margin: 0; font-size: 17px; font-weight: 800; }
+  #card-step { color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  #card-empty { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin-block-start: 6px; }
+  .base { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .base .letter {
+    inline-size: 46px; block-size: 46px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    font-size: 24px; font-weight: 800; color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  }
+  .base .name { font-weight: 800; font-size: 15px; line-height: 1.3; }
+  .base .kind { color: var(--muted); font-size: 14px; line-height: 1.35; }
+  .base-text { min-width: 0; }
+  .bonds { display: grid; gap: 4px; justify-items: center; }
+  .bonds i { display: block; inline-size: 34px; block-size: 0; border-top: 4px dashed var(--violet); }
+  .bonds.two i { border-top-color: var(--coral); }
+  #bond-text { margin: 6px 0 0; font-weight: 700; font-size: 15px; }
+  #bond-text b { color: var(--violet); }
+  #bond-text.two b { color: var(--coral); }
+
+  /* teacher pointer */
+  .teach-hl { outline: 3px solid var(--violet) !important; outline-offset: 3px; animation: teachPulse 1.1s ease-out infinite; }
+  @keyframes teachPulse { 0% { box-shadow: 0 0 0 0 rgba(109, 74, 224, .45); } 100% { box-shadow: 0 0 0 14px rgba(109, 74, 224, 0); } }
+  .teach-tip {
+    position: fixed; z-index: 20; max-inline-size: min(300px, calc(100vw - 24px)); padding: 8px 12px; border-radius: 12px;
+    background: var(--violet); color: #fff; font-weight: 700; font-size: 15px; line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(13, 43, 54, .25); pointer-events: none;
+  }
+
+  @media (max-width: 379px) {
+    #task h1 { font-size: 16px; }
+    .base .letter { inline-size: 40px; block-size: 40px; font-size: 21px; }
+    .bonds i { inline-size: 26px; }
+    .goal { padding-inline: 6px; gap: 6px; }
+  }
+  @media (max-height: 680px) and (max-width: 719px) {
+    .eyebrow { display: none; }
+    #task-text { margin-block: 2px 6px; font-size: 14px; }
+    #task { padding-block: 8px; }
+    .base .kind { display: none; }
+  }
+
+  /* ---------- wide: side column on the right (reading start), model on the left ---------- */
+  @media (min-width: 720px), (min-width: 560px) and (max-height: 520px) {
+    #experiment {
+      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 12px; padding: 12px;
+    }
+    #task { grid-column: 1; grid-row: 1; padding: 16px 18px; }
+    #info-card { grid-column: 1; grid-row: 2; align-self: start; padding: 16px 18px; overflow-y: auto; max-height: 100%; }
+    #stage { grid-column: 2; grid-row: 1 / span 2; }
+    #task h1 { font-size: 20px; }
+    #task-text { font-size: 16px; }
+    .goals { flex-direction: column; }
+    .goal { min-height: 44px; justify-content: flex-start; }
+    #card-title { font-size: 19px; }
+    .pair { grid-template-columns: 1fr; gap: 10px; }
+    .bonds { grid-auto-flow: column; justify-content: start; padding-inline-start: 14px; }
+    .bonds i { inline-size: 0; block-size: 26px; border-top: 0; border-inline-start: 4px dashed var(--violet); }
+    .bonds.two i { border-inline-start-color: var(--coral); }
+    .base .name { font-size: 16px; }
+    #tools { flex-direction: column; top: 12px; inset-inline-end: 12px; }
+  }
+  @media (min-width: 560px) and (max-height: 520px) {
+    #experiment { gap: 8px; padding: 8px; }
+    #task, #info-card { padding: 10px 14px; }
+    .eyebrow, #task-text { display: none; }
+    .goals { flex-direction: row; }
+    .goal { min-height: 44px; }
+    .pair { grid-template-columns: 1fr auto 1fr; }
+    .bonds { grid-auto-flow: row; padding: 0; }
+    .bonds i { inline-size: 26px; block-size: 0; border-inline-start: 0; border-top: 4px dashed var(--violet); }
+    .bonds.two i { border-top-color: var(--coral); }
+    .base .kind { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="experiment" data-mode="loading">
+  <section id="task" class="panel" aria-label="المهمة">
+    <p class="eyebrow">مجسّم ثلاثي الأبعاد</p>
+    <h1>الحلزون المزدوج للـ <span class="ltr">DNA</span></h1>
+    <p id="task-text">اضغط درجات السلّم حتى تجد زوجًا من كل نوع، وقارن عدد الروابط بينهما.</p>
+    <div class="goals" role="list">
+      <div class="goal" id="goal-at" role="listitem"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>زوج <span class="ltr">A–T</span></span></div>
+      <div class="goal" id="goal-cg" role="listitem"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>زوج <span class="ltr">C–G</span></span></div>
+    </div>
+    <p id="success" role="status" hidden></p>
+  </section>
+
+  <section id="stage" aria-label="المجسّم">
+    <div id="scene" tabindex="0" role="application" aria-label="نموذج ثلاثي الأبعاد لجزيء DNA: شريطان يلتفّان حول محور واحد وبينهما أزواج من القواعد. اسحب للتدوير، واستعمل السهمين للأعلى وللأسفل لاختيار زوج، وعلامتي الجمع والطرح للتقريب."></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="ladder" aria-label="أزواج القواعد">
+      <p id="ladder-note">الأزواج من أعلى الجزيء إلى أسفله. اضغط أي زوج.</p>
+      <ol id="ladder-list"></ol>
+    </div>
+    <div id="scene-status" class="panel" role="status">
+      <div class="spinner" id="status-spinner"></div>
+      <p class="status-title" id="status-title">جارٍ تجهيز المجسّم…</p>
+      <p id="status-text"></p>
+    </div>
+    <p id="hint">اسحب لتدوير الجزيء، واضغط أي درجة لتتعرّف عليها.</p>
+    <div id="tools" role="group" aria-label="التحكم في المنظر">
+      <button type="button" class="icon-btn" id="spin-btn" aria-pressed="true" aria-label="إيقاف الدوران التلقائي" title="الدوران التلقائي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg></button>
+      <button type="button" class="icon-btn" id="zoom-in-btn" aria-label="تقريب" title="تقريب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" class="icon-btn" id="zoom-out-btn" aria-label="إبعاد" title="إبعاد"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button type="button" class="icon-btn" id="reset-btn" aria-label="إعادة المنظر" title="إعادة المنظر"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg></button>
+    </div>
+  </section>
+
+  <section id="info-card" class="panel" aria-live="polite" aria-label="الزوج المحدّد">
+    <div class="card-head">
+      <h2 id="card-title">اضغط درجة من السلّم</h2>
+      <span id="card-step"></span>
+    </div>
+    <p id="card-empty">كل درجة زوج من قاعدتين متقابلتين، واحدة من كل شريط.</p>
+    <div id="card-body" hidden>
+      <div class="pair">
+        <div class="base" id="base-1"><span class="letter ltr" id="b1-letter"></span><div class="base-text"><div class="name" id="b1-name"></div><div class="kind" id="b1-kind"></div></div></div>
+        <div class="bonds" id="bonds" aria-hidden="true"></div>
+        <div class="base" id="base-2"><span class="letter ltr" id="b2-letter"></span><div class="base-text"><div class="name" id="b2-name"></div><div class="kind" id="b2-kind"></div></div></div>
+      </div>
+      <p id="bond-text"></p>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="widget-config">{"type":"visualization3d","visualizationType":"biology","title":"الحلزون المزدوج","objects":["sugar-phosphate backbone","base pairs A-T","base pairs C-G","hydrogen bonds","5' and 3' ends"],"interactions":["rotate","zoom","tap a base pair","find one pair of each kind"]}</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/interactive/three@0.160.0/build/three.module.js",
+    "three/addons/": "/vendor/interactive/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<!-- Core: data, task, card, ladder fallback, classroom protocol. Works without the 3D layer. -->
+<script>
+(function () {
+  'use strict';
+  document.addEventListener('DOMContentLoaded', function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var app = $('experiment');
+
+    /* Strand 1 reads 5′ → 3′ from top to bottom; strand 2 is its complement, antiparallel. */
+    var SEQ = 'ATGCGTACGATCCGTAAGCT';
+    var PAIR = { A: 'T', T: 'A', C: 'G', G: 'C' };
+    var BASES = {
+      A: { name: 'الأدينين', kind: 'بيورين: حلقتان', color: '#ff8a6b' },
+      T: { name: 'الثايمين', kind: 'بيريميدين: حلقة واحدة', color: '#f6b73c' },
+      C: { name: 'السيتوسين', kind: 'بيريميدين: حلقة واحدة', color: '#a996f7' },
+      G: { name: 'الجوانين', kind: 'بيورين: حلقتان', color: '#4cc9b8' }
+    };
+    var pairs = SEQ.split('').map(function (b, i) {
+      var c = PAIR[b];
+      return { index: i, b1: b, b2: c, kind: (b === 'A' || b === 'T') ? 'AT' : 'CG', bonds: (b === 'A' || b === 'T') ? 2 : 3 };
+    });
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+    var state = { selected: -1, found: { AT: false, CG: false }, spin: !reduce };
+    var hooks = { select: null, spin: null, reset: null, zoom: null };
+    var sceneOk = false, sceneDead = false;
+
+    function ltr(text) { var s = document.createElement('span'); s.className = 'ltr'; s.dir = 'ltr'; s.textContent = text; return s; }
+
+    function renderGoals() {
+      $('goal-at').classList.toggle('done', state.found.AT);
+      $('goal-cg').classList.toggle('done', state.found.CG);
+      var done = state.found.AT && state.found.CG;
+      var s = $('success');
+      if (done) {
+        s.hidden = false;
+        s.textContent = '';
+        s.appendChild(document.createTextNode('أحسنت! '));
+        s.appendChild(ltr('A–T'));
+        s.appendChild(document.createTextNode(' برابطتين و'));
+        s.appendChild(ltr('C–G'));
+        s.appendChild(document.createTextNode(' بثلاث. وانظر إلى الطرفين: حيث يبدأ شريط بالطرف '));
+        s.appendChild(ltr('5′'));
+        s.appendChild(document.createTextNode(' يبدأ الآخر بالطرف '));
+        s.appendChild(ltr('3′'));
+        s.appendChild(document.createTextNode('.'));
+      } else s.hidden = true;
+    }
+
+    function fillBase(prefix, letter) {
+      var info = BASES[letter];
+      var el = $(prefix + '-letter');
+      el.textContent = letter; el.style.background = info.color;
+      $(prefix + '-name').textContent = info.name;
+      $(prefix + '-kind').textContent = info.kind;
+    }
+
+    function renderCard() {
+      var i = state.selected;
+      var title = $('card-title'), step = $('card-step');
+      if (i < 0) {
+        title.textContent = 'اضغط درجة من السلّم';
+        step.textContent = '';
+        $('card-empty').hidden = false; $('card-body').hidden = true;
+        return;
+      }
+      var pr = pairs[i];
+      title.textContent = 'زوج ';
+      title.appendChild(ltr(pr.b1 + '–' + pr.b2));
+      step.textContent = 'الدرجة ';
+      step.appendChild(ltr(String(i + 1)));
+      step.appendChild(document.createTextNode(' من '));
+      step.appendChild(ltr(String(pairs.length)));
+      $('card-empty').hidden = true; $('card-body').hidden = false;
+      fillBase('b1', pr.b1); fillBase('b2', pr.b2);
+      var bonds = $('bonds');
+      bonds.textContent = '';
+      bonds.className = 'bonds' + (pr.bonds === 2 ? ' two' : '');
+      for (var k = 0; k < pr.bonds; k++) bonds.appendChild(document.createElement('i'));
+      var bt = $('bond-text');
+      bt.className = pr.bonds === 2 ? 'two' : '';
+      bt.textContent = '';
+      var b = document.createElement('b');
+      b.textContent = pr.bonds === 2 ? 'رابطتان هيدروجينيتان' : 'ثلاث روابط هيدروجينية';
+      bt.appendChild(b);
+      bt.appendChild(document.createTextNode(pr.bonds === 2
+        ? ' تربطان القاعدتين. بيورين كبير يقابل بيريميدين صغيرًا.'
+        : ' تربط القاعدتين، فهذا الزوج أمتن من زوج '));
+      if (pr.bonds === 3) { bt.appendChild(ltr('A–T')); bt.appendChild(document.createTextNode('.')); }
+    }
+
+    function renderLadder() {
+      var items = $('ladder-list').querySelectorAll('.rung');
+      for (var i = 0; i < items.length; i++) items[i].setAttribute('aria-pressed', i === state.selected ? 'true' : 'false');
+    }
+
+    /* opts.teacher: a demonstration by the teacher does not tick the learner's goals. */
+    function select(i, opts) {
+      opts = opts || {};
+      if (typeof i !== 'number' || !(i >= -1 && i < pairs.length)) return false;
+      state.selected = i;
+      if (i >= 0 && !opts.teacher) {
+        var kind = pairs[i].kind;
+        if (!state.found[kind]) { state.found[kind] = true; renderGoals(); }
+      }
+      renderCard(); renderLadder();
+      if (hooks.select) hooks.select(i, { face: !!opts.face });
+      if (i >= 0) hideHint();
+      return true;
+    }
+
+    function setSpin(on) {
+      state.spin = !!on;
+      var b = $('spin-btn');
+      b.setAttribute('aria-pressed', state.spin ? 'true' : 'false');
+      b.setAttribute('aria-label', state.spin ? 'إيقاف الدوران التلقائي' : 'تشغيل الدوران التلقائي');
+      if (hooks.spin) hooks.spin(state.spin);
+    }
+
+    function hideHint() { $('hint').classList.add('seen'); }
+
+    /* fallback ladder (built always, shown only when 3D cannot run) */
+    pairs.forEach(function (pr, i) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'rung'; btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'الدرجة ' + (i + 1) + ': ' + BASES[pr.b1].name + ' مع ' + BASES[pr.b2].name);
+      var a = document.createElement('span'); a.className = 'b'; a.textContent = pr.b1; a.style.background = BASES[pr.b1].color;
+      var h = document.createElement('span'); h.className = 'hb'; h.textContent = pr.bonds === 2 ? '··' : '···';
+      var c = document.createElement('span'); c.className = 'b'; c.textContent = pr.b2; c.style.background = BASES[pr.b2].color;
+      btn.appendChild(a); btn.appendChild(h); btn.appendChild(c);
+      btn.addEventListener('click', function () { select(i); });
+      li.appendChild(btn); $('ladder-list').appendChild(li);
+    });
+
+    $('spin-btn').addEventListener('click', function () { setSpin(!state.spin); });
+    $('zoom-in-btn').addEventListener('click', function () { if (hooks.zoom) hooks.zoom(0.82); });
+    $('zoom-out-btn').addEventListener('click', function () { if (hooks.zoom) hooks.zoom(1.22); });
+    $('reset-btn').addEventListener('click', function () { select(-1); if (hooks.reset) hooks.reset(); });
+    $('scene').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var n = state.selected < 0 ? 0 : state.selected + (e.key === 'ArrowDown' ? 1 : -1);
+        select(Math.max(0, Math.min(pairs.length - 1, n)), { face: true });
+      } else if (e.key === '+' || e.key === '=') { if (hooks.zoom) hooks.zoom(0.85); }
+      else if (e.key === '-') { if (hooks.zoom) hooks.zoom(1.18); }
+    });
+
+    function sceneReady() { sceneOk = true; app.setAttribute('data-mode', 'ready'); $('scene-status').hidden = true; }
+    function sceneFailed(kind) {
+      if (sceneOk && kind !== 'lost') return;
+      sceneDead = true; app.setAttribute('data-mode', 'fallback');
+      $('status-spinner').hidden = true;
+      $('scene-status').hidden = true;
+      $('ladder-note').textContent = kind === 'lost'
+        ? 'توقّف عرض المجسّم مؤقتًا. تابع المهمة من قائمة الأزواج: اضغط أي زوج.'
+        : 'تعذّر عرض المجسّم ثلاثي الأبعاد على هذا الجهاز. تابع المهمة من قائمة الأزواج من أعلى الجزيء إلى أسفله.';
+      renderLadder();
+    }
+    function sceneRestored() { sceneDead = false; app.setAttribute('data-mode', 'ready'); }
+    setTimeout(function () { if (!sceneOk && !sceneDead) sceneFailed('timeout'); }, 12000);
+
+    /* ----- classroom protocol ----- */
+    function findTarget(sel) { try { return typeof sel === 'string' ? document.querySelector(sel) : null; } catch (e) { return null; } }
+    function teach(sel, content, ms) {
+      var el = findTarget(sel); if (!el) return;
+      el.classList.add('teach-hl');
+      var tip = null;
+      if (typeof content === 'string' && content.trim()) {
+        tip = document.createElement('div'); tip.className = 'teach-tip'; tip.setAttribute('dir', 'auto'); tip.textContent = content;
+        document.body.appendChild(tip);
+        var r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+        var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+        var big = r.height > vh * 0.6;
+        var x = Math.max(8, Math.min(vw - tw - 8, r.left + r.width / 2 - tw / 2));
+        var y = big ? Math.max(8, r.top + 12) : (r.bottom + 10 + th <= vh - 8 ? r.bottom + 10 : Math.max(8, r.top - th - 10));
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      }
+      setTimeout(function () { el.classList.remove('teach-hl'); if (tip && tip.parentNode) tip.parentNode.removeChild(tip); }, ms);
+    }
+    /* The pair of that kind nearest the middle of the molecule: the easiest to see. */
+    function nearestOf(kind) {
+      var best = -1, mid = (pairs.length - 1) / 2;
+      for (var i = 0; i < pairs.length; i++) if (pairs[i].kind === kind && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+      return best;
+    }
+    /* state: { focus: 'AT' | 'CG' | <1-based index> | null, spin: bool, reset: true } */
+    function applyState(s) {
+      if (!s || typeof s !== 'object') return;
+      if (s.reset) { select(-1, { teacher: true }); if (hooks.reset) hooks.reset(); }
+      if ('spin' in s) setSpin(s.spin === true || s.spin === 'true');
+      if ('focus' in s) {
+        var f = s.focus;
+        if (f === null || f === '' || f === 'none') select(-1, { teacher: true });
+        else if (f === 'AT' || f === 'CG') select(nearestOf(f), { teacher: true, face: true });
+        else if (isFinite(Number(f))) select(Math.round(Number(f)) - 1, { teacher: true, face: true });
+      }
+    }
+    window.addEventListener('message', function (event) {
+      var data = event.data || {};
+      switch (data.type) {
+        case 'SET_WIDGET_STATE': applyState(data.state); break;
+        case 'HIGHLIGHT_ELEMENT': teach(data.target, data.content, 2600); break;
+        case 'ANNOTATE_ELEMENT': teach(data.target, data.content, 4000); break;
+        case 'REVEAL_ELEMENT': { var el = findTarget(data.target); if (el) { el.hidden = false; el.removeAttribute('hidden'); } break; }
+      }
+    });
+
+    renderGoals(); renderCard();
+    window.DnaCore = {
+      pairs: pairs, state: state, hooks: hooks, reduce: reduce, bases: BASES,
+      select: select, hideHint: hideHint, setSpin: setSpin,
+      sceneReady: sceneReady, sceneFailed: sceneFailed, sceneRestored: sceneRestored, applyState: applyState
+    };
+    if (window.__dnaQueue) { window.__dnaQueue.forEach(applyState); window.__dnaQueue = null; }
+  });
+  /* Messages that arrive before DOMContentLoaded are queued and replayed. */
+  window.__dnaQueue = [];
+  window.addEventListener('message', function early(event) {
+    var d = event.data || {};
+    if (window.DnaCore) { window.removeEventListener('message', early); return; }
+    if (d.type === 'SET_WIDGET_STATE' && window.__dnaQueue) window.__dnaQueue.push(d.state);
+  });
+})();
+</script>
+
+<script nomodule>
+  document.addEventListener('DOMContentLoaded', function () { if (window.DnaCore) window.DnaCore.sceneFailed('nomodule'); });
+</script>
+
+<!-- 3D layer: three.js from the deployment (import map above). -->
+<script type="module">
+async function main() {
+  if (!window.DnaCore && document.readyState !== 'complete') {
+    await new Promise((resolve) => {
+      document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      window.addEventListener('load', resolve, { once: true });
+    });
+  }
+  const core = window.DnaCore;
+  if (!core) return;
+
+  function hasWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return false;
+      const lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      return true;
+    } catch (e) { return false; }
+  }
+  if (!hasWebGL()) { core.sceneFailed('webgl'); return; }
+
+  let THREE, OrbitControls;
+  try {
+    THREE = await import('three');
+    ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  } catch (e) { core.sceneFailed('load'); return; }
+
+  const container = document.getElementById('scene');
+  const labelsEl = document.getElementById('labels');
+  const reduce = core.reduce;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) { core.sceneFailed('webgl'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  container.appendChild(canvas);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfd9e0, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(5, 8, 10); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xe6e0ff, 0.9); fill.position.set(-6, -3, 4); scene.add(fill);
+
+  /* ---------- geometry: B-DNA proportions (1 unit ≈ 1 nm) ---------- */
+  const pairs = core.pairs;
+  const N = pairs.length;
+  const RISE = 0.34, TWIST = (2 * Math.PI) / 10.5, R = 1.0;
+  const GROOVE = Math.PI * 0.80;      // strand 2 sits 144° round from strand 1: minor and major grooves
+  const H = (N - 1) * RISE;
+  const yAt = (i) => H / 2 - i * RISE;
+  const angle1 = (i) => i * TWIST;
+  const angle2 = (i) => i * TWIST + GROOVE;
+  const onHelix = (a, y, r = R) => new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));
+
+  const orient = new THREE.Group();   // lays the helix horizontally on wide stages
+  const spin = new THREE.Group();     // turns round the helix axis
+  orient.add(spin); scene.add(orient);
+
+  const STRAND1 = 0x0d2b36, STRAND2 = 0x5b6b9a;
+  const backboneMat1 = new THREE.MeshStandardMaterial({ color: STRAND1, roughness: 0.45, metalness: 0.05, transparent: true });
+  const backboneMat2 = new THREE.MeshStandardMaterial({ color: STRAND2, roughness: 0.45, metalness: 0.05, transparent: true });
+
+  function strandCurve(angleFn) {
+    const pts = [];
+    const steps = (N - 1) * 6;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / 6;
+      pts.push(onHelix(angleFn(0) + t * TWIST, H / 2 - t * RISE));
+    }
+    return new THREE.CatmullRomCurve3(pts);
+  }
+  spin.add(new THREE.Mesh(new THREE.TubeGeometry(strandCurve(angle1), (N - 1) * 8, 0.085, 10, false), backboneMat1));
+  spin.add(new THREE.Mesh(new THREE.TubeGeometry(strandCurve(angle2), (N - 1) * 8, 0.085, 10, false), backboneMat2));
+
+  const nodeGeo = new THREE.SphereGeometry(0.17, 20, 14);
+  const baseGeo = new THREE.CylinderGeometry(0.11, 0.11, 1, 16);
+  const bondGeo = new THREE.SphereGeometry(0.045, 10, 8);
+  const pickGeo = new THREE.CylinderGeometry(0.26, 0.26, 1, 8);
+  const bondMat = new THREE.MeshBasicMaterial({ color: 0x6d4ae0, transparent: true });
+  const pickMat = new THREE.MeshBasicMaterial({ visible: false });
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  function cylinderBetween(geo, mat, a, b) {
+    const m = new THREE.Mesh(geo, mat);
+    const d = new THREE.Vector3().subVectors(b, a);
+    m.scale.set(1, d.length(), 1);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(UP, d.normalize());
+    return m;
+  }
+
+  const rungs = [];
+  const pickables = [];
+  pairs.forEach((pr, i) => {
+    const y = yAt(i);
+    const p1 = onHelix(angle1(i), y), p2 = onHelix(angle2(i), y);
+    const n1 = new THREE.Mesh(nodeGeo, backboneMat1); n1.position.copy(p1); spin.add(n1);
+    const n2 = new THREE.Mesh(nodeGeo, backboneMat2); n2.position.copy(p2); spin.add(n2);
+    // Purines (A, G) are the longer half of the rung; a small gap in the middle holds the hydrogen bonds.
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = dir.length(); dir.normalize();
+    const purine1 = pr.b1 === 'A' || pr.b1 === 'G';
+    const inner = len - 0.34;                       // between the backbone spheres
+    const gap = 0.16;
+    const l1 = (inner - gap) * (purine1 ? 0.56 : 0.44);
+    const s1 = p1.clone().addScaledVector(dir, 0.17);
+    const e1 = s1.clone().addScaledVector(dir, l1);
+    const s2 = e1.clone().addScaledVector(dir, gap);
+    const e2 = p2.clone().addScaledVector(dir, -0.17);
+    const mat1 = new THREE.MeshStandardMaterial({ color: core.bases[pr.b1].color, roughness: 0.5, transparent: true, emissive: 0x000000 });
+    const mat2 = new THREE.MeshStandardMaterial({ color: core.bases[pr.b2].color, roughness: 0.5, transparent: true, emissive: 0x000000 });
+    const h1 = cylinderBetween(baseGeo, mat1, s1, e1); spin.add(h1);
+    const h2 = cylinderBetween(baseGeo, mat2, s2, e2); spin.add(h2);
+    // The hydrogen bonds: two or three dots across the gap, stacked along the helix axis.
+    const mid = e1.clone().addScaledVector(dir, gap / 2);
+    const bonds = [];
+    for (let k = 0; k < pr.bonds; k++) {
+      const off = (k - (pr.bonds - 1) / 2) * 0.085;
+      const dot = new THREE.Mesh(bondGeo, bondMat); dot.position.copy(mid).add(new THREE.Vector3(0, off, 0));
+      spin.add(dot); bonds.push(dot);
+    }
+    const pick = cylinderBetween(pickGeo, pickMat, p1, p2); pick.userData.index = i; spin.add(pick); pickables.push(pick);
+    rungs.push({ h1, h2, mat1, mat2, bonds, c1: s1.clone().lerp(e1, 0.5), c2: s2.clone().lerp(e2, 0.5), mid, angleMid: Math.atan2(mid.z, mid.x) });
+  });
+
+  /* ---------- labels: 5′/3′ ends and the selected pair's letters ---------- */
+  function makeTag(cls, text) { const t = document.createElement('span'); t.className = 'tag ' + cls; t.textContent = text; labelsEl.appendChild(t); return t; }
+  const ends = [
+    { tag: makeTag('end', '5′'), pos: onHelix(angle1(0), yAt(0) + 0.5, R * 1.25) },
+    { tag: makeTag('end', '3′'), pos: onHelix(angle1(N - 1), yAt(N - 1) - 0.5, R * 1.25) },
+    { tag: makeTag('end', '3′'), pos: onHelix(angle2(0), yAt(0) + 0.5, R * 1.25) },
+    { tag: makeTag('end', '5′'), pos: onHelix(angle2(N - 1), yAt(N - 1) - 0.5, R * 1.25) }
+  ];
+  const sel1 = makeTag('base off', ''), sel2 = makeTag('base off', '');
+
+  /* ---------- camera and controls ---------- */
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = !reduce; controls.dampingFactor = 0.08;
+  controls.enablePan = false; controls.rotateSpeed = 0.8;
+  let fitDistance = 12;
+  let horizontal = false;
+
+  function layout() {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const wasHorizontal = horizontal;
+    horizontal = camera.aspect > 1.15;
+    orient.rotation.z = horizontal ? Math.PI / 2 : 0;
+    const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const long = H / 2 + 0.9, short = R + 0.5;
+    const halfH = horizontal ? short : long, halfW = horizontal ? long : short;
+    fitDistance = Math.max(halfH / vHalf, halfW / (vHalf * camera.aspect)) * 1.04 + R;
+    controls.minDistance = fitDistance * 0.35; controls.maxDistance = fitDistance * 1.8;
+    camera.updateProjectionMatrix();
+    if (wasHorizontal !== horizontal || !camera.userData.placed) resetView();
+  }
+  function resetView() {
+    camera.position.set(0, 0, fitDistance); camera.userData.placed = true;
+    controls.target.set(0, 0, 0); camera.lookAt(0, 0, 0); controls.update();
+  }
+
+  /* ---------- selection ---------- */
+  let selected = -1;
+  let spinOn = core.state.spin;
+  let faceTarget = null;   // spin.rotation.y to turn to
+  function paint() {
+    rungs.forEach((r, i) => {
+      const on = selected < 0 || i === selected;
+      const op = on ? 1 : 0.28;
+      r.mat1.opacity = op; r.mat2.opacity = op;
+      r.mat1.depthWrite = on; r.mat2.depthWrite = on;
+      const em = i === selected ? 0x2a2a2a : 0x000000;
+      r.mat1.emissive.setHex(em); r.mat2.emissive.setHex(em);
+      const s = i === selected ? 1.6 : 1;
+      r.h1.scale.x = r.h1.scale.z = s; r.h2.scale.x = r.h2.scale.z = s;
+      r.bonds.forEach((d) => { d.scale.setScalar(i === selected ? 1.5 : 1); });
+    });
+    const dim = selected >= 0 ? 0.55 : 1;
+    backboneMat1.opacity = dim; backboneMat2.opacity = dim;
+    bondMat.opacity = selected >= 0 ? 0.9 : 0.75;
+    if (selected >= 0) {
+      sel1.textContent = pairs[selected].b1; sel2.textContent = pairs[selected].b2;
+      sel1.style.background = core.bases[pairs[selected].b1].color;
+      sel2.style.background = core.bases[pairs[selected].b2].color;
+      sel1.classList.remove('off'); sel2.classList.remove('off');
+    } else { sel1.classList.add('off'); sel2.classList.add('off'); }
+  }
+  core.hooks.select = (i, opts) => {
+    selected = i; paint();
+    if (i >= 0 && opts && opts.face) {
+      // Turn the helix so this rung faces the camera: its mid angle to +z.
+      const want = rungs[i].angleMid - Math.PI / 2;
+      const cur = spin.rotation.y;
+      let d = ((want - cur) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      faceTarget = cur + d;
+      core.setSpin(false);
+      if (reduce) { spin.rotation.y = faceTarget; faceTarget = null; }
+    }
+  };
+  core.hooks.spin = (on) => { spinOn = on; if (on) faceTarget = null; };
+  core.hooks.reset = () => { resetView(); faceTarget = null; spin.rotation.y = 0; };
+  core.hooks.zoom = (f) => {
+    const d = camera.position.length();
+    const nd = Math.max(controls.minDistance, Math.min(controls.maxDistance, d * f));
+    camera.position.setLength(nd); controls.update();
+  };
+
+  /* ---------- picking: a tap (not a drag) selects the nearest rung under the pointer ---------- */
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function pickAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    return hit ? hit.object.userData.index : -1;
+  }
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; core.hideHint(); });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    down = null;
+    if (moved > 8) return;
+    const i = pickAt(e.clientX, e.clientY);
+    if (i >= 0) { core.setSpin(false); core.select(i); }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || down) return;
+    canvas.classList.toggle('over-pair', pickAt(e.clientX, e.clientY) >= 0);
+  });
+  controls.addEventListener('start', () => { if (spinOn) core.setSpin(false); });
+
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); core.sceneFailed('lost'); });
+  canvas.addEventListener('webglcontextrestored', () => core.sceneRestored());
+
+  /* ---------- loop ---------- */
+  const v = new THREE.Vector3();
+  function place(tag, local) {
+    v.copy(local); spin.localToWorld(v);
+    const depth = v.clone().project(camera);
+    const w = container.clientWidth, h = container.clientHeight;
+    const x = (depth.x * 0.5 + 0.5) * w, y = (-depth.y * 0.5 + 0.5) * h;
+    const tw = tag.offsetWidth, th = tag.offsetHeight;
+    const cx = Math.max(4, Math.min(w - tw - 4, x - tw / 2)), cy = Math.max(4, Math.min(h - th - 4, y - th / 2));
+    tag.style.transform = 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px)';
+    tag.style.visibility = depth.z > 1 ? 'hidden' : 'visible';
+  }
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (spinOn && !reduce) spin.rotation.y += dt * 0.35;
+    if (faceTarget !== null) {
+      const d = faceTarget - spin.rotation.y;
+      if (Math.abs(d) < 0.002) { spin.rotation.y = faceTarget; faceTarget = null; }
+      else spin.rotation.y += d * Math.min(1, dt * 6);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    ends.forEach((e) => place(e.tag, e.pos));
+    if (selected >= 0) {
+      // Letters sit just outside the rung, beyond each backbone sphere.
+      const r = rungs[selected];
+      place(sel1, r.c1.clone().multiplyScalar(1.0).add(new THREE.Vector3(0, 0.32, 0)));
+      place(sel2, r.c2.clone().add(new THREE.Vector3(0, 0.32, 0)));
+    }
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(container);
+  window.addEventListener('resize', layout);
+  paint();
+  if (core.state.selected >= 0) core.hooks.select(core.state.selected, { face: true });
+  core.sceneReady();
+  requestAnimationFrame(frame);
+}
+main().catch(() => { if (window.DnaCore) window.DnaCore.sceneFailed('load'); });
+</script>
+</body>
+</html>

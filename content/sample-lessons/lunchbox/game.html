@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="maic-viewport" content="responsive">
+<title>ابني صندوق الغداء</title>
+<style>
+  :root {
+    --bg: #fff8ef;
+    --card: #ffffff;
+    --line: #ead7c0;
+    --ink: #4a2c1a;
+    --muted: #75523b;
+    --tomato: #e2553a;
+    --tomato-dk: #b93e25;
+    --leaf: #5b9f3f;
+    --leaf-dk: #2f6a1d;
+    --sun: #f2b33d;
+    --berry: #b8507f;
+    --water: #3d8fb8;
+    --shadow: 0 6px 20px rgba(74, 44, 26, .08);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(70% 40% at 90% -8%, rgba(242, 179, 61, .20), transparent 70%),
+      radial-gradient(60% 40% at 0% 105%, rgba(91, 159, 63, .12), transparent 70%),
+      var(--bg);
+    color: var(--ink);
+    font-family: 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; display: inline-block; }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); }
+
+  #app {
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 8px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand svg { width: 38px; height: 38px; flex: none; }
+  .brand h1 { margin: 0; font-size: clamp(18px, 2.2vw, 24px); font-weight: 800; line-height: 1.3; }
+  .hud-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 4px 12px; border-radius: 999px;
+    background: #fdf1e1; font-size: 15px; font-weight: 700;
+  }
+  .pips { display: inline-flex; gap: 6px; }
+  .pip { width: 12px; height: 12px; border-radius: 50%; background: #e7d3bb; }
+  .pip.now { background: transparent; box-shadow: inset 0 0 0 3px var(--ink); }
+  .pip.done { background: var(--leaf); }
+  .star { width: 22px; height: 22px; fill: var(--sun); stroke: #c88a12; stroke-width: 1.2; }
+
+  /* ---------- Scenario ---------- */
+  #scenario {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: #fdebc4; border-color: #edc98a;
+  }
+  #scn-icon { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  #scn-icon svg { width: 30px; height: 30px; }
+  #scn-title { margin: 0; font-size: 18px; font-weight: 800; color: #7a4e00; }
+  #scn-text { margin: 0; font-size: 16px; }
+
+  /* ---------- Stage ---------- */
+  #stage {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "box" "shelf" "meter" "foot";
+  }
+  #box-side { grid-area: box; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  #shelf-side { grid-area: shelf; padding: 12px; min-width: 0; }
+  #foot {
+    grid-area: foot;
+    position: sticky; bottom: 0; z-index: 5;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 248, 239, .96);
+    border: 1.5px solid var(--line); border-radius: 20px;
+    box-shadow: 0 -4px 18px rgba(74, 44, 26, .08);
+  }
+  @media (min-width: 760px) {
+    #stage {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      grid-template-areas: "box shelf" "meter shelf" "foot shelf";
+      align-items: start;
+    }
+    #foot { position: static; box-shadow: var(--shadow); }
+  }
+
+  /* ---------- Lunchbox ---------- */
+  .lunchbox {
+    position: relative;
+    margin-top: 22px;
+    padding: 12px;
+    border-radius: 28px;
+    background: #f5e3cc;
+    border: 3px solid #b07a4f;
+  }
+  .lb-handle {
+    position: absolute; top: -24px; inset-inline-start: 50%;
+    width: 96px; height: 30px; margin-inline-start: -48px;
+    border: 6px solid #8a5a3c; border-bottom: 0; border-radius: 22px 22px 0 0;
+  }
+  #lunchbox.shake { animation: shake .36s ease-out; }
+  .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .slots.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .slots.five .slot { grid-column: span 2; }
+  .slots.five .slot:nth-child(4) { grid-column: 2 / span 2; }
+  .slot {
+    position: relative;
+    min-height: 104px;
+    padding: 8px 6px;
+    border-radius: 18px;
+    border: 2.5px dashed #c9a37e;
+    background: rgba(255, 255, 255, .55);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer;
+    text-align: center;
+    transition: background .2s ease-out, border-color .2s ease-out, transform .15s ease-out;
+  }
+  .slot .plus { width: 30px; height: 30px; stroke: #b08b67; }
+  .slot .hint { font-size: 15px; color: var(--muted); line-height: 1.3; }
+  .slot.armed { border-style: solid; border-color: var(--tomato-dk); background: #fff; }
+  .slot.over { border-style: solid; border-color: var(--leaf); background: #f1f8ec; transform: scale(1.03); }
+  .slot.filled { border-style: solid; }
+  .slot.filled svg.art { width: 44px; height: 44px; }
+  .slot .fname { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .slot .gname { font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .slot.pop { animation: pop .35s ease-out; }
+  .g-grain   { background: #fdebc4; border-color: var(--sun); }   .g-grain .gname { color: #7a4e00; }
+  .g-protein { background: #fbdcd3; border-color: var(--tomato); } .g-protein .gname { color: #a3341c; }
+  .g-veg     { background: #ddefd0; border-color: var(--leaf); }  .g-veg .gname { color: #2f6a1d; }
+  .g-fruit   { background: #f6dce7; border-color: var(--berry); } .g-fruit .gname { color: #8a2f5a; }
+  .g-drink   { background: #d6ecf6; border-color: var(--water); } .g-drink .gname { color: #1f5f80; }
+  .g-treat   { background: #efe3d6; border-color: #a5805f; }      .g-treat .gname { color: #6b4a2b; }
+  .slot.refused { border-style: dashed; border-color: var(--tomato-dk); }
+  .slot.refused .gname { color: #a3341c; }
+
+  /* ---------- Meter ---------- */
+  #meter { grid-area: meter; padding: 12px 14px; min-width: 0; }
+  .meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .meter-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  #meter-pct { font-size: 20px; font-weight: 800; color: var(--leaf-dk); }
+  .meter-track { height: 16px; margin: 8px 0 10px; border-radius: 99px; background: #f0e2d0; overflow: hidden; }
+  #meter-fill {
+    height: 100%; width: 0; border-radius: inherit;
+    background: linear-gradient(270deg, var(--sun), var(--leaf));
+    transition: width .45s cubic-bezier(.2, .9, .3, 1);
+  }
+  #meter.full #meter-fill { background: var(--leaf); }
+  #goals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  #goals li {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 34px; padding: 3px 10px 3px 12px; border-radius: 999px;
+    background: #f7ecdf; color: var(--muted); font-size: 15px; font-weight: 700;
+    border: 1.5px solid transparent;
+    transition: background .25s ease-out, color .25s ease-out;
+  }
+  #goals li svg { width: 18px; height: 18px; flex: none; }
+  #goals li .tick { display: none; }
+  #goals li.met { background: #e6f3dd; color: var(--leaf-dk); border-color: #a9d293; }
+  #goals li.met .tick { display: block; }
+  #goals li.met .ring { display: none; }
+
+  /* ---------- Shelf ---------- */
+  .shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 10px; }
+  .shelf-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .shelf-head p { margin: 0; font-size: 15px; color: var(--muted); }
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 8px;
+  }
+  .food {
+    min-height: 92px;
+    padding: 8px 4px 6px;
+    border-radius: 16px;
+    border: 1.5px solid var(--line);
+    background: #fffdf9;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    cursor: grab;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    transition: transform .15s ease-out, opacity .2s ease-out, box-shadow .15s ease-out, border-color .15s ease-out;
+  }
+  .food svg { width: 44px; height: 44px; pointer-events: none; }
+  .food span { font-size: 15px; font-weight: 700; line-height: 1.25; pointer-events: none; }
+  @media (hover: hover) {
+    .food:not(:disabled):hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #d9b993; }
+  }
+  .food:active:not(:disabled) { transform: scale(.97); }
+  .food:disabled { opacity: .32; cursor: default; filter: grayscale(.6); }
+  .food.lifted { opacity: .4; }
+  .food.suggest { position: relative; border: 2.5px solid var(--leaf); background: #eef7e8; box-shadow: 0 0 0 4px rgba(91, 159, 63, .25); animation: nudge 1.2s ease-in-out 3; }
+  .food.suggest::after {
+    content: 'جرّبي'; position: absolute; top: -10px; inset-inline-end: -4px;
+    padding: 0 8px; border-radius: 99px; background: var(--leaf-dk); color: #fff;
+    font-size: 15px; font-weight: 800; line-height: 22px;
+  }
+
+  /* ---------- Footer ---------- */
+  #mini { display: none; }
+  @media (max-width: 759px) {
+    #mini { display: block; position: absolute; top: 0; inset-inline: 18px; height: 5px; border-radius: 0 0 6px 6px; background: #f0e2d0; overflow: hidden; }
+    #mini i { display: block; height: 100%; width: 0; background: var(--leaf); transition: width .45s ease-out; }
+    #foot { padding-top: 13px; }
+  }
+  #feedback {
+    flex: 1; min-width: 0; margin: 0;
+    font-size: 16px; font-weight: 700; line-height: 1.45;
+    min-height: 2.9em; display: flex; align-items: center;
+  }
+  #feedback.good { color: var(--leaf-dk); }
+  #feedback.warn { color: #a3341c; }
+  #check-btn {
+    flex: none;
+    min-height: 48px; padding: 6px 18px;
+    border: 0; border-radius: 16px;
+    background: var(--tomato-dk); color: #fff;
+    font-size: 16px; font-weight: 800;
+    cursor: pointer;
+  }
+  #check-btn:disabled { background: #d8c3ad; color: #5e4330; cursor: default; }
+  #check-btn.ready { animation: nudge 1.2s ease-in-out 2; }
+
+  /* ---------- Drag ghost ---------- */
+  #ghost {
+    position: fixed; top: 0; left: 0; z-index: 50;
+    width: 72px; height: 72px; margin: -36px 0 0 -36px;
+    border-radius: 18px; background: #fff; border: 2px solid var(--leaf);
+    box-shadow: 0 10px 26px rgba(74, 44, 26, .25);
+    display: grid; place-items: center;
+    pointer-events: none;
+  }
+  #ghost svg { width: 50px; height: 50px; }
+
+  /* ---------- Overlay ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(74, 44, 26, .35);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto;
+    padding: 20px 20px 18px; text-align: center;
+    animation: rise .35s cubic-bezier(.2, .9, .3, 1.1);
+  }
+  .sheet h2 { margin: 4px 0 6px; font-size: 24px; font-weight: 800; }
+  .sheet p { margin: 0 0 10px; font-size: 17px; }
+  .big-stars { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+  .big-stars svg { width: 48px; height: 48px; fill: #eadbc8; stroke: #cbb498; stroke-width: 1; }
+  .big-stars svg.on { fill: var(--sun); stroke: #c88a12; animation: pop .45s ease-out both; }
+  .big-stars svg.on:nth-child(2) { animation-delay: .12s; }
+  .big-stars svg.on:nth-child(3) { animation-delay: .24s; }
+  .lesson-line { background: #f1f8ec; color: var(--leaf-dk); border-radius: 14px; padding: 8px 12px; font-weight: 700; }
+  .checklist { list-style: none; margin: 6px 0 14px; padding: 0; text-align: start; display: grid; gap: 6px; }
+  .checklist li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #fdf6ec; font-size: 16px; font-weight: 700; }
+  .checklist li i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+  .sheet .primary {
+    min-height: 50px; min-width: 200px; padding: 8px 22px;
+    border: 0; border-radius: 16px; background: var(--tomato-dk); color: #fff;
+    font-size: 17px; font-weight: 800; cursor: pointer;
+  }
+
+  /* ---------- Teacher spotlight ---------- */
+  .hl-ring {
+    position: fixed; z-index: 60; pointer-events: none;
+    border: 3px solid var(--tomato-dk); border-radius: 18px;
+    box-shadow: 0 0 0 6px rgba(226, 85, 58, .22);
+  }
+  .hl-tip {
+    position: fixed; z-index: 61; pointer-events: none;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 12px; border-radius: 12px;
+    background: var(--ink); color: #fff8ef; font-size: 15px; font-weight: 700;
+  }
+
+  @keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+
+  @media (max-width: 1000px) { .long { display: none; } }
+  @media (max-width: 420px) {
+    .pips { display: none; }
+    .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #app { padding: 8px 10px 10px; gap: 10px; }
+    #hud { padding: 6px 10px; }
+    .brand svg { width: 32px; height: 32px; }
+    #scenario { padding: 8px 10px; gap: 10px; }
+    #scn-icon { width: 38px; height: 38px; }
+    #scn-icon svg { width: 24px; height: 24px; }
+    .slots { gap: 8px; }
+    .slot.filled svg.art { width: 32px; height: 32px; }
+    .slot { min-height: 82px; padding: 6px 4px; }
+    .slot .plus { width: 24px; height: 24px; }
+    .lunchbox { padding: 10px; }
+    #shelf-side { padding: 10px; }
+    .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .food { min-height: 86px; padding: 6px 2px; }
+    .food svg { width: 38px; height: 38px; }
+    #check-btn { padding: 6px 12px; }
+    #feedback { font-size: 15px; }
+  }
+  @media (max-width: 340px) {
+    .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud" class="card">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 18V14A6 6 0 0 1 28 8H36A6 6 0 0 1 42 14V18" fill="none" stroke="#8a5a3c" stroke-width="5"/><rect x="6" y="18" width="52" height="38" rx="10" fill="#f5e3cc" stroke="#b07a4f" stroke-width="3"/><rect x="11" y="23" width="20" height="13" rx="4" fill="#fdebc4"/><rect x="33" y="23" width="20" height="13" rx="4" fill="#fbdcd3"/><rect x="11" y="38" width="13" height="13" rx="4" fill="#ddefd0"/><rect x="26" y="38" width="13" height="13" rx="4" fill="#f6dce7"/><rect x="41" y="38" width="12" height="13" rx="4" fill="#d6ecf6"/></svg>
+      <h1>ابني صندوق الغداء</h1>
+    </div>
+    <div class="hud-side">
+      <span class="pill">الجولة <span class="num" id="round-num">1</span> من <span class="num">3</span>
+        <span class="pips" id="pips" aria-hidden="true"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span>
+      </span>
+      <span class="pill" id="stars-pill"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg><span>النجوم <span class="num" id="stars-num">0</span></span></span>
+    </div>
+  </header>
+
+  <section id="scenario" class="card" aria-live="polite">
+    <span id="scn-icon" aria-hidden="true"></span>
+    <div>
+      <h2 id="scn-title"></h2>
+      <p id="scn-text"></p>
+    </div>
+  </section>
+
+  <main id="stage">
+    <section id="box-side" aria-label="الصندوق">
+      <div id="lunchbox" class="lunchbox">
+        <div class="lb-handle" aria-hidden="true"></div>
+        <div id="slots" class="slots"></div>
+      </div>
+    </section>
+
+    <div id="meter" class="card">
+      <div class="meter-head">
+        <h2>مؤشّر التوازن</h2>
+        <span id="meter-pct" class="num">0%</span>
+      </div>
+      <div class="meter-track" role="progressbar" aria-label="مؤشّر التوازن" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter-track"><div id="meter-fill"></div></div>
+      <ul id="goals"></ul>
+    </div>
+    <section id="shelf-side" class="card" aria-label="الرفّ">
+      <div class="shelf-head">
+        <h2>الرفّ</h2>
+        <p>انقري طعامًا فيدخل الصندوق، أو اسحبيه إلى قسم.</p>
+      </div>
+      <div id="shelf" class="shelf"></div>
+    </section>
+
+    <div id="foot">
+      <div id="mini" aria-hidden="true"><i id="mini-fill"></i></div>
+      <p id="feedback" aria-live="polite"></p>
+      <button id="check-btn" type="button" disabled>تحقّقي<span class="long"> من الصندوق</span></button>
+    </div>
+  </main>
+</div>
+
+<div id="ghost" hidden></div>
+
+<div id="overlay" hidden>
+  <div class="sheet card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="big-stars" id="big-stars" aria-hidden="true"></div>
+    <h2 id="sheet-title"></h2>
+    <div id="sheet-body"></div>
+    <button class="primary" id="sheet-btn" type="button"></button>
+  </div>
+</div>
+
+<script type="application/json" id="widget-config">{"type":"game","gameType":"sorting","title":"ابني صندوق الغداء","rounds":3,"scoring":{"starsPerRound":3}}</script>
+<script>
+(function () {
+'use strict';
+
+/* ---------- Data ---------- */
+
+var STAR = '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>';
+var ICON_PLUS = '<svg class="plus" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+var ICON_TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#5b9f3f"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var ICON_RING = '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#c9a37e" stroke-width="2.4" stroke-dasharray="3 3"/></svg>';
+
+var ART = {
+  bread: '<path d="M8 22C8 12 18 6 32 6S56 12 56 22C56 26 53 29 50 29V54A4 4 0 0 1 46 58H18A4 4 0 0 1 14 54V29C11 29 8 26 8 22Z" fill="#C98A4B"/><path d="M14 23C14 16 22 12 32 12S50 16 50 23V52H14Z" fill="#EBC28A"/><g fill="#B07A3A"><circle cx="24" cy="30" r="1.8"/><circle cx="36" cy="25" r="1.8"/><circle cx="40" cy="40" r="1.8"/><circle cx="27" cy="44" r="1.8"/></g>',
+  zaatar: '<circle cx="32" cy="32" r="27" fill="#D9A15E"/><circle cx="32" cy="32" r="21" fill="#7E8B35"/><g fill="#C2CF7E"><circle cx="24" cy="27" r="2.2"/><circle cx="37" cy="23" r="2.2"/><circle cx="41" cy="37" r="2.2"/><circle cx="27" cy="41" r="2.2"/><circle cx="33" cy="32" r="2.2"/></g>',
+  egg: '<path d="M32 6C20 6 12 24 12 37C12 50 21 59 32 59S52 50 52 37C52 24 44 6 32 6Z" fill="#fff" stroke="#D9C2A5" stroke-width="2.5"/><circle cx="32" cy="39" r="10" fill="#F2B33D"/>',
+  hummus: '<path d="M6 30H58C58 46 46 56 32 56S6 46 6 30Z" fill="#C97B54"/><ellipse cx="32" cy="30" rx="26" ry="8" fill="#EBD3A0"/><path d="M20 30C26 26 38 34 44 29" stroke="#A8962A" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="27" cy="27" r="1.8" fill="#D9472B"/><circle cx="38" cy="31" r="1.8" fill="#D9472B"/>',
+  cucumber: '<circle cx="22" cy="23" r="13" fill="#4E8F34"/><circle cx="22" cy="23" r="10" fill="#CFE8B5"/><circle cx="43" cy="30" r="13" fill="#4E8F34"/><circle cx="43" cy="30" r="10" fill="#CFE8B5"/><circle cx="27" cy="45" r="13" fill="#4E8F34"/><circle cx="27" cy="45" r="10" fill="#CFE8B5"/><g fill="#9CC77F"><circle cx="22" cy="23" r="2.4"/><circle cx="43" cy="30" r="2.4"/><circle cx="27" cy="45" r="2.4"/></g>',
+  carrot: '<g stroke-linecap="round"><path d="M19 50L25 10" stroke="#F08A24" stroke-width="7"/><path d="M32 50L33 8" stroke="#F59A3A" stroke-width="7"/><path d="M45 50L40 11" stroke="#E57A17" stroke-width="7"/></g><path d="M10 42H54V55C54 58 52 60 49 60H15C12 60 10 58 10 55Z" fill="#DDEFD0" stroke="#5B9F3F" stroke-width="2.5"/>',
+  tomato: '<circle cx="21" cy="40" r="13" fill="#E2553A"/><circle cx="43" cy="40" r="13" fill="#D9472B"/><circle cx="32" cy="22" r="13" fill="#E86A4F"/><g fill="#4E8F34"><path d="M32 7l4 5h-8z"/><path d="M21 25l4 5h-8z"/><path d="M43 25l4 5h-8z"/></g><circle cx="27" cy="18" r="3" fill="#fff" opacity=".45"/>',
+  salad: '<path d="M6 32H58C58 47 46 57 32 57S6 47 6 32Z" fill="#E9D6BF"/><path d="M10 32C12 20 20 16 26 22C28 13 38 12 40 22C46 16 54 22 54 32Z" fill="#6FAE52"/><path d="M18 32C20 25 26 24 30 28M36 30C38 24 44 23 47 29" stroke="#3F7F2A" stroke-width="2" fill="none"/><circle cx="24" cy="28" r="3" fill="#E2553A"/><circle cx="41" cy="27" r="2.5" fill="#F2B33D"/>',
+  cooked: '<path d="M22 9c2-3 0-5 2-8M34 7c2-3 0-4 2-7" stroke="#B9A592" stroke-width="2" fill="none" stroke-linecap="round"/><g><circle cx="20" cy="22" r="5" fill="#7DB862"/><circle cx="30" cy="20" r="5" fill="#F08A24"/><circle cx="41" cy="22" r="5" fill="#7DB862"/><circle cx="35" cy="15" r="4" fill="#9CC77F"/></g><rect x="4" y="24" width="56" height="8" rx="4" fill="#6B4E3D"/><rect x="8" y="30" width="48" height="26" rx="8" fill="#8A6A55"/>',
+  apple: '<path d="M32 18C26 12 12 13 10 28C8 44 20 58 32 56C44 58 56 44 54 28C52 13 38 12 32 18Z" fill="#E2553A"/><path d="M32 18C33 10 40 6 47 7C46 14 40 18 32 18Z" fill="#5B9F3F"/><path d="M31 18C31 13 29 10 27 8" stroke="#6B4A2B" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="31" rx="4" ry="7" fill="#fff" opacity=".35"/>',
+  dates: '<g fill="#8A4B2A"><ellipse cx="22" cy="22" rx="15" ry="8" transform="rotate(-20 22 22)"/><ellipse cx="42" cy="32" rx="15" ry="8" transform="rotate(15 42 32)"/><ellipse cx="26" cy="46" rx="15" ry="8" transform="rotate(-5 26 46)"/></g><g fill="#B8713F"><ellipse cx="18" cy="20" rx="5" ry="2"/><ellipse cx="38" cy="30" rx="5" ry="2"/><ellipse cx="22" cy="44" rx="5" ry="2"/></g>',
+  banana: '<path d="M10 18C14 44 34 56 54 46C57 44 56 40 53 41C38 45 22 37 17 16C16 12 10 13 10 18Z" fill="#F5C842" stroke="#C99A1E" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 16L9 9" stroke="#6B4A2B" stroke-width="4" stroke-linecap="round"/>',
+  water: '<path d="M26 6H38V12C38 15 45 17 45 24V55C45 58 43 60 40 60H24C21 60 19 58 19 55V24C19 17 26 15 26 12Z" fill="#D6ECF6" stroke="#3D8FB8" stroke-width="2.5"/><path d="M20.5 35C24 32 28 38 32 35S40 32 43.5 35V55C43.5 57 42 58.5 40 58.5H24C22 58.5 20.5 57 20.5 55Z" fill="#8CCAE4"/><rect x="24" y="2" width="16" height="7" rx="2.5" fill="#3D8FB8"/>',
+  laban: '<path d="M14 16H50L46 56C46 58 44 60 42 60H22C20 60 18 58 18 56Z" fill="#fff" stroke="#C9B49B" stroke-width="2.5"/><path d="M15.5 28H48.5L47.5 38H16.5Z" fill="#3D8FB8"/><rect x="11" y="9" width="42" height="9" rx="3" fill="#D6ECF6" stroke="#3D8FB8" stroke-width="2"/>',
+  cheese: '<path d="M6 46L44 14L58 28V54H6Z" fill="#F7D774" stroke="#D9A91E" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 46H58" stroke="#D9A91E" stroke-width="2.5"/><g fill="#E9BE3A"><circle cx="42" cy="31" r="4"/><circle cx="29" cy="39" r="3"/><circle cx="22" cy="51" r="2.5"/><circle cx="46" cy="51" r="3"/></g>',
+  cookie: '<ellipse cx="32" cy="41" rx="25" ry="10" fill="#6B3F26"/><rect x="8" y="28" width="48" height="10" rx="5" fill="#FFF3E0"/><ellipse cx="32" cy="25" rx="25" ry="10" fill="#5A3420"/><g fill="#3E2214"><circle cx="24" cy="23" r="2"/><circle cx="36" cy="26" r="2"/><circle cx="31" cy="20" r="2"/><circle cx="42" cy="21" r="2"/></g>',
+  choc: '<rect x="12" y="6" width="40" height="52" rx="6" fill="#6B3F26"/><path d="M12 19H52M12 32H52M32 6V32" stroke="#4A2A18" stroke-width="2.2"/><path d="M12 30L52 38V52C52 55 50 58 46 58H18C14 58 12 55 12 52Z" fill="#C8442B"/><rect x="20" y="42" width="24" height="7" rx="3.5" fill="#F7D774"/>',
+  chips: '<path d="M14 6H50L46 12L50 18V50L46 58H18L14 50V18L18 12Z" fill="#F2B33D" stroke="#C88A12" stroke-width="2" stroke-linejoin="round"/><rect x="19" y="20" width="26" height="24" rx="7" fill="#E2553A"/><ellipse cx="32" cy="32" rx="8" ry="6" fill="#FCE3A0"/>',
+  juice: '<path d="M38 10L43 1" stroke="#3D8FB8" stroke-width="3" stroke-linecap="round"/><path d="M16 16L22 10H50L44 16Z" fill="#F7B267"/><path d="M44 16L50 10V54L44 60Z" fill="#C86A12"/><rect x="16" y="16" width="28" height="44" rx="3" fill="#F08A24"/><circle cx="30" cy="38" r="8" fill="#FCE3A0"/>',
+  soda: '<rect x="20" y="3" width="24" height="7" rx="3" fill="#C9B49B"/><rect x="18" y="8" width="28" height="52" rx="7" fill="#B8507F"/><path d="M18 27C26 22 38 35 46 29V41C38 47 26 35 18 39Z" fill="#fff" opacity=".85"/>'
+};
+
+var FOODS = {
+  bread: { name: 'خبز أسمر', group: 'grain' },
+  zaatar: { name: 'فطيرة زعتر', group: 'grain' },
+  egg: { name: 'بيض مسلوق', group: 'protein' },
+  hummus: { name: 'حمّص', group: 'protein' },
+  cucumber: { name: 'خيار', group: 'veg' },
+  carrot: { name: 'أصابع جزر', group: 'veg' },
+  tomato: { name: 'طماطم كرزية', group: 'veg' },
+  salad: { name: 'سلطة خضراء', group: 'veg' },
+  cooked: { name: 'خضار مطبوخة', group: 'veg' },
+  apple: { name: 'تفاحة', group: 'fruit' },
+  dates: { name: 'تمر', group: 'fruit' },
+  banana: { name: 'موزة', group: 'fruit' },
+  water: { name: 'ماء', group: 'drink' },
+  laban: { name: 'لبن', group: 'drink' },
+  cheese: { name: 'جبنة', group: 'drink' },
+  cookie: { name: 'بسكويت محشو', group: 'treat' },
+  choc: { name: 'شوكولاتة', group: 'treat' },
+  chips: { name: 'رقائق بطاطس', group: 'treat' },
+  juice: { name: 'عصير محلّى', group: 'treat', sugaryDrink: true },
+  soda: { name: 'مشروب غازي', group: 'treat', sugaryDrink: true }
+};
+
+var GROUP_NAME = {
+  grain: 'نشويات', protein: 'بروتين', veg: 'خضار', fruit: 'فاكهة', drink: 'ماء وألبان', treat: 'حلوى'
+};
+
+var GOALS = {
+  grain:   { label: 'نشويات',         missing: 'ينقصه نشويات كاملة تعطي طاقة حتى آخر حصة، كالخبز الأسمر.' },
+  protein: { label: 'بروتين',         missing: 'ينقصه بروتين يُشبع حتى الظهر: بيض مسلوق أو حمّص.' },
+  veg:     { label: 'خضار',           missing: 'ينقصه خضار. خيار أو جزر مقرمش يكفي.' },
+  vegOk:   { label: 'خضار تحبّها سارة', missing: 'ينقصه خضار تأكلها سارة. جرّبي أصابع الجزر أو الطماطم الكرزية.' },
+  fruit:   { label: 'فاكهة',          missing: 'ينقصه فاكهة: تفاحة أو تمر أو موزة.' },
+  drink:   { label: 'ماء أو ألبان',    missing: 'ينقصه ماء أو لبن.' },
+  water:   { label: 'ماء للرياضة',     missing: 'يوم الرياضة يحتاج ماءً، والمشروب المحلّى لا يغني عنه.' },
+  energy:  { label: 'طاقة إضافية',     missing: 'يوم الرياضة يحتاج طاقة إضافية: نشويات أو فاكهة ثانية، كالتمر أو الموز.' }
+};
+
+var ROUNDS = [
+  {
+    title: 'يوم دراسي عادي',
+    text: 'جهّزي صندوق يوسف ليوم عادي: جزء من كل قسم من الأقسام الخمسة.',
+    icon: 'apple',
+    slots: 5,
+    shelf: ['bread', 'cookie', 'egg', 'cucumber', 'choc', 'apple', 'hummus', 'chips', 'dates', 'water', 'laban', 'juice'],
+    goals: ['grain', 'protein', 'veg', 'fruit', 'drink'],
+    lesson: 'خمسة أجزاء في كل صندوق، والحلوى ليست كل يوم.'
+  },
+  {
+    title: 'طفلة لا تحب الخضار',
+    text: 'سارة تترك السلطة والخضار المطبوخة دائمًا، لكنها تحب كل ما هو مقرمش. جهّزي صندوقًا تأكله.',
+    icon: 'carrot',
+    slots: 5,
+    picky: ['salad', 'cooked'],
+    swaps: ['carrot', 'tomato'],
+    shelf: ['zaatar', 'salad', 'egg', 'hummus', 'cooked', 'carrot', 'banana', 'chips', 'tomato', 'laban', 'water', 'juice'],
+    goals: ['grain', 'protein', 'vegOk', 'fruit', 'drink'],
+    lesson: 'الخضار المرفوضة تعود بشكل آخر: مقرمشة، مقطّعة، ومع غموس.'
+  },
+  {
+    title: 'يوم رياضة',
+    text: 'غدًا يوم رياضة: يحتاج يوسف طاقة أكثر وماءً أكثر. في الصندوق اليوم ستة أقسام.',
+    icon: 'water',
+    slots: 6,
+    shelf: ['bread', 'zaatar', 'egg', 'cheese', 'soda', 'cucumber', 'dates', 'banana', 'choc', 'apple', 'water', 'laban'],
+    goals: ['grain', 'protein', 'veg', 'fruit', 'drink', 'water', 'energy'],
+    lesson: 'يوم الحركة: ماء أكثر، وطاقة إضافية من التمر أو الموز.'
+  }
+];
+
+var CHECKLIST = [
+  ['#f2b33d', 'نشويات كاملة: خبز أسمر أو فطيرة زعتر'],
+  ['#e2553a', 'بروتين: بيض مسلوق أو حمّص'],
+  ['#5b9f3f', 'خضار مقرمشة: خيار أو جزر'],
+  ['#b8507f', 'فاكهة: تفاحة أو تمر أو موزة'],
+  ['#3d8fb8', 'ماء كل يوم، ومعه لبن أو جبنة'],
+  ['#a5805f', 'والحلوى ضيف أحيانًا فقط']
+];
+
+/* ---------- State ---------- */
+
+var G = { round: 0, slots: [], armed: -1, fails: 0, stars: [], phase: 'play' };
+var els = {};
+var ready = false;
+var queue = [];
+
+function $(id) { return document.getElementById(id); }
+function svg(id, cls) {
+  return '<svg class="' + (cls || 'art') + '" viewBox="0 0 64 64" aria-hidden="true">' + ART[id] + '</svg>';
+}
+function R() { return ROUNDS[G.round]; }
+function placed() { return G.slots.filter(function (x) { return x; }); }
+function isPicky(id) { return (R().picky || []).indexOf(id) >= 0; }
+
+function goalMet(goal) {
+  var items = placed();
+  var has = function (g) { return items.some(function (id) { return FOODS[id].group === g; }); };
+  switch (goal) {
+    case 'vegOk': return items.some(function (id) { return FOODS[id].group === 'veg' && !isPicky(id); });
+    case 'water': return items.indexOf('water') >= 0;
+    case 'energy':
+      return items.filter(function (id) { var g = FOODS[id].group; return g === 'grain' || g === 'fruit'; }).length >= 3;
+    default: return has(goal);
+  }
+}
+function unmet() { return R().goals.filter(function (g) { return !goalMet(g); }); }
+
+/* ---------- Rendering ---------- */
+
+function renderHud() {
+  els.roundNum.textContent = String(G.round + 1);
+  var pips = els.pips.children;
+  for (var i = 0; i < pips.length; i++) {
+    pips[i].className = 'pip' + (i < G.stars.length ? ' done' : i === G.round ? ' now' : '');
+  }
+  els.starsNum.textContent = String(G.stars.reduce(function (a, b) { return a + b; }, 0));
+}
+
+function renderScenario() {
+  var r = R();
+  els.scnIcon.innerHTML = svg(r.icon, 'scn');
+  els.scnTitle.textContent = r.title;
+  els.scnText.textContent = r.text;
+}
+
+function renderShelf() {
+  var r = R();
+  els.shelf.innerHTML = '';
+  r.shelf.forEach(function (id) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'food';
+    b.id = 'food-' + id;
+    b.dataset.food = id;
+    b.innerHTML = svg(id) + '<span>' + FOODS[id].name + '</span>';
+    b.setAttribute('aria-label', FOODS[id].name);
+    els.shelf.appendChild(b);
+  });
+  syncShelf();
+}
+
+function syncShelf() {
+  var used = placed();
+  Array.prototype.forEach.call(els.shelf.children, function (b) {
+    var inBox = used.indexOf(b.dataset.food) >= 0;
+    b.disabled = inBox;
+    b.setAttribute('aria-pressed', inBox ? 'true' : 'false');
+  });
+}
+
+function renderSlots(popIndex) {
+  els.slots.innerHTML = '';
+  els.slots.className = 'slots' + (G.slots.length === 5 ? ' five' : '');
+  G.slots.forEach(function (id, i) {
+    var s = document.createElement('button');
+    s.type = 'button';
+    s.className = 'slot';
+    s.dataset.slot = String(i);
+    if (id) {
+      var f = FOODS[id];
+      var refused = isPicky(id);
+      s.className += ' filled g-' + f.group + (refused ? ' refused' : '') + (i === popIndex ? ' pop' : '');
+      s.innerHTML = svg(id) + '<span class="fname">' + f.name + '</span>' +
+        '<span class="gname">' + (refused ? 'سارة تتركها' : GROUP_NAME[f.group]) + '</span>';
+      s.setAttribute('aria-label', 'القسم ' + (i + 1) + ': ' + f.name + '. انقري لإعادته إلى الرفّ');
+    } else {
+      if (i === G.armed) s.className += ' armed';
+      s.innerHTML = ICON_PLUS + '<span class="hint">' + (i === G.armed ? 'اختاري من الرفّ' : 'قسم فارغ') + '</span>';
+      s.setAttribute('aria-label', 'القسم ' + (i + 1) + ' فارغ');
+    }
+    els.slots.appendChild(s);
+  });
+}
+
+function renderMeter() {
+  var r = R();
+  var met = r.goals.filter(goalMet).length;
+  var pct = Math.round((met / r.goals.length) * 100);
+  els.meterFill.style.width = pct + '%';
+  els.miniFill.style.width = pct + '%';
+  els.meterPct.textContent = pct + '%';
+  els.meterTrack.setAttribute('aria-valuenow', String(pct));
+  els.meter.classList.toggle('full', met === r.goals.length);
+  els.goals.innerHTML = '';
+  r.goals.forEach(function (g) {
+    var li = document.createElement('li');
+    li.id = 'goal-' + g;
+    if (goalMet(g)) li.className = 'met';
+    li.innerHTML = ICON_TICK + ICON_RING + '<span>' + GOALS[g].label + '</span>';
+    els.goals.appendChild(li);
+  });
+  var full = placed().length === r.slots;
+  els.check.disabled = !full || G.phase !== 'play';
+  els.check.classList.toggle('ready', full && met === r.goals.length);
+}
+
+function say(msg, tone) {
+  els.feedback.textContent = msg;
+  els.feedback.className = tone || '';
+}
+
+function renderAll(popIndex) {
+  renderHud();
+  renderSlots(popIndex);
+  renderMeter();
+  syncShelf();
+}
+
+/* ---------- Game flow ---------- */
+
+function startRound(n) {
+  G.round = Math.max(0, Math.min(ROUNDS.length - 1, n));
+  G.stars = G.stars.slice(0, G.round);
+  while (G.stars.length < G.round) G.stars.push(0);
+  G.slots = [];
+  for (var i = 0; i < R().slots; i++) G.slots.push(null);
+  G.armed = -1;
+  G.fails = 0;
+  G.phase = 'play';
+  hideOverlay();
+  renderScenario();
+  renderShelf();
+  renderAll();
+  say(G.round === 0 ? 'ابدئي بأي طعام من الرفّ، وراقبي مؤشّر التوازن.' :
+      G.round === 1 ? 'تذكّري: سارة تحب ما هو مقرمش.' : 'ستة أقسام اليوم: فكّري في الماء والطاقة.');
+}
+
+function restart() {
+  G.stars = [];
+  startRound(0);
+}
+
+function placeFood(id, slotIndex) {
+  if (G.phase !== 'play' || !FOODS[id]) return;
+  if (placed().indexOf(id) >= 0) return;
+  var target = slotIndex;
+  if (target == null || target < 0) target = G.armed >= 0 && !G.slots[G.armed] ? G.armed : G.slots.indexOf(null);
+  if (target < 0) {
+    say('الصندوق ممتلئ. انقري على قسم لإفراغه، ثم اختاري طعامًا آخر.', 'warn');
+    bump(els.lunchbox, 'shake');
+    return;
+  }
+  var before = R().goals.filter(goalMet);
+  var groupBefore = placed().some(function (x) { return FOODS[x].group === FOODS[id].group; });
+  var replaced = G.slots[target];
+  G.slots[target] = id;
+  G.armed = -1;
+  clearSuggest();
+  renderAll(target);
+  feedbackFor(id, replaced, before, groupBefore);
+}
+
+function removeAt(i) {
+  var id = G.slots[i];
+  if (!id || G.phase !== 'play') return;
+  G.slots[i] = null;
+  G.armed = i;
+  renderAll();
+  say('أعدتِ ' + FOODS[id].name + ' إلى الرفّ. اختاري بديلًا لهذا القسم.');
+}
+
+function armSlot(i) {
+  if (G.phase !== 'play') return;
+  G.armed = G.armed === i ? -1 : i;
+  renderSlots();
+  if (G.armed >= 0) say('اختاري طعامًا من الرفّ لهذا القسم.');
+}
+
+function feedbackFor(id, replaced, before, groupBefore) {
+  var f = FOODS[id];
+  var r = R();
+  var items = placed();
+  var treats = items.filter(function (x) { return FOODS[x].group === 'treat'; }).length;
+  var full = items.length === r.slots;
+  var allMet = unmet().length === 0;
+  var prefix = replaced ? 'بدّلتِ ' + FOODS[replaced].name + ' بـ' + f.name + '. ' : '';
+
+  if (isPicky(id)) {
+    say(prefix + 'سارة تترك ' + f.name + ' عادة. جرّبي بديلًا مقرمشًا: أصابع الجزر أو الطماطم الكرزية.', 'warn');
+    suggest(r.swaps || []);
+    return;
+  }
+  if (f.group === 'treat') {
+    if (treats >= 3) say('صندوق كله حلوى! يشبع طفلك قليلًا ثم يجوع. بدّلي قطعتين بخبز أسمر وبيضة.', 'warn');
+    else if (treats === 2) say('صار الصندوق حلوًا أكثر من اللازم. بدّلي قطعة حلوى بفاكهة، ففيها حلاوة طبيعية.', 'warn');
+    else if (f.sugaryDrink) say(prefix + f.name + ' فيه سكر كثير ولا يغني عن الماء.', 'warn');
+    else say(prefix + f.name + ' لا بأس به أحيانًا، لكنه يأخذ مكان جزء مفيد.', 'warn');
+    return;
+  }
+  if (full && allMet) { say(prefix + 'الصندوق متوازن! اضغطي «تحقّقي من الصندوق».', 'good'); return; }
+  var gained = r.goals.filter(function (g) { return before.indexOf(g) < 0 && goalMet(g); });
+  if (gained.indexOf('energy') >= 0) { say(prefix + f.name + ': طاقة إضافية ليوم الرياضة. ممتاز!', 'good'); return; }
+  if (gained.indexOf('water') >= 0) { say(prefix + 'ماء ليوم الرياضة. هذا أهم ما في الصندوق!', 'good'); return; }
+  if (groupBefore || !gained.length) {
+    var miss = unmet()[0];
+    say(prefix + 'في الصندوق ' + GROUP_NAME[f.group] + ' بالفعل.' + (miss ? ' ما رأيك بـ' + GOALS[miss].label + '؟' : ''), '');
+    return;
+  }
+  say(prefix + f.name + ' من قسم ' + GROUP_NAME[f.group] + '. أحسنتِ!', 'good');
+}
+
+function checkBox() {
+  if (G.phase !== 'play' || placed().length < R().slots) return;
+  var miss = unmet();
+  if (miss.length) {
+    G.fails++;
+    say('قريبٌ جدًا! ' + GOALS[miss[0]].missing + ' انقري على قسم لتبديله.', 'warn');
+    bump(els.lunchbox, 'shake');
+    return;
+  }
+  var stars = Math.max(1, 3 - G.fails);
+  G.stars[G.round] = stars;
+  G.phase = 'done';
+  renderHud();
+  renderMeter();
+  say('أحسنتِ! صندوق متوازن.', 'good');
+  setTimeout(showRoundDone, 450);
+}
+
+function showRoundDone() {
+  var last = G.round === ROUNDS.length - 1;
+  var stars = G.stars[G.round];
+  setBigStars(stars);
+  els.sheetTitle.textContent = stars === 3 ? 'صندوق متوازن من أول مرة!' : 'صندوق متوازن!';
+  els.sheetBody.innerHTML = '<p class="lesson-line"></p>';
+  els.sheetBody.firstChild.textContent = R().lesson;
+  els.sheetBtn.textContent = last ? 'النتيجة النهائية' : 'الجولة التالية';
+  els.sheetBtn.onclick = last ? showFinal : function () { startRound(G.round + 1); };
+  showOverlay();
+}
+
+function showFinal() {
+  var total = G.stars.reduce(function (a, b) { return a + b; }, 0);
+  var max = ROUNDS.length * 3;
+  setBigStars(total >= 8 ? 3 : total >= 6 ? 2 : 1);
+  els.sheetTitle.textContent = total === max ? 'رائع! ثلاثة صناديق متوازنة' : 'أحسنتِ! صناديقكِ الثلاثة جاهزة';
+  var html = '<p>نجومكِ: <b class="num">' + total + '</b> من <span class="num">' + max + '</span></p>' +
+    '<p>قائمتكِ لكل صباح:</p><ul class="checklist">';
+  CHECKLIST.forEach(function (c) { html += '<li><i style="background:' + c[0] + '"></i><span>' + c[1] + '</span></li>'; });
+  html += '</ul>';
+  els.sheetBody.innerHTML = html;
+  els.sheetBtn.textContent = 'العبي مرة أخرى';
+  els.sheetBtn.onclick = restart;
+  G.phase = 'final';
+  showOverlay();
+}
+
+function setBigStars(n) {
+  var h = '';
+  for (var i = 0; i < 3; i++) h += '<svg viewBox="0 0 24 24" class="' + (i < n ? 'on' : '') + '">' + STAR + '</svg>';
+  els.bigStars.innerHTML = h;
+}
+function showOverlay() { els.overlay.hidden = false; setTimeout(function () { els.sheetBtn.focus(); }, 50); }
+function hideOverlay() { els.overlay.hidden = true; }
+
+function bump(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(function () { el.classList.remove(cls); }, 600);
+}
+function suggest(ids) {
+  clearSuggest();
+  ids.forEach(function (id) { var b = $('food-' + id); if (b && !b.disabled) b.classList.add('suggest'); });
+}
+function clearSuggest() {
+  Array.prototype.forEach.call(document.querySelectorAll('.food.suggest'), function (b) { b.classList.remove('suggest'); });
+}
+
+/* ---------- Input: tap and drag (mouse, pen and touch) ---------- */
+
+var drag = null;
+var suppressChip = null;
+
+function slotAt(x, y) {
+  var el = document.elementFromPoint(x, y);
+  return el && el.closest ? el.closest('.slot') : null;
+}
+function moveGhost(x, y) { els.ghost.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+function setOver(slot) {
+  if (drag.over === slot) return;
+  if (drag.over) drag.over.classList.remove('over');
+  drag.over = slot;
+  if (slot) slot.classList.add('over');
+}
+function activateDrag(x, y) {
+  if (!drag) return;
+  drag.active = true;
+  drag.chip.classList.add('lifted');
+  els.ghost.innerHTML = svg(drag.id, 'g');
+  els.ghost.hidden = false;
+  moveGhost(x, y);
+}
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  if (drag.over) drag.over.classList.remove('over');
+  drag.chip.classList.remove('lifted');
+  els.ghost.hidden = true;
+  drag = null;
+}
+
+function onShelfDown(e) {
+  var chip = e.target.closest && e.target.closest('.food');
+  suppressChip = null;
+  if (!chip || chip.disabled || G.phase !== 'play') return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  drag = { chip: chip, id: chip.dataset.food, x: e.clientX, y: e.clientY, type: e.pointerType, active: false, over: null, timer: 0 };
+  if (e.pointerType === 'touch') {
+    // Touch: hold briefly to lift, so a swipe over the shelf still scrolls the page.
+    var x = e.clientX, y = e.clientY;
+    drag.timer = setTimeout(function () { if (drag && !drag.active) activateDrag(drag.lx || x, drag.ly || y); }, 230);
+  } else {
+    try { chip.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+}
+function onMove(e) {
+  if (!drag) return;
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  drag.lx = e.clientX; drag.ly = e.clientY;
+  if (!drag.active) {
+    if (drag.type === 'touch') { if (dist > 10) endDrag(); return; }
+    if (dist > 6) activateDrag(e.clientX, e.clientY); else return;
+  }
+  moveGhost(e.clientX, e.clientY);
+  setOver(slotAt(e.clientX, e.clientY));
+}
+function onUp(e) {
+  if (!drag) return;
+  if (drag.active) {
+    var slot = slotAt(e.clientX, e.clientY) || drag.over;
+    var id = drag.id;
+    suppressChip = drag.chip;
+    endDrag();
+    if (slot) placeFood(id, Number(slot.dataset.slot));
+    else say('أفلتي الطعام فوق أحد أقسام الصندوق، أو انقري عليه فقط.');
+  } else {
+    endDrag();
+  }
+}
+
+function bindInput() {
+  els.shelf.addEventListener('pointerdown', onShelfDown);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', endDrag);
+  document.addEventListener('touchmove', function (e) { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+  els.shelf.addEventListener('contextmenu', function (e) { if (e.target.closest('.food')) e.preventDefault(); });
+
+  els.shelf.addEventListener('click', function (e) {
+    var chip = e.target.closest('.food');
+    if (!chip || chip.disabled) return;
+    if (chip === suppressChip) { suppressChip = null; return; }
+    placeFood(chip.dataset.food);
+  });
+  els.slots.addEventListener('click', function (e) {
+    var slot = e.target.closest('.slot');
+    if (!slot) return;
+    var i = Number(slot.dataset.slot);
+    if (G.slots[i]) removeAt(i); else armSlot(i);
+  });
+  els.check.addEventListener('click', checkBox);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && G.armed >= 0) { G.armed = -1; renderSlots(); }
+  });
+}
+
+/* ---------- Classroom protocol ---------- */
+
+var spots = [];
+function clearSpots() {
+  spots.forEach(function (s) { clearInterval(s.iv); clearTimeout(s.to); s.ring.remove(); if (s.tip) s.tip.remove(); });
+  spots = [];
+}
+function spotlight(sel, caption, ms) {
+  var el;
+  try { el = document.querySelector(sel); } catch (e) { el = null; }
+  if (!el) return;
+  clearSpots();
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+  var ring = document.createElement('div');
+  ring.className = 'hl-ring';
+  document.body.appendChild(ring);
+  var tip = null;
+  if (caption) {
+    tip = document.createElement('div');
+    tip.className = 'hl-tip';
+    tip.textContent = caption;
+    document.body.appendChild(tip);
+  }
+  function place() {
+    var r = el.getBoundingClientRect();
+    ring.style.left = (r.left - 6) + 'px'; ring.style.top = (r.top - 6) + 'px';
+    ring.style.width = (r.width + 12) + 'px'; ring.style.height = (r.height + 12) + 'px';
+    if (tip) {
+      var vw = document.documentElement.clientWidth;
+      var tw = tip.offsetWidth, th = tip.offsetHeight;
+      var top = r.top - th - 14;
+      if (top < 8) top = Math.min(window.innerHeight - th - 8, r.bottom + 14);
+      tip.style.left = Math.max(8, Math.min(vw - tw - 8, r.left + r.width / 2 - tw / 2)) + 'px';
+      tip.style.top = top + 'px';
+    }
+  }
+  place();
+  var s = { ring: ring, tip: tip, iv: setInterval(place, 150) };
+  s.to = setTimeout(function () { clearInterval(s.iv); ring.remove(); if (tip) tip.remove(); spots = spots.filter(function (x) { return x !== s; }); }, ms || 2500);
+  spots.push(s);
+}
+
+function applyState(s) {
+  if (!s || typeof s !== 'object') return;
+  if (s.reset === true) restart();
+  if (s.round != null && isFinite(Number(s.round))) {
+    var n = Math.round(Number(s.round)) - 1;
+    if (n !== G.round || G.phase !== 'play' || placed().length) startRound(n);
+  }
+}
+
+function handle(data) {
+  switch (data.type) {
+    case 'SET_WIDGET_STATE': applyState(data.state); break;
+    case 'HIGHLIGHT_ELEMENT': spotlight(data.target, data.content, 2600); break;
+    case 'ANNOTATE_ELEMENT': spotlight(data.target, data.content, 4000); break;
+    case 'REVEAL_ELEMENT': spotlight(data.target, '', 1500); break;
+  }
+}
+window.addEventListener('message', function (event) {
+  var data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (ready) handle(data); else queue.push(data);
+});
+
+/* ---------- Init ---------- */
+
+function init() {
+  els = {
+    roundNum: $('round-num'), pips: $('pips'), starsNum: $('stars-num'),
+    scnIcon: $('scn-icon'), scnTitle: $('scn-title'), scnText: $('scn-text'),
+    lunchbox: $('lunchbox'), slots: $('slots'), meter: $('meter'), meterFill: $('meter-fill'),
+    meterPct: $('meter-pct'), miniFill: $('mini-fill'), meterTrack: $('meter-track'), goals: $('goals'),
+    shelf: $('shelf'), feedback: $('feedback'), check: $('check-btn'), ghost: $('ghost'),
+    overlay: $('overlay'), bigStars: $('big-stars'), sheetTitle: $('sheet-title'),
+    sheetBody: $('sheet-body'), sheetBtn: $('sheet-btn')
+  };
+  bindInput();
+  restart();
+  ready = true;
+  queue.splice(0).forEach(handle);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="maic-viewport" content="responsive">
+<title>تحقيق: صندوق بريد ليلى</title>
+<style>
+  :root {
+    --bg: #0a1416;
+    --panel: #0f1d20;
+    --panel-2: #132529;
+    --text: #e6f2ef;
+    --muted: #9db8b2;
+    --mint: #3ddc97;
+    --cyan: #4cc9e0;
+    --amber: #f5b942;
+    --red: #ff6b6b;
+    --line: rgba(157, 184, 178, .18);
+    --card: rgba(255, 255, 255, .045);
+    --mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(70% 50% at 85% -10%, rgba(61, 220, 151, .12), transparent 70%),
+      radial-gradient(60% 50% at 0% 110%, rgba(76, 201, 224, .10), transparent 70%),
+      linear-gradient(rgba(61, 220, 151, .035) 1px, transparent 1px);
+    background-size: auto, auto, 100% 28px;
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: 'Cairo', 'Tajawal', 'Noto Kufi Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  .mono { font-family: var(--mono); }
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Frame ---------- */
+  .app {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .titles { min-width: 0; }
+  .eyebrow {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mint);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eyebrow svg { width: 16px; height: 16px; flex: none; }
+  h1 { margin: 0; font-size: clamp(16px, 4.4vw, 22px); line-height: 1.35; font-weight: 800; }
+  .progress { flex: none; min-width: 96px; text-align: center; }
+  .progress p { margin: 0 0 5px; font-size: 14px; font-weight: 800; }
+  .bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--mint); border-radius: inherit; transition: width .35s ease-out; }
+
+  .task {
+    margin: 0;
+    padding: 9px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(61, 220, 151, .3);
+    background: rgba(61, 220, 151, .07);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .task b { color: var(--mint); }
+
+  .stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .stage[data-view="list"] .reader-pane { display: none; }
+  .stage[data-view="reader"] .list-pane { display: none; }
+
+  .pane {
+    min-width: 0;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: rgba(15, 29, 32, .88);
+  }
+  .pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .pane-head .mono { font-size: 14px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+
+  /* ---------- Inbox list ---------- */
+  .list { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .item {
+    width: 100%;
+    min-height: 64px;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color .15s ease-out, border-color .15s ease-out;
+  }
+  .item:active { background: rgba(255, 255, 255, .08); }
+  @media (hover: hover) { .item:hover { background: rgba(255, 255, 255, .05); } }
+  .item.is-open { background: rgba(76, 201, 224, .1); border-color: rgba(76, 201, 224, .45); }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 17px;
+    color: #04140d;
+    background: var(--c, var(--cyan));
+    flex: none;
+  }
+  .item-main { min-width: 0; }
+  .item-from { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 15px; min-width: 0; }
+  .item-from .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unread-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); flex: none; }
+  .item-subject {
+    display: block;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item.unread .item-subject { color: var(--text); }
+  .item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .time { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .tag svg { width: 13px; height: 13px; }
+  .tag.ok { background: rgba(61, 220, 151, .16); color: var(--mint); }
+  .tag.bad { background: rgba(255, 107, 107, .16); color: #ff9b9b; }
+
+  .list-foot { padding: 6px 10px 12px; }
+  .list-note { margin: 0; padding: 0 10px 10px; font-size: 14px; color: var(--muted); }
+
+  /* ---------- Reader ---------- */
+  .reader { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .back {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .05);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .back svg { width: 18px; height: 18px; }
+  .subject { margin: 0; font-size: clamp(18px, 2.2vw, 22px); line-height: 1.45; font-weight: 800; }
+
+  .sender-row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .sender-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .sender {
+    align-self: flex-start;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 1px dashed rgba(76, 201, 224, .55);
+    background: rgba(76, 201, 224, .07);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: start;
+  }
+  .sender .name { font-weight: 800; font-size: 16px; }
+  .sender .hint { font-size: 14px; color: var(--cyan); white-space: nowrap; }
+  .sender[aria-expanded="true"] { border-style: solid; }
+  .sender svg { width: 16px; height: 16px; flex: none; color: var(--cyan); transition: transform .2s ease-out; }
+  .sender[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .meta { font-size: 14px; color: var(--muted); }
+
+  .inspect-box {
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #08110f;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .inspect-box .label { display: block; font-size: 14px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+  .code {
+    display: block;
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .code mark { background: rgba(245, 185, 66, .25); color: #ffd98a; border-radius: 4px; padding: 0 2px; }
+  .code mark.good { background: rgba(61, 220, 151, .22); color: #a8f5d2; }
+  .lock { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .lock svg { width: 14px; height: 14px; }
+
+  .mail-body {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mail-body p { margin: 0; font-size: 16px; line-height: 1.8; }
+  .mlink {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 0;
+    background: rgba(76, 201, 224, .12);
+    color: var(--cyan);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .attach {
+    align-self: flex-start;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 185, 66, .5);
+    background: rgba(245, 185, 66, .08);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    font-weight: 700;
+  }
+  .attach svg { width: 18px; height: 18px; color: var(--amber); flex: none; }
+  .signature { color: var(--muted); font-size: 15px !important; }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+  .tool { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); }
+  .tool.on { color: var(--mint); border-color: rgba(61, 220, 151, .45); }
+  .tool svg { width: 13px; height: 13px; }
+
+  /* ---------- Verdict ---------- */
+  .verdict {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(76, 201, 224, .35);
+    background: rgba(76, 201, 224, .06);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .verdict h3 { margin: 0; font-size: 16px; font-weight: 800; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    min-height: 48px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .06);
+    font-weight: 800;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform .12s ease-out, background-color .15s ease-out, border-color .15s ease-out;
+  }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.safe[aria-pressed="true"] { background: rgba(61, 220, 151, .2); border-color: var(--mint); color: #a8f5d2; }
+  .btn.phish[aria-pressed="true"] { background: rgba(255, 107, 107, .2); border-color: var(--red); color: #ffc2c2; }
+  .btn.primary { background: var(--mint); border-color: var(--mint); color: #04140d; }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+    .btn.primary:hover:not(:disabled) { background: #5be6a8; }
+    .mlink:hover { background: rgba(76, 201, 224, .2); }
+  }
+  .flags-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--amber); }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flag {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 1px solid rgba(245, 185, 66, .4);
+    background: transparent;
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .flag svg { width: 15px; height: 15px; opacity: 0; }
+  .flag[aria-pressed="true"] { background: rgba(245, 185, 66, .18); border-color: var(--amber); color: #ffe2a6; }
+  .flag[aria-pressed="true"] svg { opacity: 1; }
+  .need { margin: 0; font-size: 14px; color: var(--muted); }
+
+  /* ---------- Feedback ---------- */
+  .feedback {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: pop .3s ease-out both;
+  }
+  .feedback.right { border-color: rgba(61, 220, 151, .55); background: rgba(61, 220, 151, .07); }
+  .feedback.wrong { border-color: rgba(255, 107, 107, .55); background: rgba(255, 107, 107, .07); }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  .fb-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 800; }
+  .fb-head svg { width: 22px; height: 22px; flex: none; }
+  .right .fb-head { color: var(--mint); }
+  .wrong .fb-head { color: #ff9b9b; }
+  .fb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fb-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; font-size: 15px; line-height: 1.7; }
+  .fb-list li b { font-weight: 800; }
+  .fb-ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; margin-top: 2px; }
+  .fb-ico svg { width: 14px; height: 14px; }
+  .caught .fb-ico { background: rgba(61, 220, 151, .2); color: var(--mint); }
+  .missed .fb-ico { background: rgba(245, 185, 66, .2); color: var(--amber); }
+  .extra .fb-ico { background: rgba(157, 184, 178, .18); color: var(--muted); }
+  .info .fb-ico { background: rgba(76, 201, 224, .2); color: var(--cyan); }
+  .fb-state { font-size: 14px; font-weight: 800; margin-inline-start: 4px; }
+  .caught .fb-state { color: var(--mint); }
+  .missed .fb-state { color: var(--amber); }
+  .extra .fb-state { color: var(--muted); }
+  .lesson { margin: 0; font-size: 15px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+  .lesson b { color: var(--cyan); }
+  .ltr-inline { direction: ltr; unicode-bidi: isolate; display: inline-block; max-width: 100%; vertical-align: bottom; font-family: var(--mono); font-size: max(14px, .92em); line-height: 1.5; overflow-wrap: anywhere; }
+
+  /* ---------- Empty + result ---------- */
+  .empty { padding: 30px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .empty svg { width: 64px; height: 64px; color: rgba(61, 220, 151, .5); }
+  .empty p { margin: 0; max-width: 360px; }
+
+  .result { padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: pop .35s ease-out both; }
+  .result-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .ring { width: 112px; height: 112px; flex: none; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .val { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; font-weight: 800; }
+  .result h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .result .sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat { padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: center; }
+  .stat b { display: block; font-size: 22px; font-weight: 800; }
+  .stat span { font-size: 14px; color: var(--muted); line-height: 1.4; display: block; }
+  .stat.mint b { color: var(--mint); } .stat.amber b { color: var(--amber); } .stat.red b { color: #ff9b9b; }
+  .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rows li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card); font-size: 15px; min-width: 0; }
+  .rows .r-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .takeaway { margin: 0; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(61, 220, 151, .35); background: rgba(61, 220, 151, .06); font-size: 15px; line-height: 1.8; }
+  .takeaway b { color: var(--mint); }
+
+  /* Browser-style status bar for hovered links (mouse) */
+  .statusbar {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100vw - 16px);
+    z-index: 900;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #050c0d;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    direction: ltr;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    pointer-events: none;
+  }
+
+  /* ---------- Teacher pointer ---------- */
+  .teacher-ring { outline: 3px solid var(--amber) !important; outline-offset: 4px !important; animation: ring 1.1s ease-in-out infinite; }
+  @keyframes ring { 50% { outline-color: rgba(245, 185, 66, .4); } }
+  .teacher-tip {
+    position: fixed;
+    z-index: 1000;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--amber);
+    color: #1d1503;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.55;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    pointer-events: none;
+  }
+
+  /* ---------- Wide: list + reader side by side ---------- */
+  @media (min-width: 760px) {
+    .app { padding: 14px 18px 18px; gap: 12px; }
+    .stage { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .stage[data-view] .reader-pane, .stage[data-view] .list-pane { display: block; }
+    .back { display: none; }
+    .reader { padding: 16px 20px 20px; }
+  }
+  @media (min-width: 760px) and (min-height: 520px) {
+    .app { height: 100vh; height: 100dvh; }
+    .stage { flex: 1; min-height: 0; align-items: stretch; }
+    .pane { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(157, 184, 178, .35) transparent; }
+  }
+  @media (min-width: 1100px) {
+    .mail-body p { font-size: 17px; }
+  }
+  @media (max-width: 380px) {
+    .app { padding: 8px 8px 12px; }
+    .item { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; padding: 8px; }
+    .avatar { width: 34px; height: 34px; font-size: 15px; }
+    .stats { grid-template-columns: 1fr; }
+    .stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: start; }
+    .stat b { order: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="titles">
+      <p class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+        مختبر التحقيق · صندوق الوارد
+      </p>
+      <h1>افحص رسائل ليلى الست</h1>
+    </div>
+    <div class="progress" aria-live="polite">
+      <p><span class="num" id="done-count">0</span> من <span class="num">6</span> مفحوصة</p>
+      <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+    </div>
+  </header>
+
+  <p class="task" id="task">افتح كل رسالة، واكشف <b>عنوان المرسل</b> و<b>وجهة الرابط</b>، ثم احكم: <b>آمن</b> أم <b>تصيّد</b>؟ ومع «تصيّد» حدّد علامة واحدة على الأقل.</p>
+
+  <main class="stage" id="stage" data-view="list">
+    <section class="pane list-pane" aria-label="صندوق الوارد">
+      <div class="pane-head">
+        <span>صندوق الوارد</span>
+        <span class="mono ltr">laila@uni-almithal.example</span>
+      </div>
+      <ul class="list" id="list"></ul>
+      <p class="list-note">كل الأسماء والنطاقات هنا وهمية، والروابط لا تفتح شيئًا.</p>
+      <div class="list-foot"><button type="button" class="btn primary" id="result-btn" style="width:100%" hidden>عرض النتيجة</button></div>
+    </section>
+
+    <section class="pane reader-pane" id="reader" aria-label="قارئ الرسالة"></section>
+  </main>
+</div>
+<div class="statusbar" id="statusbar" hidden></div>
+
+<script type="application/json" id="widget-config">
+{
+  "type": "simulation",
+  "title": "تحقيق: صندوق بريد ليلى",
+  "task": "افحص ست رسائل، واكشف عنوان المرسل ووجهة الرابط، ثم احكم على كل رسالة: آمن أم تصيّد، مع علامة تحذير واحدة على الأقل.",
+  "state": {
+    "open": "معرّف الرسالة المراد فتحها: m1 إلى m6",
+    "reveal": "sender أو link أو attachment لكشف عنصر في الرسالة المفتوحة",
+    "showResult": "true لعرض النتيجة النهائية",
+    "reset": "true لإعادة التحقيق"
+  }
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Classroom protocol: queue messages until the page is ready ---------- */
+  var ready = false;
+  var pending = [];
+  window.addEventListener('message', function (event) {
+    var data = event.data || {};
+    if (typeof data !== 'object' || !data.type) return;
+    if (!ready) { pending.push(data); return; }
+    handleMessage(data);
+  });
+
+  /* ---------- Data ---------- */
+  var FLAGS = {
+    sender: 'عنوان المرسل مريب',
+    link: 'الرابط يذهب إلى نطاق آخر',
+    urgency: 'استعجال أو تهديد',
+    greeting: 'تحية عامة لا تعرفك',
+    attachment: 'مرفق غير متوقّع',
+    request: 'طلب غير معتاد',
+    reward: 'جائزة أو عرض مغرٍ'
+  };
+  var FLAG_ORDER = ['sender', 'link', 'urgency', 'greeting', 'attachment', 'request', 'reward'];
+  var UNI = 'uni-almithal.example';
+
+  var MESSAGES = [
+    {
+      id: 'm1', phish: true, color: '#ff6b6b',
+      name: 'IT Helpdesk', address: 'it-helpdesk@uni-a1mithal.example', time: '23:04',
+      subject: 'عاجل: تنتهي صلاحية كلمة مرورك الليلة',
+      greeting: 'عزيزي المستخدم،',
+      body: ['نُعلمك بأن كلمة مرور بريدك الجامعي تنتهي خلال ساعة واحدة. حدّثها الآن من الرابط أدناه، وإلا سيُغلق حسابك وتُحذف رسائلك.'],
+      link: { text: 'تحديث كلمة المرور', url: 'https://uni-almithal.password-reset.example/login?user=laila' },
+      signature: 'فريق الدعم الفني',
+      flags: {
+        sender: 'النطاق <span class="ltr-inline">uni-a1mithal.example</span> يضع الرقم 1 مكان الحرف l. نطاق الجامعة الحقيقي <span class="ltr-inline">uni-almithal.example</span>، والاسم الظاهر يكتبه أي أحد.',
+        link: 'آخر النطاق قبل أول شرطة مائلة هو <span class="ltr-inline">password-reset.example</span>؛ أما <span class="ltr-inline">uni-almithal</span> في أوله فنطاق فرعي يملكه المهاجم. أما القفل (<span class="ltr-inline">https</span>) فيعني أن الاتصال مشفّر، لا أن الموقع صادق.',
+        urgency: '«خلال ساعة» و«تُحذف رسائلك»: ضغط زمني وتخويف ليمنعك من التفكير، في وقت متأخر من الليل.',
+        greeting: '«عزيزي المستخدم» بدل اسمك: رسالة جماعية لا تعرف من أنت.'
+      },
+      lesson: 'قسم التقنية لا يطلب كلمة مرورك عبر رابط في البريد. افتح البوابة بنفسك من مفضّلتك، وأبلغ فريق الأمن.'
+    },
+    {
+      id: 'm2', phish: false, color: '#3ddc97',
+      name: 'عمادة شؤون الطلاب', address: 'student.affairs@uni-almithal.example', time: '10:15',
+      subject: 'جدول الاختبارات النهائية متاح الآن',
+      greeting: 'مرحبًا ليلى،',
+      body: ['نُشر جدول الاختبارات النهائية للفصل الحالي. يمكنك الاطلاع عليه بعد تسجيل الدخول المعتاد إلى بوابة الطالب.', 'تذكير: لا نطلب كلمة مرورك عبر البريد أبدًا.'],
+      link: { text: 'بوابة الطالب', url: 'https://portal.uni-almithal.example/exams' },
+      signature: 'عمادة شؤون الطلاب',
+      flags: {},
+      safeWhy: [
+        'المرسل من نطاق الجامعة نفسه <span class="ltr-inline">uni-almithal.example</span>.',
+        'الرابط ينتهي بالنطاق نفسه؛ <span class="ltr-inline">portal</span> نطاق فرعي على يسار النطاق الحقيقي، وهذا طبيعي.',
+        'لا استعجال ولا تهديد ولا طلب لبيانات، وتناديك باسمك.'
+      ],
+      lesson: 'حتى مع رسالة سليمة، الأسلم أن تفتح البوابة من مفضّلتك لا من الرابط.'
+    },
+    {
+      id: 'm3', phish: true, color: '#f5b942',
+      name: 'بنك المثال', address: 'security@almithal-bank-alerts.example', time: '08:42',
+      subject: 'تم تعليق بطاقتك مؤقتًا',
+      greeting: 'عزيزي العميل،',
+      body: ['رصدنا عملية شراء مريبة على بطاقتك. أكّد بياناتك ورمز التحقق الذي سيصلك خلال 24 ساعة، وإلا أُغلقت البطاقة نهائيًا.'],
+      link: { text: 'تأكيد البيانات', url: 'http://almithal-bank.example.card-verify.example/secure' },
+      signature: 'قسم الأمان',
+      flags: {
+        sender: 'نطاق البنك <span class="ltr-inline">almithal-bank.example</span>، أما <span class="ltr-inline">almithal-bank-alerts.example</span> فنطاق آخر تمامًا: إضافة كلمة تصنع نطاقًا جديدًا يسجّله أي أحد.',
+        link: 'آخر النطاق قبل أول شرطة مائلة هو <span class="ltr-inline">card-verify.example</span>. اسم البنك في أوله مجرد نطاق فرعي، والرابط بلا تشفير أيضًا.',
+        urgency: 'مهلة 24 ساعة وتهديد بالإغلاق النهائي: خوف واستعجال معًا.',
+        greeting: '«عزيزي العميل»: بنكك يعرف اسمك.',
+        request: 'لا يطلب أي بنك رمز التحقق؛ هذا الرمز هو ما يحمي حسابك، ومن يطلبه يريد الدخول بدلًا منك.'
+      },
+      lesson: 'اتصل بالبنك من الرقم المطبوع على بطاقتك، لا من رقم أو رابط في الرسالة.'
+    },
+    {
+      id: 'm4', phish: true, color: '#4cc9e0',
+      name: 'Campus Rewards', address: 'winner@campus-rewards.example', time: 'أمس',
+      subject: 'مبروك! ربحتِ جهازًا لوحيًا',
+      greeting: 'عزيزي الفائز،',
+      body: ['اختير بريدك في السحب الشهري لطلاب الجامعة. افتح المرفق واملأ بياناتك وبيانات بطاقتك لدفع رسوم الشحن خلال 48 ساعة.'],
+      attachment: 'claim_prize.html',
+      signature: 'فريق الجوائز',
+      flags: {
+        sender: 'جهة لا تعرفها، ونطاقها <span class="ltr-inline">campus-rewards.example</span> ليس نطاق الجامعة رغم كلمة campus.',
+        reward: 'جائزة في سحب لم تشترك فيه: أقدم طُعم في التصيّد.',
+        attachment: 'ملف <span class="ltr-inline">.html</span> مرفق يفتح صفحة تسجيل دخول مزيّفة على جهازك، فلا يظهر رابط تفحصه.',
+        request: 'طلب بيانات البطاقة «لرسوم الشحن»: الجائزة الحقيقية لا تحتاج رقم بطاقتك.',
+        urgency: 'مهلة 48 ساعة حتى لا تتمهّل.',
+        greeting: '«عزيزي الفائز» بدل اسمك.'
+      },
+      lesson: 'لا تفتح مرفقًا لم تتوقّعه، حتى لو بدا ملفًّا عاديًّا. أبلغ عن الرسالة ثم احذفها.'
+    },
+    {
+      id: 'm5', phish: false, color: '#3ddc97',
+      name: 'د. منى حسن', address: 'm.hassan@uni-almithal.example', time: 'أمس',
+      subject: 'تذكير: تسليم تقرير المختبر 3 يوم الأحد',
+      greeting: 'مرحبًا ليلى،',
+      body: ['أذكّركم بتسليم تقرير المختبر 3 عبر نظام المقرّرات قبل منتصف ليل الأحد. لا ترسلوا التقرير بالبريد، وراسلوني إن واجهتكم مشكلة.'],
+      link: { text: 'نظام المقرّرات', url: 'https://lms.uni-almithal.example/courses/net201' },
+      signature: 'د. منى حسن · مقرّر الشبكات',
+      flags: {},
+      safeWhy: [
+        'المرسل من نطاق الجامعة <span class="ltr-inline">uni-almithal.example</span>، وأستاذتك تراسلك عادة في هذا الوقت من الفصل.',
+        'الرابط ينتهي بنطاق الجامعة نفسه؛ <span class="ltr-inline">lms</span> نطاق فرعي له.',
+        'الموعد بعد أيام لا ساعات، ولا تطلب بيانات ولا مالًا.'
+      ],
+      lesson: 'الموعد النهائي ليس استعجالًا مريبًا ما دام معقولًا ولا يرافقه تهديد أو طلب غريب.'
+    },
+    {
+      id: 'm6', phish: true, color: '#ff6b6b',
+      name: 'د. عمر — عميد الكلية', address: 'dean.omar.almithal@quickmail-box.example', time: 'الأحد',
+      subject: 'طلب سريع وسرّي',
+      greeting: 'ليلى،',
+      body: ['أنا في اجتماع ولا أستطيع الاتصال. أحتاج منك شراء بطاقات هدايا بقيمة 500 دولار للطلاب المتفوّقين، وإرسال أرقامها لي خلال ساعة. لا تخبري أحدًا حتى تكون مفاجأة.'],
+      signature: 'أُرسلت من هاتفي',
+      flags: {
+        sender: 'العميد يراسل من بريد الجامعة. هذا عنوان من خدمة بريد عامة <span class="ltr-inline">quickmail-box.example</span> باسم يشبهه، والاسم الظاهر يكتبه أي أحد.',
+        urgency: '«خلال ساعة» و«لا أستطيع الاتصال»: يمنعك من التحقّق ويستعجلك.',
+        request: 'بطاقات هدايا وسرّية: لا مسؤول يطلب ذلك من طالبة. تحقّق بالاتصال بمكتب العميد من رقمه المنشور.'
+      },
+      notes: {
+        greeting: 'الرسالة تناديك باسمك: هذا تصيّد موجَّه، والتحية الشخصية وحدها لا تعني الأمان.'
+      },
+      lesson: 'السلطة والسرّية والاستعجال معًا: أوضح علامات الاحتيال الموجَّه. لا تردّ على الرسالة نفسها؛ الردّ يصل إلى المهاجم.'
+    }
+  ];
+
+  /* ---------- Icons ---------- */
+  var ICON = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6M12 7h.01"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
+  };
+
+  /* ---------- State ---------- */
+  var S;
+  function fresh() {
+    S = { openId: null, showResult: false, m: {} };
+    MESSAGES.forEach(function (msg) {
+      S.m[msg.id] = { read: false, verdict: null, flags: [], judged: false, correct: false, seen: { sender: false, link: false, attachment: false } };
+    });
+  }
+  fresh();
+
+  var $ = function (s) { return document.querySelector(s); };
+  var stage = $('#stage'), list = $('#list'), reader = $('#reader');
+  var statusbar = $('#statusbar'), resultBtn = $('#result-btn');
+  var finePointer = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
+  var wide = window.matchMedia ? window.matchMedia('(min-width: 760px)') : { matches: true };
+
+  function byId(id) { for (var i = 0; i < MESSAGES.length; i++) if (MESSAGES[i].id === id) return MESSAGES[i]; return null; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function judgedCount() { return MESSAGES.filter(function (m) { return S.m[m.id].judged; }).length; }
+  function allDone() { return judgedCount() === MESSAGES.length; }
+
+  /* Registrable domain = the last two labels of the host (enough for this exercise's names). */
+  function hostOf(url) {
+    var rest = url.replace(/^[a-z]+:\/\//i, '');
+    var host = rest.split(/[\/?#]/)[0];
+    var at = host.lastIndexOf('@');
+    return { host: at >= 0 ? host.slice(at + 1) : host, start: (url.length - rest.length) + (at >= 0 ? at + 1 : 0) };
+  }
+  function registrable(host) { var p = host.split('.'); return p.slice(-2).join('.'); }
+  function markDomain(value, isUrl, good) {
+    var host, start;
+    if (isUrl) { var h = hostOf(value); host = h.host; start = h.start; }
+    else { start = value.indexOf('@') + 1; host = value.slice(start); }
+    var reg = registrable(host);
+    var regStart = start + host.length - reg.length;
+    return esc(value.slice(0, regStart)) + '<mark' + (good ? ' class="good"' : '') + '>' + esc(reg) + '</mark>' + esc(value.slice(regStart + reg.length));
+  }
+  function isGoodDomain(host) { return registrable(host) === UNI; }
+
+  /* ---------- Render: list ---------- */
+  function renderList() {
+    list.innerHTML = MESSAGES.map(function (msg) {
+      var st = S.m[msg.id];
+      var tag = '';
+      if (st.judged) {
+        tag = '<span class="tag ' + (st.correct ? 'ok' : 'bad') + '">' + (st.correct ? ICON.check : ICON.cross) +
+          (st.verdict === 'phish' ? 'تصيّد' : 'آمن') + '</span>';
+      }
+      var initial = msg.name.replace(/^د\.\s*/, '').trim().charAt(0).toUpperCase();
+      return '<li><button type="button" class="item' + (st.read ? '' : ' unread') + (S.openId === msg.id && !S.showResult ? ' is-open' : '') +
+        '" data-open="' + msg.id + '" aria-label="' + esc(msg.name + ': ' + msg.subject) + '">' +
+        '<span class="avatar" style="--c:' + msg.color + '" aria-hidden="true">' + esc(initial) + '</span>' +
+        '<span class="item-main"><span class="item-from">' + (st.read ? '' : '<span class="unread-dot" aria-hidden="true"></span>') +
+        '<span class="name" dir="auto">' + esc(msg.name) + '</span></span>' +
+        '<span class="item-subject">' + esc(msg.subject) + '</span></span>' +
+        '<span class="item-side"><span class="time num">' + esc(msg.time) + '</span>' + tag + '</span>' +
+        '</button></li>';
+    }).join('');
+    var done = judgedCount();
+    $('#done-count').textContent = done;
+    $('#bar').style.width = (done / MESSAGES.length * 100) + '%';
+    resultBtn.hidden = !allDone();
+  }
+
+  /* ---------- Render: reader ---------- */
+  function renderEmpty() {
+    reader.innerHTML = '<div class="empty">' + ICON.mail + '<p>اختر رسالة من صندوق الوارد لتبدأ التحقيق.</p></div>';
+  }
+
+  function renderReader() {
+    if (S.showResult) { renderResult(); return; }
+    var msg = byId(S.openId);
+    if (!msg) { renderEmpty(); return; }
+    var st = S.m[msg.id];
+    var h = [];
+    h.push('<div class="reader">');
+    h.push('<button type="button" class="back" id="back-btn">' + ICON.back + 'صندوق الوارد</button>');
+    h.push('<h2 class="subject" id="subject" tabindex="-1">' + esc(msg.subject) + '</h2>');
+
+    // Sender
+    h.push('<div class="sender-row"><span class="avatar" style="--c:' + msg.color + '" aria-hidden="true">' +
+      esc(msg.name.replace(/^د\.\s*/, '').trim().charAt(0).toUpperCase()) + '</span><div class="sender-col">');
+    h.push('<button type="button" class="sender" id="sender-btn" aria-expanded="' + st.seen.sender + '" aria-controls="sender-box">' +
+      '<span class="name" dir="auto">' + esc(msg.name) + '</span>' +
+      (st.seen.sender ? '' : '<span class="hint">اضغط لكشف العنوان</span>') + ICON.chevron + '</button>');
+    h.push('<span class="meta">إلى: ليلى · <span class="num">' + esc(msg.time) + '</span></span>');
+    h.push('</div></div>');
+    if (st.seen.sender) {
+      h.push('<div class="inspect-box" id="sender-box"><span class="label">العنوان الكامل للمرسل</span><span class="code">' +
+        (st.judged ? markDomain(msg.address, false, !msg.phish) : esc(msg.address)) + '</span></div>');
+    }
+
+    // Body
+    h.push('<div class="mail-body"><p>' + esc(msg.greeting) + '</p>');
+    msg.body.forEach(function (para) { h.push('<p>' + esc(para) + '</p>'); });
+    if (msg.link) {
+      h.push('<button type="button" class="mlink" id="link-btn" aria-expanded="' + st.seen.link + '" aria-controls="link-box">' + esc(msg.link.text) + '</button>');
+      if (st.seen.link) {
+        var secure = /^https:/i.test(msg.link.url);
+        h.push('<div class="inspect-box" id="link-box"><span class="label">الوجهة الحقيقية للرابط</span><span class="code">' +
+          (st.judged ? markDomain(msg.link.url, true, !msg.phish) : esc(msg.link.url)) + '</span>' +
+          '<span class="lock">' + (secure ? ICON.lock + 'اتصال مشفّر (HTTPS) — وهذا لا يثبت هوية الموقع' : ICON.unlock + 'اتصال غير مشفّر (HTTP)') + '</span></div>');
+      }
+    }
+    if (msg.attachment) {
+      h.push('<button type="button" class="attach" id="attach-btn" aria-expanded="' + st.seen.attachment + '">' + ICON.clip +
+        '<span>مرفق: <span class="ltr-inline">' + esc(st.seen.attachment ? msg.attachment : msg.attachment.replace(/\.[a-z]+$/i, '')) + '</span></span></button>');
+      if (st.seen.attachment) {
+        h.push('<div class="inspect-box"><span class="label">الاسم الكامل للملف</span><span class="code">' + esc(msg.attachment) +
+          '</span><span class="lock">صفحة ويب تُفتح في المتصفّح، لا مستند.</span></div>');
+      }
+    }
+    h.push('<p class="signature">' + esc(msg.signature) + '</p></div>');
+
+    // Inspection checklist
+    var tools = [['sender', 'المرسل']];
+    if (msg.link) tools.push(['link', 'الرابط']);
+    if (msg.attachment) tools.push(['attachment', 'المرفق']);
+    h.push('<div class="tools"><span>ما فحصته:</span>' + tools.map(function (t) {
+      return '<span class="tool' + (st.seen[t[0]] ? ' on' : '') + '">' + (st.seen[t[0]] ? ICON.check : '') + t[1] + '</span>';
+    }).join('') + '</div>');
+
+    // Verdict or feedback
+    if (!st.judged) h.push(renderVerdict(msg, st));
+    else h.push(renderFeedback(msg, st));
+
+    h.push('</div>');
+    reader.innerHTML = h.join('');
+  }
+
+  function renderVerdict(msg, st) {
+    var h = ['<section class="verdict" id="verdict" aria-label="الحكم على الرسالة"><h3>حكمك على هذه الرسالة</h3>'];
+    h.push('<div class="choices">' +
+      '<button type="button" class="btn safe" id="btn-safe" aria-pressed="' + (st.verdict === 'safe') + '">' + ICON.shield + 'آمن</button>' +
+      '<button type="button" class="btn phish" id="btn-phish" aria-pressed="' + (st.verdict === 'phish') + '">' + ICON.warn + 'تصيّد</button></div>');
+    if (st.verdict === 'phish') {
+      h.push('<p class="flags-title">ما العلامات التي رأيتها؟ اختر واحدة على الأقل.</p><div class="flags" role="group" aria-label="علامات التحذير">');
+      FLAG_ORDER.forEach(function (f) {
+        h.push('<button type="button" class="flag" data-flag="' + f + '" aria-pressed="' + (st.flags.indexOf(f) >= 0) + '">' + ICON.check + FLAGS[f] + '</button>');
+      });
+      h.push('</div>');
+    }
+    var can = st.verdict === 'safe' || (st.verdict === 'phish' && st.flags.length > 0);
+    if (st.verdict) {
+      h.push('<button type="button" class="btn primary" id="btn-confirm"' + (can ? '' : ' disabled') + '>تأكيد الحكم</button>');
+      if (!can) h.push('<p class="need">حدّد علامة تحذير واحدة على الأقل لتأكيد الحكم.</p>');
+    }
+    h.push('</section>');
+    return h.join('');
+  }
+
+  function renderFeedback(msg, st) {
+    var h = [];
+    var head;
+    if (st.correct) head = msg.phish ? 'حكم صحيح: هذه رسالة تصيّد' : 'حكم صحيح: هذه رسالة آمنة';
+    else head = msg.phish ? 'انتبه: هذه رسالة تصيّد' : 'الحكم غير صحيح: هذه رسالة آمنة';
+    h.push('<section class="feedback ' + (st.correct ? 'right' : 'wrong') + '" id="feedback" aria-live="polite">');
+    h.push('<p class="fb-head">' + (st.correct ? ICON.check : ICON.cross) + head + '</p><ul class="fb-list">');
+    if (msg.phish) {
+      Object.keys(msg.flags).forEach(function (f) {
+        var caught = st.flags.indexOf(f) >= 0;
+        h.push('<li class="' + (caught ? 'caught' : 'missed') + '"><span class="fb-ico">' + (caught ? ICON.check : ICON.warn) + '</span><span><b>' + FLAGS[f] +
+          '</b> <span class="fb-state">' + (caught ? 'اكتشفتها' : 'فاتتك') + '</span><br>' + msg.flags[f] + '</span></li>');
+      });
+    } else {
+      msg.safeWhy.forEach(function (why) {
+        h.push('<li class="info"><span class="fb-ico">' + ICON.check + '</span><span>' + why + '</span></li>');
+      });
+    }
+    st.flags.filter(function (f) { return !msg.flags[f]; }).forEach(function (f) {
+      var why = (msg.notes && msg.notes[f]) ||
+        (f === 'link' && !msg.link ? 'لا يوجد رابط في هذه الرسالة.' :
+        f === 'attachment' && !msg.attachment ? 'لا يوجد مرفق في هذه الرسالة.' :
+        f === 'link' && msg.link && isGoodDomain(hostOf(msg.link.url).host) ? 'الرابط ينتهي بنطاق الجامعة الحقيقي، فهو ليس العلامة هنا.' :
+        'هذه العلامة ليست في هذه الرسالة.');
+      h.push('<li class="extra"><span class="fb-ico">' + ICON.info + '</span><span><b>' + FLAGS[f] + '</b> <span class="fb-state">ليست هنا</span><br>' + why + '</span></li>');
+    });
+    h.push('</ul><p class="lesson"><b>ماذا تفعل:</b> ' + esc(msg.lesson) + '</p>');
+    var next = nextUnjudged(msg.id);
+    if (next) h.push('<button type="button" class="btn primary" id="next-btn" data-open="' + next + '">الرسالة التالية</button>');
+    else h.push('<button type="button" class="btn primary" id="final-btn">عرض النتيجة</button>');
+    h.push('</section>');
+    return h.join('');
+  }
+
+  function nextUnjudged(fromId) {
+    var start = MESSAGES.findIndex(function (m) { return m.id === fromId; });
+    for (var i = 1; i <= MESSAGES.length; i++) {
+      var m = MESSAGES[(start + i) % MESSAGES.length];
+      if (!S.m[m.id].judged) return m.id;
+    }
+    return null;
+  }
+
+  /* ---------- Render: result ---------- */
+  function renderResult() {
+    var right = 0, caught = 0, totalFlags = 0, extra = 0;
+    MESSAGES.forEach(function (msg) {
+      var st = S.m[msg.id];
+      if (st.correct) right++;
+      var keys = Object.keys(msg.flags);
+      totalFlags += keys.length;
+      caught += st.flags.filter(function (f) { return keys.indexOf(f) >= 0; }).length;
+      extra += st.flags.filter(function (f) { return keys.indexOf(f) < 0; }).length;
+    });
+    var pct = right / MESSAGES.length;
+    var C = 2 * Math.PI * 46;
+    var title = right === MESSAGES.length ? 'عين أمنية حادّة!' : right >= 4 ? 'تحقيق جيّد، وبقيت ثغرة صغيرة' : 'بداية جيدة، والتمرين يصنع الحذر';
+    var h = ['<div class="result" id="result" tabindex="-1">'];
+    h.push('<button type="button" class="back" id="back-btn">' + ICON.back + 'صندوق الوارد</button>');
+    h.push('<div class="result-top"><div class="ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>' +
+      '<circle cx="50" cy="50" r="46" fill="none" stroke="' + (pct >= .67 ? '#3ddc97' : '#f5b942') + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg>' +
+      '<span class="val num">' + right + '/' + MESSAGES.length + '</span></div>' +
+      '<div><h2>' + title + '</h2><p class="sub">النتيجة النهائية لتحقيقك في صندوق بريد ليلى.</p></div></div>');
+    h.push('<div class="stats">' +
+      '<div class="stat mint"><b class="num">' + right + ' / ' + MESSAGES.length + '</b><span>أحكام صحيحة</span></div>' +
+      '<div class="stat amber"><b class="num">' + caught + ' / ' + totalFlags + '</b><span>علامات تحذير اكتشفتها</span></div>' +
+      '<div class="stat red"><b class="num">' + extra + '</b><span>علامات اخترتها وليست موجودة</span></div></div>');
+    h.push('<ul class="rows">' + MESSAGES.map(function (msg) {
+      var st = S.m[msg.id];
+      return '<li><span class="tag ' + (st.correct ? 'ok' : 'bad') + '">' + (st.correct ? ICON.check : ICON.cross) + (msg.phish ? 'تصيّد' : 'آمنة') + '</span>' +
+        '<span class="r-name">' + esc(msg.subject) + '</span></li>';
+    }).join('') + '</ul>');
+    h.push('<p class="takeaway"><b>القاعدة:</b> اقرأ آخر النطاق قبل أول شرطة مائلة، وتجاهل الاسم الظاهر والقفل. إذا شعرت بضغط فأبطئ، وتحقّق من قناة أخرى، وأبلغ فريق الأمن.</p>');
+    h.push('<button type="button" class="btn" id="restart-btn">أعد التحقيق من البداية</button>');
+    h.push('</div>');
+    reader.innerHTML = h.join('');
+  }
+
+  function render() { renderList(); renderReader(); }
+
+  /* ---------- Actions ---------- */
+  function openMessage(id, focus) {
+    if (!byId(id)) return;
+    S.openId = id;
+    S.showResult = false;
+    S.m[id].read = true;
+    stage.setAttribute('data-view', 'reader');
+    hideStatus();
+    render();
+    var subj = $('#subject');
+    if (focus !== false && subj) {
+      subj.focus({ preventScroll: true });
+    }
+    scrollToReaderTop();
+  }
+  function scrollToReaderTop() {
+    if (wide.matches) { reader.scrollTop = 0; }
+    else { window.scrollTo(0, 0); }
+  }
+  function backToList() {
+    stage.setAttribute('data-view', 'list');
+    hideStatus();
+    render();
+    window.scrollTo(0, 0);
+  }
+  function showResult() {
+    if (!allDone()) return;
+    S.showResult = true;
+    stage.setAttribute('data-view', 'reader');
+    render();
+    var r = $('#result');
+    if (r) r.focus({ preventScroll: true });
+    scrollToReaderTop();
+  }
+  function reveal(kind) {
+    var msg = byId(S.openId);
+    if (!msg) return;
+    if (kind === 'link' && !msg.link) return;
+    if (kind === 'attachment' && !msg.attachment) return;
+    S.m[msg.id].seen[kind] = true;
+    renderReader();
+  }
+  function showStatus(url) {
+    statusbar.textContent = url;
+    statusbar.hidden = false;
+  }
+  function hideStatus() { statusbar.hidden = true; }
+
+  document.addEventListener('click', function (event) {
+    var t = event.target.closest('button');
+    if (!t) return;
+    var st = S.openId ? S.m[S.openId] : null;
+    if (t.hasAttribute('data-open')) { openMessage(t.getAttribute('data-open')); return; }
+    switch (t.id) {
+      case 'back-btn': backToList(); return;
+      case 'result-btn': case 'final-btn': showResult(); return;
+      case 'restart-btn': fresh(); stage.setAttribute('data-view', 'list'); render(); window.scrollTo(0, 0); return;
+      case 'sender-btn': st.seen.sender = st.judged ? true : !st.seen.sender; renderReader(); keepFocus('#sender-btn'); return;
+      case 'link-btn': st.seen.link = st.judged ? true : !st.seen.link; hideStatus(); renderReader(); keepFocus('#link-btn'); return;
+      case 'attach-btn': st.seen.attachment = st.judged ? true : !st.seen.attachment; renderReader(); keepFocus('#attach-btn'); return;
+      case 'btn-safe': st.verdict = 'safe'; st.flags = []; renderReader(); keepFocus('#btn-safe'); return;
+      case 'btn-phish': st.verdict = 'phish'; renderReader(); keepFocus('#btn-phish'); return;
+      case 'btn-confirm': confirmVerdict(); return;
+    }
+    if (t.classList.contains('flag') && st) {
+      var f = t.getAttribute('data-flag');
+      var i = st.flags.indexOf(f);
+      if (i >= 0) st.flags.splice(i, 1); else st.flags.push(f);
+      renderReader();
+      keepFocus('.flag[data-flag="' + f + '"]');
+    }
+  });
+
+  function keepFocus(sel) {
+    var el = document.querySelector(sel);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  function confirmVerdict() {
+    var msg = byId(S.openId);
+    var st = S.m[msg.id];
+    if (!st.verdict || (st.verdict === 'phish' && !st.flags.length)) return;
+    st.judged = true;
+    st.correct = (st.verdict === 'phish') === msg.phish;
+    if (!msg.phish) st.flags = [];
+    // Reveal the evidence alongside the explanation.
+    st.seen.sender = true;
+    if (msg.link) st.seen.link = true;
+    if (msg.attachment) st.seen.attachment = true;
+    render();
+    var fb = $('#feedback');
+    if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  function reduced() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // Mouse users get the browser-style status bar on hover; tap and keyboard toggle the inline box.
+  document.addEventListener('pointerover', function (event) {
+    if (event.pointerType !== 'mouse') return;
+    var link = event.target.closest && event.target.closest('#link-btn');
+    if (!link) return;
+    var msg = byId(S.openId);
+    if (msg && msg.link) showStatus(msg.link.url);
+  });
+  document.addEventListener('pointerout', function (event) {
+    if (event.pointerType !== 'mouse') return;
+    var link = event.target.closest && event.target.closest('#link-btn');
+    if (link && !link.contains(event.relatedTarget)) hideStatus();
+  });
+  document.addEventListener('focusin', function (event) {
+    var keyboard = false;
+    try { keyboard = event.target.matches(':focus-visible'); } catch (e) { keyboard = false; }
+    if (event.target && event.target.id === 'link-btn' && keyboard) {
+      var msg = byId(S.openId);
+      if (msg && msg.link) showStatus(msg.link.url);
+    } else hideStatus();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      hideStatus();
+      if (!wide.matches && stage.getAttribute('data-view') === 'reader') backToList();
+    }
+  });
+  if (wide.addEventListener) wide.addEventListener('change', function () { render(); });
+
+  /* ---------- Teacher pointer ---------- */
+  var tipEl = null, tipTimer = null, ringEl = null, ringTimer = null;
+  function clearPointer() {
+    if (tipEl) { tipEl.remove(); tipEl = null; }
+    if (ringEl) { ringEl.classList.remove('teacher-ring'); ringEl = null; }
+    clearTimeout(tipTimer); clearTimeout(ringTimer);
+  }
+  function resolveTarget(target) {
+    var el = null;
+    try { el = document.querySelector(target); } catch (e) { return null; }
+    // Reader controls exist only while a message is open: open one first.
+    if (!el && /^#(sender-btn|link-btn|verdict|attach-btn|btn-safe|btn-phish)$/.test(String(target))) {
+      var id = S.openId && !S.m[S.openId].judged ? S.openId : (nextUnjudged(S.openId || MESSAGES[MESSAGES.length - 1].id) || MESSAGES[0].id);
+      openMessage(id, false);
+      try { el = document.querySelector(target); } catch (e) { el = null; }
+    }
+    return el;
+  }
+  function pointAt(target, content, duration) {
+    var el = resolveTarget(target);
+    if (!el) return;
+    clearPointer();
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    el.classList.add('teacher-ring');
+    ringEl = el;
+    ringTimer = setTimeout(clearPointer, duration);
+    if (!content || !String(content).trim()) return;
+    tipEl = document.createElement('div');
+    tipEl.className = 'teacher-tip';
+    tipEl.setAttribute('role', 'status');
+    tipEl.dir = 'auto';
+    tipEl.textContent = String(content);
+    document.body.appendChild(tipEl);
+    var r = el.getBoundingClientRect();
+    var w = tipEl.offsetWidth, hgt = tipEl.offsetHeight;
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+    var top = r.bottom + 10;
+    if (top + hgt > window.innerHeight - 8) top = Math.max(8, r.top - hgt - 10);
+    tipEl.style.left = Math.round(left) + 'px';
+    tipEl.style.top = Math.round(top) + 'px';
+  }
+
+  function applyState(state) {
+    if (!state || typeof state !== 'object') return;
+    if (state.reset) { fresh(); stage.setAttribute('data-view', 'list'); render(); }
+    if (typeof state.open === 'string' && byId(state.open)) openMessage(state.open, false);
+    if (typeof state.reveal === 'string' && S.openId) reveal(state.reveal);
+    if (state.showResult) showResult();
+  }
+
+  function handleMessage(data) {
+    switch (data.type) {
+      case 'SET_WIDGET_STATE': applyState(data.state || {}); break;
+      case 'HIGHLIGHT_ELEMENT': pointAt(data.target, data.content, 2600); break;
+      case 'ANNOTATE_ELEMENT': pointAt(data.target, data.content, 4000); break;
+      case 'REVEAL_ELEMENT': {
+        var el = resolveTarget(data.target);
+        if (el) { el.hidden = false; if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
+        break;
+      }
+    }
+  }
+
+  /* ---------- Start ---------- */
+  function init() {
+    // On a wide screen, start with the first message open so the reader is never empty.
+    if (wide.matches) { S.openId = MESSAGES[0].id; S.m[MESSAGES[0].id].read = true; stage.setAttribute('data-view', 'reader'); }
+    render();
+    ready = true;
+    pending.splice(0).forEach(handleMessage);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
