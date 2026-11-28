@@ -96,13 +96,12 @@ function findAdvertisedVoice(
 
 /**
  * Resolve the narrator (teacher) voice from the user's explicit global choice.
- * It is honored when the provider/voice is present in the advertised list
- * (which contains only enabled providers), when it is a self-contained Qwen
- * clone, or when it is the deployment's own pinned voice (openmaic.yml
- * `options.voice` — the operator's narrator choice, already slot-validated by
- * `narratorVoiceForGeneration`, so it needs no advertisement). The binding
- * always carries the advertised entry's model resolution so
- * provider/model/voice stay bound together (model follows voice).
+ * Prefer the advertised model binding. A registered clone, a personal
+ * account pick, or the deployment's own pinned voice (openmaic.yml
+ * `options.voice`) can also be pinned without offering it to the other
+ * agents: `narratorVoiceForGeneration` marks the last two with
+ * `allowAccountVoice` once it has validated them against the slot. Anything
+ * else unlisted is ignored, so a managed catalogue stays authoritative.
  */
 function resolveNarratorVoice(
   narratorVoice: NonNullable<AgentProfilesInput['narratorVoice']>,
@@ -138,14 +137,7 @@ function resolveNarratorVoice(
     };
   }
 
-  // The deployment's pinned voice (openmaic.yml `options.voice`) is the
-  // operator's narrator choice: `narratorVoiceForGeneration` validated it
-  // against the slot, so it binds even though no catalogue advertises it.
-  return {
-    providerId: narratorVoice.providerId,
-    ...(narratorVoice.modelId ? { modelId: narratorVoice.modelId } : {}),
-    voiceId: narratorVoice.voiceId,
-  };
+  return undefined;
 }
 
 function stripCodeFences(text: string): string {

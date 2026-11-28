@@ -160,12 +160,12 @@ export function ensureMethodCoverage(
     }
   });
 
-  // Placement order: the podcast first (it takes the early slot), the mind map
-  // last (it takes the late one), the rest as the teacher picked them.
+  // Placement order: the podcast first (it claims the early slot), then the
+  // mind map (it claims the late one), then the rest as the teacher picked
+  // them, spread through what is left.
   const rank = (id: LessonMethodId) =>
-    PLACEMENT[id] === 'early' ? -1 : PLACEMENT[id] === 'late' ? picked.length : picked.indexOf(id);
-  const missing = () =>
-    picked.filter((id) => !placed.has(id)).sort((a, b) => rank(a) - rank(b));
+    PLACEMENT[id] === 'early' ? -2 : PLACEMENT[id] === 'late' ? -1 : picked.indexOf(id);
+  const missing = () => picked.filter((id) => !placed.has(id)).sort((a, b) => rank(a) - rank(b));
 
   // 2. Retarget spare interactive scenes.
   for (const id of missing()) {

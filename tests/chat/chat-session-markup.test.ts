@@ -68,7 +68,7 @@ describe('ChatSessionComponent markup contract', () => {
     expect(html).toMatch(
       /title="Searched the web".*title="Read a web page".*The page describes the procedure\./,
     );
-    expect(html).toContain('w-4 h-4 rounded-full border align-middle me-0.5');
+    expect(html).toContain('w-4 h-4 rounded-full border align-middle me-1');
     expect(html).not.toContain('mx-1 rounded-full border');
     expect(html).not.toMatch(/>(Search|Read)</);
   });

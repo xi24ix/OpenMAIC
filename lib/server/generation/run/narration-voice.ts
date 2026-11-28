@@ -227,6 +227,12 @@ export function narratorVoiceForGeneration(
   ) {
     return { ...narrator, allowAccountVoice: true };
   }
+  // The deployment's own pinned voice (openmaic.yml `options.voice`) is the
+  // operator's narrator choice and was validated against the slot above: it
+  // binds without a catalogue entry, the same way an account pick does.
+  if (narrator && deploymentVoiceFor(target) === narrator.voiceId) {
+    return { ...narrator, allowAccountVoice: true };
+  }
   return narrator;
 }
 

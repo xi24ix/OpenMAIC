@@ -304,10 +304,7 @@ describe('agent profiles step — voiceDesign', () => {
     });
   });
 
-  // Alostad: the narrator voice a run carries is the deployment's pinned voice
-  // (openmaic.yml `options.voice`, validated against the slot before it gets
-  // here), so it binds even when no catalogue advertises it.
-  it('binds the deployment-pinned narrator voice even when it is not advertised', async () => {
+  it('ignores a narrator voice that is neither advertised nor a valid clone', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     callLLM.mockResolvedValue({
       text: llmAgents({ voice: 'qwen-tts::Cherry' }),
@@ -316,10 +313,8 @@ describe('agent profiles step — voiceDesign', () => {
       availableVoices: [{ providerId: 'qwen-tts', voiceId: 'Cherry', voiceName: 'Cherry' }],
       narratorVoice: { providerId: 'openai-tts', voiceId: 'not-advertised' },
     });
-    expect(body.agents[0].voiceConfig).toEqual({
-      providerId: 'openai-tts',
-      voiceId: 'not-advertised',
-    });
+    // The unusable narrator voice is dropped; the LLM's choice stands.
+    expect(body.agents[0].voiceConfig).toEqual({ providerId: 'qwen-tts', voiceId: 'Cherry' });
     warn.mockRestore();
   });
 
