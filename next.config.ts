@@ -48,6 +48,12 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     tsconfigPath: process.env.NODE_ENV === 'production' ? 'tsconfig.build.json' : 'tsconfig.json',
+    // The image build sets this (see Dockerfile): type-checking the whole app
+    // inside `next build` needs more than Node's default 2 GB heap and killed
+    // the deployment build with "JavaScript heap out of memory" after the
+    // bundle had already compiled. Types are checked by `pnpm tsc` in CI and
+    // locally instead; an ordinary `pnpm build` still checks them.
+    ignoreBuildErrors: process.env.OPENMAIC_SKIP_BUILD_TYPECHECK === '1',
   },
   transpilePackages: ['mathml2omml', 'pptxgenjs', '@openmaic/importer'],
   // These agent packages do a runtime `import(specifier)` with a computed

@@ -101,7 +101,10 @@ COPY . .
 # memory, so it does not by itself prevent a host- or VM-level OOM.
 RUN NODE_OPTIONS=--max-old-space-size=1024 pnpm run build:packages
 
-RUN pnpm build
+# Types are checked in CI, not here: the type-check pass of `next build` needs
+# more than 2 GB of heap for this app and ran the deployment build out of
+# memory. Skipping it keeps the image build within a small server's RAM.
+RUN OPENMAIC_SKIP_BUILD_TYPECHECK=1 pnpm build
 
 # ---- Stage 4: Runner ----
 FROM node:22-alpine AS runner
