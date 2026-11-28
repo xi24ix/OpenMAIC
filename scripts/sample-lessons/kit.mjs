@@ -118,6 +118,87 @@ export const NAVY_THEME = {
   surface: 'rgba(255,255,255,0.06)',
 };
 
+// ── Podcast page theme ──
+
+/** Relative luminance of a `#rrggbb` colour (0 black … 1 white). */
+function luminance(hex) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!match) return 0;
+  const [r, g, b] = [0, 2, 4].map((at) => {
+    const c = parseInt(match[1].slice(at, at + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * CSS that re-dresses the shared podcast page (`renderPodcastHtml`, one fixed
+ * navy look) in a lesson's theme. It only overrides colours (and raises the
+ * renderer's 12-13px captions to 14px), so the renderer and generated podcasts
+ * stay untouched. Roles default from the theme: teacher = accents[0],
+ * student = accents[1], tag = accents[2], chip = student, recap = teacher;
+ * `button` is the play button (hidden when the classroom hosts the page).
+ */
+export function podcastThemeStyle(theme, overrides = {}) {
+  const { background: bg, ink, muted, accents } = theme;
+  const light = luminance(bg) > 0.5;
+  const o = {
+    teacher: accents[0],
+    student: accents[1],
+    tag: accents[2],
+    ...overrides,
+  };
+  const chip = o.chip ?? o.student;
+  const recap = o.recap ?? o.teacher;
+  const button = o.button ?? (light ? `color-mix(in srgb,${accents[0]} 80%,#000)` : accents[0]);
+  const buttonInk = o.buttonInk ?? (light ? '#FFFFFF' : bg);
+  /** An accent at `pct`, over white on a light page, over the page on a dark one. */
+  const tint = (color, pct) =>
+    light
+      ? `color-mix(in srgb,${color} ${pct}%,#FFFFFF)`
+      : `color-mix(in srgb,${color} ${pct}%,transparent)`;
+  const fade = (color, pct) => `color-mix(in srgb,${color} ${pct}%,transparent)`;
+  /** An accent used as text: darkened toward the ink on a light page. */
+  const strong = (color) => (light ? `color-mix(in srgb,${color} 55%,${ink})` : color);
+  const card = light ? '#FFFFFF' : fade(ink, 6);
+  const line = fade(ink, light ? 16 : 12);
+  const avatar = (color) =>
+    light
+      ? `linear-gradient(135deg,${color},color-mix(in srgb,${color} 70%,#000))`
+      : `linear-gradient(135deg,color-mix(in srgb,${color} 55%,#FFFFFF),${color})`;
+  return `
+body{color:${ink};background:radial-gradient(1100px 560px at 85% -10%,${fade(o.teacher, light ? 18 : 20)},transparent 60%),
+  radial-gradient(900px 500px at 0% 110%,${fade(o.student, light ? 14 : 22)},transparent 60%),${bg}}
+.chip{background:${tint(chip, 20)};color:${strong(chip)};border-color:${fade(chip, 45)}}
+.host{background:${card};border-color:${line}}
+.host.on{background:${light ? '#FFFFFF' : fade(ink, 10)};${light ? `box-shadow:0 6px 18px ${fade(ink, 12)}` : ''}}
+.host[data-speaker=teacher].on{border-color:${o.teacher}}
+.host[data-speaker=student].on{border-color:${o.student}}
+.avatar{color:${light ? '#FFFFFF' : bg}}
+.host[data-speaker=teacher] .avatar{background:${avatar(o.teacher)}}
+.host[data-speaker=student] .avatar{background:${avatar(o.student)}}
+.role,.turn .by,.count{color:${muted}}
+.host[data-speaker=teacher] .eq{color:${strong(o.teacher)}}
+.host[data-speaker=student] .eq{color:${strong(o.student)}}
+.talk{scrollbar-color:${fade(ink, 25)} transparent}
+.turn{background:${card};border-color:${line}}
+.turn.student{background:${tint(o.student, light ? 8 : 13)}}
+.turn.on{background:${tint(o.teacher, light ? 12 : 16)};border-color:${light ? o.teacher : fade(o.teacher, 60)}}
+.turn.student.on{background:${tint(o.student, light ? 18 : 24)};border-color:${light ? o.student : fade(o.student, 75)}}
+.turn .tag{color:${strong(o.tag)}}
+.recap{background:${tint(recap, 12)};border-color:${fade(recap, 45)}}
+.recap h2{color:${strong(recap)}}
+.bar{border-top-color:${line};background:${fade(bg, 88)}}
+.btn{border-color:${line};background:${light ? '#FFFFFF' : fade(ink, 7)};color:${ink}}
+.btn.main{background:${button};border-color:${button};color:${buttonInk}}
+.btn:focus-visible,.turn:focus-visible{outline-color:${ink}}
+.track{background:${fade(ink, 13)}}
+.fill{background:linear-gradient(90deg,${o.student},${o.teacher})}
+[dir=rtl] .fill{background:linear-gradient(270deg,${o.student},${o.teacher})}
+.role,.turn .by,.turn .tag,.count,.chip,.all{font-size:14px}
+`;
+}
+
 // ── Widget pages ──
 
 /**
@@ -286,8 +367,16 @@ export function createKit({ slug, dir, theme: themeInput, voices }) {
    * A podcast scene from its script, rendered by the renderer generated
    * podcasts use; each turn moves the page to itself, then is spoken (the
    * student's turns by the co-host), exactly like `podcastActions`.
+   * `theme: true` dresses the page in the lesson's theme, an object also
+   * overrides its roles (see `podcastThemeStyle`); omitted, the page keeps the
+   * renderer's navy look.
    */
-  const podcast = ({ title, script }) => {
+  const podcast = ({ title, script, theme: podcastTheme }) => {
+    let html = renderPodcastHtml(script);
+    if (podcastTheme) {
+      const style = podcastThemeStyle(theme, podcastTheme === true ? {} : podcastTheme);
+      html = html.replace('</head>', `<style>${style}</style>\n</head>`);
+    }
     const actions = script.turns.flatMap((turn, index) => [
       setState({ turn: index }),
       speech(turn.text, { cohost: turn.speaker === 'student' }),
@@ -298,7 +387,7 @@ export function createKit({ slug, dir, theme: themeInput, voices }) {
       content: {
         type: 'interactive',
         url: '',
-        html: renderPodcastHtml(script),
+        html,
         widgetType: 'podcast',
         widgetConfig: podcastWidgetConfig(script),
       },

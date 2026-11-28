@@ -11,7 +11,8 @@ content/sample-lessons/<slug>/
 
 The build writes `public/sample-lessons/<slug>/ar.json` (the persisted course
 document) and `public/sample-lessons/index.json` (the seed manifest: slug,
-title, audience, accent, src; `ohm-law` first, it is the guide course). Audio
+title, audience, accent, src; sorted by each definition's `order`, `ohm-law`
+first, it is the guide course). Audio
 goes to `public/sample-lessons/<slug>/audio/<hash>.mp3`. Never edit `public/`
 by hand. The reference lesson is `ohm-law/lesson.mjs`.
 
@@ -73,8 +74,9 @@ const lesson = {
 export default lesson;
 ```
 
-Other optional fields: `order` (manifest position; Ohm is 0, others default to
-100, ties by slug), `stageId` (default `sample-<slug>-ar`), `requirement`,
+Other optional fields: `order` (manifest position, ascending: Ohm 1, dna 2,
+phishing 3, lunchbox 4; a lesson without one gets 100, ties sort by slug; the
+guide `ohm-law` is always first), `stageId` (default `sample-<slug>-ar`), `requirement`,
 `languageDirective`. `build` returns the scene list (or `{ scenes }`); scene ids
 are `scene-1…` in order.
 

@@ -29,6 +29,8 @@ import {
 
 /** The guide course: first in the manifest. */
 const FIRST = 'ohm-law';
+/** The manifest position of a lesson whose definition sets no `order`. */
+const DEFAULT_ORDER = 100;
 
 const args = process.argv.slice(2);
 const allowSilent = args.includes('--allow-silent');
@@ -56,14 +58,15 @@ for (const slug of slugs) {
   );
 }
 
-// The manifest lists every lesson that has a built document, the guide first.
+// The manifest lists every lesson that has a built document, sorted by each
+// definition's `order` (then slug); the guide comes first whatever its order.
 const entries = [];
 for (const slug of all) {
   if (!existsSync(join(PUBLIC, slug, 'ar.json'))) continue;
   const definition = await loadDefinition(slug);
   entries.push({
     ...manifestEntry(definition),
-    order: definition.order ?? (slug === FIRST ? 0 : 100),
+    order: slug === FIRST ? -Infinity : (definition.order ?? DEFAULT_ORDER),
   });
 }
 entries.sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));

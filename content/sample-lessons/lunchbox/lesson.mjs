@@ -376,13 +376,9 @@ const lesson = {
     const podcastScene = k.podcast({
       title: 'حوار: لماذا يعود صندوق الغداء ممتلئًا؟',
       script: podcastScript,
+      // The shared podcast page in this lesson's warm light palette.
+      theme: { teacher: LEAF, student: BERRY, tag: TOMATO, chip: SUN, button: '#B93E25' },
     });
-    // The shared podcast renderer has one fixed (navy) look; re-dress this
-    // lesson's copy in its warm light palette, here and nowhere else.
-    podcastScene.content.html = podcastScene.content.html.replace(
-      '</head>',
-      `<style>${PODCAST_WARM_STYLE}</style>\n</head>`,
-    );
 
     return [
       k.slide({
@@ -488,39 +484,5 @@ const lesson = {
     ];
   },
 };
-
-/** The warm light dress for the shared podcast page (overrides its navy defaults). */
-const PODCAST_WARM_STYLE = `
-body{color:${INK};background:radial-gradient(1100px 560px at 85% -10%,rgba(242,179,61,.22),transparent 60%),
-  radial-gradient(900px 500px at 0% 110%,rgba(91,159,63,.14),transparent 60%),${CREAM}}
-.chip{background:#FDEBC4;color:#7A4E00;border-color:#E9C27A}
-.host{background:#FFFFFF;border-color:${LINE};opacity:.8}
-.host.on{background:#FFFFFF;box-shadow:0 6px 18px rgba(74,44,26,.10)}
-.host[data-speaker=teacher].on{border-color:${LEAF}}
-.host[data-speaker=student].on{border-color:${BERRY}}
-.avatar{color:#FFFFFF}
-.host[data-speaker=teacher] .avatar{background:linear-gradient(135deg,#7DB862,#3F7F2A)}
-.host[data-speaker=student] .avatar{background:linear-gradient(135deg,#D27AA1,#9A3D68)}
-.role{color:${MUTED}}
-.host[data-speaker=teacher] .eq{color:${LEAF}}
-.host[data-speaker=student] .eq{color:${BERRY}}
-.talk{scrollbar-color:rgba(74,44,26,.25) transparent}
-.turn{background:#FFFFFF;border-color:${LINE};opacity:.78}
-.turn.student{background:#FBEFF4}
-.turn.on{opacity:1;background:#F1F8EC;border-color:${LEAF}}
-.turn.student.on{background:#F6DCE7;border-color:${BERRY}}
-.turn .tag{color:#A3341C}
-.turn .by{color:${MUTED}}
-.recap{background:#EEF7E8;border-color:#9BC889}
-.recap h2{color:#2F6A1D}
-.bar{border-top-color:${LINE};background:rgba(255,248,239,.9)}
-.btn{border-color:#D9C1A6;background:#FFFFFF;color:${INK}}
-.btn.main{background:#B93E25;border-color:#B93E25;color:#FFFFFF}
-.btn:focus-visible,.turn:focus-visible{outline-color:${INK}}
-.track{background:rgba(74,44,26,.12)}
-.fill{background:linear-gradient(90deg,${SUN},${TOMATO})}
-[dir=rtl] .fill{background:linear-gradient(270deg,${SUN},${TOMATO})}
-.count{color:${MUTED}}
-`;
 
 export default lesson;

@@ -399,6 +399,8 @@
     .chip { font-size: 15px; }
     #detail-title { font-size: 21px; }
     #detail-text { font-size: 17px; line-height: 1.75; min-height: 0; }
+    /* The card scrolls; its parts keep their height instead of shrinking into each other. */
+    .detail > * { flex-shrink: 0; }
     .controls { padding: 10px; gap: 8px; }
   }
   @media (min-width: 900px) {

@@ -396,6 +396,8 @@
     .chip { font-size: 15px; }
     #detail-title { font-size: 21px; }
     #detail-text { font-size: 17px; line-height: 1.75; min-height: 0; }
+    /* The card scrolls; its parts keep their height instead of shrinking into each other. */
+    .detail > * { flex-shrink: 0; }
     .controls { padding: 10px; gap: 8px; }
   }
   @media (min-width: 900px) {
@@ -1181,6 +1183,10 @@ function initMap() {
       renderStep();
     });
   };
+  /* The tree only scrolls vertically: a focus or scroll-into-view must never shift it sideways. */
+  ui.scroll.addEventListener('scroll', function () { if (ui.scroll.scrollLeft) ui.scroll.scrollLeft = 0; }, { passive: true });
+  const card = ui.scroll.parentElement;   // .map-card clips; it must never scroll at all
+  card.addEventListener('scroll', function () { if (card.scrollLeft || card.scrollTop) { card.scrollLeft = 0; card.scrollTop = 0; } }, { passive: true });
   if (typeof ResizeObserver === 'function') new ResizeObserver(relayout).observe(ui.scroll);
   window.addEventListener('resize', relayout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout).catch(function () {});

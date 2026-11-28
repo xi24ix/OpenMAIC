@@ -26,35 +26,6 @@ const mono = (value, color) =>
 /** A left-to-right string isolated for an Arabic quiz option. */
 const isolate = (value) => `⁦${value}⁩`;
 
-/**
- * The podcast page comes from the shared renderer in Ohm's navy and coral.
- * Re-tint it to this lesson's console palette (a string remap of its CSS
- * colours), so slides and pages share one look.
- */
-const PODCAST_TINT = [
-  ['#0b1030', '#0a1416'],
-  ['244,121,107', '61,220,151'],
-  ['#f4796b', '#3ddc97'],
-  ['#ffb4a8', '#a8f5d2'],
-  ['167,139,250', '76,201,224'],
-  ['#a78bfa', '#4cc9e0'],
-  ['#d9ccff', '#c4f0fa'],
-  ['125,135,230', '40,120,130'],
-  ['#b9bfe8', '#9db8b2'],
-  ['#eef0ff', '#e6f2ef'],
-  ['8,11,36', '5,12,13'],
-  ['#1a0f12', '#04140d'],
-  ['#ffd08a', '#f5b942'],
-];
-/** The renderer's small captions (12-13px) raised to the 14px phone minimum. */
-const PODCAST_TEXT_FLOOR =
-  '<style>.role,.turn .by,.turn .tag,.count,.chip,.all{font-size:14px}</style>';
-const tintPodcast = (html) =>
-  PODCAST_TINT.reduce((out, [from, to]) => out.split(from).join(to), html).replace(
-    '</head>',
-    `${PODCAST_TEXT_FLOOR}</head>`,
-  );
-
 const lesson = {
   title: 'التصيّد الاحتيالي والهندسة الاجتماعية',
   shortTitle: 'التصيّد الاحتيالي',
@@ -385,8 +356,8 @@ const lesson = {
       ],
     };
     // Built first: its actions take the first ids.
-    const podcastScene = k.podcast({ script: podcastScript });
-    podcastScene.content.html = tintPodcast(podcastScene.content.html);
+    // The shared podcast page, dressed in this lesson's console palette.
+    const podcastScene = k.podcast({ script: podcastScript, theme: true });
 
     // ── The widget pages ──
 

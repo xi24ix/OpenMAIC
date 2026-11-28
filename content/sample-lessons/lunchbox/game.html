@@ -111,6 +111,11 @@
     }
     #foot { position: static; box-shadow: var(--shadow); }
   }
+  /* Wide slot: the check bar sits under the shelf, so a whole round fits the
+     classroom's landscape slot (1440 × 900) without scrolling. */
+  @media (min-width: 1180px) {
+    #stage { grid-template-areas: "box shelf" "meter foot"; }
+  }
 
   /* ---------- Lunchbox ---------- */
   .lunchbox {
