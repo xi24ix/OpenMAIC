@@ -49,6 +49,10 @@ import {
 } from '@/lib/server/generation-run-hooks/runtime';
 import { sortDocumentImagesForVision } from '@/lib/document/bundle';
 import { resolveVocationalActive } from '@/lib/config/feature-flags';
+import {
+  lessonStandardOutlineDirective,
+  lessonStandardSceneTarget,
+} from '@/lib/server/lesson-standard';
 
 import {
   StepAbortedError,
@@ -563,24 +567,30 @@ async function prepareOutline(
   const mediaGenerationEnabled = imageGenerationEnabled || videoGenerationEnabled;
   const hasSourceImages = (pdfImages?.length ?? 0) > 0;
 
-  // Build teacher context from agents (if available) and any selected
-  // course-design skills.
-  const teacherContext = [formatTeacherPersonaForPrompt(agents), input.skillContext?.trim()]
-    .filter(Boolean)
-    .join('\n\n');
-
   // Check if Interactive Mode or server-enabled Task Engine mode is enabled.
   const interactiveMode = requirements.interactiveMode ?? false;
   const taskEngineMode = resolveVocationalActive(requirements);
+
+  // Build teacher context from agents (if available), the lesson standard
+  // (the platform's default lesson method: arc, size, theme) and any selected
+  // course-design skills, which come last so a skill can refine the standard.
+  // The vocational task engine plans procedures to its own template's shape,
+  // so the standard's arc stays out of it.
+  const teacherContext = [
+    formatTeacherPersonaForPrompt(agents),
+    taskEngineMode ? undefined : lessonStandardOutlineDirective(),
+    input.skillContext?.trim(),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   // Standard outline generation is byte-identical to the package path. The
   // two app-only modes retain their own templates but share the same inputs.
   // The standard branch receives the N3 RESOLVED slice (unresolvable vision
   // The caller's scene-count target, so the model plans a course that fits
   // the budget the run enforces later (the fit trims trailing scenes — the
   // summary and the quiz — so an over-budget plan loses its tail).
-  const sceneCountTarget = input.maxScenes
-    ? `Plan about ${Math.min(input.maxScenes, MAX_OUTLINE_SCENES)} scenes in total (never more).`
-    : 'Plan 5-7 scenes in total: short enough that a learner stays curious to the end, long enough to teach the subject with the engagement rhythm. Scale within that band with the breadth of the subject; do not pad.';
+  // A budget above the lesson standard's size is a ceiling, not a target.
+  const sceneCountTarget = lessonStandardSceneTarget(input.maxScenes, MAX_OUTLINE_SCENES);
 
   // images removed, mapping naming only resolved ids) so its placeholder
   // text never promises an image this step will not attach.

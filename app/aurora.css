@@ -528,14 +528,14 @@
 .aurora-stage-wrap .aurora-plan-head .aurora-plan-title {
   display: block;
   color: var(--aurora-ink);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 900;
   white-space: nowrap;
 }
 
 .aurora-plan-meta {
   color: var(--aurora-ink-faint);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -635,7 +635,7 @@
   border: 1px solid var(--aurora-line);
   background: var(--aurora-panel-2) !important;
   color: var(--aurora-ink-soft) !important;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 900;
   box-shadow: none !important;
 }
@@ -650,7 +650,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--aurora-ink-soft) !important;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
   white-space: normal !important;
@@ -816,7 +816,7 @@
 .aurora-chat-identity b {
   display: block;
   color: var(--aurora-ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
 }
 
@@ -825,7 +825,7 @@
   margin-top: 2px;
   overflow: hidden;
   color: var(--aurora-ink-faint);
-  font-size: 9px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -867,7 +867,7 @@
   align-items: center;
   gap: 5px;
   color: color-mix(in oklab, var(--aurora-violet) 58%, var(--aurora-ink));
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 900;
 }
 
@@ -876,7 +876,7 @@
   margin-top: 5px;
   overflow: hidden;
   color: var(--aurora-ink-soft);
-  font-size: 9.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -889,7 +889,7 @@
 }
 
 .aurora-chat [role='tablist'] {
-  height: 32px;
+  height: 36px;
   padding: 3px;
   border: 1px solid var(--aurora-line);
   border-radius: 999px;
@@ -897,10 +897,10 @@
 }
 
 .aurora-chat [role='tab'] {
-  height: 24px;
+  height: 28px;
   border-radius: 999px;
   color: var(--aurora-ink-faint);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -934,14 +934,14 @@
 .aurora-chat [data-scene-id] h4 {
   padding-left: 0;
   color: var(--aurora-ink);
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
 .aurora-chat [data-scene-id] button {
   padding: 1px 0;
   color: var(--aurora-ink-soft);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
@@ -955,7 +955,12 @@
 }
 
 .aurora-chat [data-scene-id] span {
-  font-size: 9px;
+  font-size: 12px;
+}
+
+/* A discussion prompt inside a note is body text, not a label. */
+.aurora-chat [data-scene-id] span[dir='auto'] {
+  font-size: 13px;
 }
 
 .aurora-roundtable > div {
@@ -1307,5 +1312,57 @@
 @media (max-width: 1100px) {
   .aurora-canvas-stage[data-phone-fill] {
     padding-inline: 0;
+  }
+}
+
+/* Phone dock: captions under the icon-only buttons, and a transport pill whose
+   prev / play / next are full 44px targets with play as the primary action. */
+.aurora-dock-label {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .aurora-controls-bar [data-bar-zone] button:has(> .aurora-dock-label) {
+    width: auto;
+    min-width: 44px;
+    padding-inline: 2px;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .aurora-controls-bar [data-bar-zone] button:has(> .aurora-dock-label) svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .aurora-dock-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .aurora-controls-bar .aurora-dock-count {
+    font-size: 12px;
+  }
+
+  .aurora-controls-bar [data-dock-transport] {
+    height: 44px;
+    gap: 2px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .aurora-controls-bar [data-dock-transport] [data-toolbar-control='play'] {
+    border-radius: 999px;
+    background: var(--aurora-violet);
+    color: #fff;
+    box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--aurora-violet) 80%, transparent);
+  }
+
+  .aurora-controls-bar [data-dock-transport] [data-toolbar-control='play'] svg {
+    width: 20px;
+    height: 20px;
   }
 }

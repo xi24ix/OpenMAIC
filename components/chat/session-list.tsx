@@ -122,7 +122,7 @@ export function SessionList({
               {(!mobile || firstQuestion) && (
                 <span
                   className={cn(
-                    'text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-px rounded shrink-0',
+                    'text-[12px] font-extrabold uppercase tracking-wider px-1.5 py-px rounded shrink-0',
                     sessionBadgeStyles[session.type],
                   )}
                 >
@@ -132,15 +132,15 @@ export function SessionList({
               <span
                 className={cn(
                   'flex-1 font-semibold text-gray-700 dark:text-gray-300 truncate',
-                  mobile ? 'text-sm' : 'text-[11px]',
+                  mobile ? 'text-sm' : 'text-[13px]',
                 )}
               >
                 {firstQuestion || session.title}
               </span>
-              <div className="flex items-center gap-1 text-[9px] text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-1 text-[12px] text-gray-400 dark:text-gray-500">
                 {getStatusIcon(session.status)}
               </div>
-              <span className="text-[9px] text-gray-400 dark:text-gray-500 font-medium tabular-nums shrink-0">
+              <span className="text-[12px] text-gray-400 dark:text-gray-500 font-medium tabular-nums shrink-0">
                 {session.messages.length}
               </span>
               <ChevronDown

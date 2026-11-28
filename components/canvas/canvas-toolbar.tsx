@@ -85,6 +85,15 @@ export const ctrlBtn = cn(
 );
 
 /* Subtle separator */
+/** Short visible caption under an icon on the phone dock (aurora.css styles it). */
+function DockLabel({ children }: { readonly children: string }) {
+  return (
+    <span className="aurora-dock-label" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
 export function CtrlDivider() {
   return <div className="w-px h-3 bg-gray-200/80 dark:bg-gray-700/60 mx-0.5 shrink-0" />;
 }
@@ -201,9 +210,10 @@ export function CanvasToolbar({
             aria-label={t(sidebarCollapsed ? 'edit.nav.expand' : 'edit.nav.collapse')}
           >
             <LayoutList className="w-3.5 h-3.5" />
+            {isPhone && <DockLabel>{t('stage.dock.labelScenes')}</DockLabel>}
           </button>
         )}
-        <span className="text-[11px] text-gray-400 dark:text-gray-500 tabular-nums select-none font-medium">
+        <span className="aurora-dock-count text-[11px] text-gray-400 dark:text-gray-500 tabular-nums select-none font-medium">
           {currentSceneIndex + 1}
           <span className="opacity-35 mx-px">/</span>
           {scenesCount}
@@ -215,6 +225,7 @@ export function CanvasToolbar({
       {/* ── Center: unified playback controls ── */}
       <div data-bar-zone="center" className="flex-1 flex items-center justify-center min-w-0">
         <div
+          data-dock-transport
           className={cn(
             'inline-flex items-center gap-0.5 px-1 h-7',
             isPresenting
@@ -358,6 +369,7 @@ export function CanvasToolbar({
                 'w-6 h-6 text-gray-500 dark:text-gray-400 disabled:opacity-20 disabled:pointer-events-none',
               )}
               aria-label={t('stage.dock.previousScene')}
+              title={t('stage.dock.previousScene')}
             >
               <PreviousIcon className="w-3.5 h-3.5" />
             </button>
@@ -418,6 +430,7 @@ export function CanvasToolbar({
                   : 'text-gray-500 dark:text-gray-400',
               )}
               aria-label={t(engineState === 'playing' ? 'stage.dock.pause' : 'stage.dock.play')}
+              title={t(engineState === 'playing' ? 'stage.dock.pause' : 'stage.dock.play')}
             >
               {engineState === 'playing' ? (
                 <Pause className="w-3.5 h-3.5" />
@@ -438,6 +451,7 @@ export function CanvasToolbar({
                 'w-6 h-6 text-gray-500 dark:text-gray-400 disabled:opacity-20 disabled:pointer-events-none',
               )}
               aria-label={t('stage.dock.nextScene')}
+              title={t('stage.dock.nextScene')}
             >
               <NextIcon className="w-3.5 h-3.5" />
             </button>
@@ -578,6 +592,7 @@ export function CanvasToolbar({
             aria-label={presentationLabel}
           >
             <Minimize2 className="w-4 h-4" />
+            <DockLabel>{t('stage.dock.labelExitFullscreen')}</DockLabel>
           </button>
         )}
         {isPhone && isPresenting && onToggleAutoPlay && (
@@ -593,6 +608,7 @@ export function CanvasToolbar({
             aria-label={autoPlayLecture ? 'Auto-play on' : 'Auto-play off'}
           >
             <Repeat className="w-4 h-4" />
+            <DockLabel>{t('stage.dock.labelAutoPlay')}</DockLabel>
           </button>
         )}
         {isPhone && (
@@ -609,6 +625,7 @@ export function CanvasToolbar({
             aria-expanded={trayOpen}
           >
             {trayOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+            <DockLabel>{t('stage.dock.labelMore')}</DockLabel>
           </button>
         )}
         {onToggleChat && !phoneFullscreen && (
@@ -631,6 +648,7 @@ export function CanvasToolbar({
             ) : (
               <PanelRightClose className="w-3.5 h-3.5" />
             )}
+            {isPhone && <DockLabel>{t('stage.dock.labelChat')}</DockLabel>}
           </button>
         )}
       </div>

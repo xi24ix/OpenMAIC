@@ -106,7 +106,7 @@ export function LectureNotesView({
         <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
           {t('chat.lectureNotes.empty')}
         </p>
-        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+        <p className="text-[12px] text-gray-400 dark:text-gray-500 mt-1">
           {t('chat.lectureNotes.emptyHint')}
         </p>
       </div>
@@ -149,7 +149,7 @@ export function LectureNotesView({
               />
               <span
                 className={cn(
-                  'text-[10px] font-semibold tracking-wide',
+                  'text-[12px] font-semibold tracking-wide',
                   isCurrent
                     ? 'text-purple-600 dark:text-purple-400'
                     : 'text-gray-400 dark:text-gray-500',
@@ -158,7 +158,7 @@ export function LectureNotesView({
                 {pageLabel}
               </span>
               {isCurrent && (
-                <span className="text-[9px] font-bold px-1.5 py-px rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300">
+                <span className="text-[12px] font-bold px-1.5 py-px rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300">
                   {t('chat.lectureNotes.currentPage')}
                 </span>
               )}
@@ -231,7 +231,7 @@ export function LectureNotesView({
                         <MessageSquare className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
                         <span
                           dir="auto"
-                          className="min-w-0 flex-1 text-start text-[11px] leading-snug text-amber-800 dark:text-amber-300"
+                          className="min-w-0 flex-1 text-start text-[13px] leading-snug text-amber-800 dark:text-amber-300"
                         >
                           {row.label}
                         </span>
@@ -280,7 +280,7 @@ export function LectureNotesView({
                         title={jumpTitle}
                         onClick={() => onJumpToAction?.(note.sceneId, row.actionIndex)}
                         className={cn(
-                          'block w-full text-start rounded-md px-1 py-0.5 text-[12px] leading-[1.8] transition-colors',
+                          'block w-full text-start rounded-md px-1 py-0.5 text-[13px] leading-[1.8] transition-colors',
                           isActiveSpeech
                             ? 'bg-purple-100/80 text-purple-800 dark:bg-purple-900/35 dark:text-purple-200'
                             : 'text-gray-700 dark:text-gray-300',

@@ -28,6 +28,15 @@
  *
  * A deployment turns it off or seeds its own documents through
  * `WorkbenchShellExtensions.guideCourse` (see `shell-extensions.tsx`).
+ *
+ * Sample lessons. `guideCourse.samples` names a manifest of further lessons
+ * (`{ lessons: [{ slug, src }] }`) seeded beside the guide course by the same
+ * rules: once per owner and lesson, under an id derived from the learner key
+ * and the slug (`stage-sample-<slug>-<hash>`), left alone when there, never
+ * rewritten once deleted, and skipped when the library already holds a copy
+ * of that lesson (a claimed anonymous one). They are ordinary courses, not
+ * guide courses. An owner settled before a lesson joined the manifest gets
+ * it on the next load, since each lesson is settled on its own.
  */
 
 import { HttpDocumentStoreError } from '@openmaic/storage';
@@ -39,6 +48,8 @@ import {
   GUIDE_COURSE_EXISTS,
   guideCourseIdFor,
   isCurrentGuideCourseId,
+  isSampleCourseIdOf,
+  sampleCourseIdFor,
 } from '@/lib/persistence/guide-course-id';
 
 export {
@@ -107,18 +118,21 @@ export type SeedOutcome = 'created' | 'present' | 'settled' | 'off' | 'retry';
  * `present`.
  */
 export function seedGuideCourse(
-  option: false | { readonly src: string } | undefined,
+  option: false | { readonly src: string; readonly samples?: string } | undefined,
   courses: readonly { readonly id: string }[],
 ): Promise<SeedOutcome> {
   if (option === false) return Promise.resolve('off');
-  inFlight ??= seed(option?.src ?? DEFAULT_GUIDE_COURSE_SRC, courses).finally(() => {
-    inFlight = null;
-  });
+  inFlight ??= seed(option?.src ?? DEFAULT_GUIDE_COURSE_SRC, option?.samples, courses).finally(
+    () => {
+      inFlight = null;
+    },
+  );
   return inFlight;
 }
 
 async function seed(
   src: string,
+  samples: string | undefined,
   courses: readonly { readonly id: string }[],
 ): Promise<SeedOutcome> {
   let learnerKey: string;
@@ -127,6 +141,24 @@ async function seed(
   } catch {
     return 'retry';
   }
+  const guide = await seedGuide(src, learnerKey, courses);
+  if (!samples) return guide;
+  return strongest(guide, await seedSamples(samples, src, learnerKey, courses));
+}
+
+/** Of two outcomes, the one the caller must act on: a new course, a stale list, a retry. */
+function strongest(a: SeedOutcome, b: SeedOutcome): SeedOutcome {
+  for (const outcome of ['created', 'present', 'retry'] as const) {
+    if (a === outcome || b === outcome) return outcome;
+  }
+  return a;
+}
+
+async function seedGuide(
+  src: string,
+  learnerKey: string,
+  courses: readonly { readonly id: string }[],
+): Promise<SeedOutcome> {
   const id = guideCourseIdFor(learnerKey);
   if (readSettled().includes(id)) return 'settled';
   // Another copy of the current generation (a claimed anonymous one) is this
@@ -136,12 +168,73 @@ async function seed(
     rememberSettled(id);
     return 'settled';
   }
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  const run = () => write(src, id);
-  return locks ? locks.request(LOCK, run) : run();
+  return locked(() => write(src, id, Date.now()));
 }
 
-async function write(src: string, id: string): Promise<SeedOutcome> {
+async function locked(run: () => Promise<SeedOutcome>): Promise<SeedOutcome> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? await locks.request(LOCK, run) : run();
+}
+
+interface SampleEntry {
+  readonly slug: string;
+  readonly src: string;
+}
+
+/** The manifest of one page load, once it was read. */
+const manifests = new Map<string, SampleEntry[]>();
+
+async function readManifest(url: string): Promise<SampleEntry[] | null> {
+  const known = manifests.get(url);
+  if (known) return known;
+  try {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (response.status === 404) return [];
+    if (!response.ok) return null;
+    const raw: unknown = await response.json();
+    const lessons = raw && typeof raw === 'object' ? (raw as { lessons?: unknown }).lessons : null;
+    const entries = (Array.isArray(lessons) ? lessons : []).filter(
+      (entry): entry is SampleEntry =>
+        !!entry &&
+        typeof entry === 'object' &&
+        typeof entry.slug === 'string' &&
+        /^[a-z0-9][a-z0-9-]{0,63}$/.test(entry.slug) &&
+        typeof entry.src === 'string',
+    );
+    manifests.set(url, entries);
+    return entries;
+  } catch {
+    return null;
+  }
+}
+
+/** The manifest's lessons other than the guide course, in its order, each once per owner. */
+async function seedSamples(
+  manifestUrl: string,
+  guideSrc: string,
+  learnerKey: string,
+  courses: readonly { readonly id: string }[],
+): Promise<SeedOutcome> {
+  const entries = await readManifest(manifestUrl);
+  if (!entries) return 'retry';
+  const now = Date.now();
+  let outcome: SeedOutcome = 'settled';
+  for (const [index, entry] of entries.filter((item) => item.src !== guideSrc).entries()) {
+    const id = sampleCourseIdFor(learnerKey, entry.slug);
+    if (readSettled().includes(id)) continue;
+    // A copy of this lesson already in the library (a claimed anonymous one).
+    if (courses.some((course) => isSampleCourseIdOf(course.id, entry.slug))) {
+      rememberSettled(id);
+      continue;
+    }
+    // Earlier manifest entries are newer, so a recent-first list keeps its order.
+    const result = await locked(() => write(entry.src, id, now - index));
+    outcome = strongest(outcome, result === 'off' ? 'settled' : result);
+  }
+  return outcome;
+}
+
+async function write(src: string, id: string, now: number): Promise<SeedOutcome> {
   // Another tab of this browser may have settled it while this one waited.
   if (readSettled().includes(id)) return 'settled';
   let document: AppDocument | null = null;
@@ -152,7 +245,7 @@ async function write(src: string, id: string): Promise<SeedOutcome> {
       response = await fetch(src.replace('{locale}', 'en'), { cache: 'no-cache' });
     }
     if (!response.ok) return response.status === 404 ? 'off' : 'retry';
-    document = toGuideCourseDocument(await response.json(), id, Date.now());
+    document = toGuideCourseDocument(await response.json(), id, now);
   } catch {
     return 'retry';
   }
@@ -202,7 +295,7 @@ function readSettled(): string[] {
 function rememberSettled(id: string): void {
   try {
     const all = readSettled().filter((value) => value !== id);
-    localStorage.setItem(SETTLED_KEY, JSON.stringify([...all, id].slice(-20)));
+    localStorage.setItem(SETTLED_KEY, JSON.stringify([...all, id].slice(-50)));
   } catch {
     // Storage denied: the next load asks the server again, which is harmless.
   }

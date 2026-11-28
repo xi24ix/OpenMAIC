@@ -28,8 +28,12 @@ export function AlostadShellExtensions({ children }: { readonly children?: React
       homeSurface: ({ onOpenChat }) => <ClassicHomePage embedded onOpenChat={onOpenChat} />,
       // The lesson every new library starts with: Alostad's own Arabic sample
       // (Ohm's law, one scene per lesson method) instead of upstream's
-      // English guide. Built by `scripts/build-sample-lesson.mjs`.
-      guideCourse: { src: '/sample-lessons/ohm-law/ar.json' },
+      // English guide, then the other sample lessons of the manifest. Built by
+      // `scripts/build-sample-lesson.mjs` (see `content/sample-lessons/`).
+      guideCourse: {
+        src: '/sample-lessons/ohm-law/ar.json',
+        samples: '/sample-lessons/index.json',
+      },
     }),
     [],
   );

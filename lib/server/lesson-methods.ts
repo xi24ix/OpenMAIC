@@ -36,17 +36,11 @@ interface LessonMethodPlan {
   widgetOutline: (concept: string) => WidgetOutline;
 }
 
-/**
- * Rules every method scene follows, appended to each brief. They are the
- * "Arabic add-on" of the prompt library, phrased so a non-Arabic course
- * ignores the direction rules instead of obeying them.
- */
-const SHARED_BRIEF: readonly string[] = [
-  'Phone first: usable at 360px wide with no horizontal scrolling, touch targets at least 44px, text at least 16px.',
-  'When the course language is right-to-left (Arabic): set dir="rtl" on the page, use logical CSS properties (margin-inline, padding-inline, inset-inline), mirror directional controls (arrows, progress, sliders read right to left), and wrap every number, unit, formula and Latin term in an element with dir="ltr" so it never reorders mid-sentence.',
-  'Never animate Arabic text letter by letter and never apply letter-spacing to it: letters must stay joined. Animate whole words or whole lines only.',
-  'Give instant, specific feedback for every learner action; never leave an interaction without a visible response.',
-];
+// The rules every interactive page follows (phone first, right-to-left
+// layout, joined Arabic letters, instant feedback) are the lesson standard's
+// widget contract (`lesson-standard.ts`), applied to every interactive scene
+// whether or not a method was picked; a brief here is only what the method
+// adds on top.
 
 const PLANS: Record<LessonMethodId, LessonMethodPlan> = {
   simulation: {
@@ -128,9 +122,12 @@ export function lessonMethodPlan(id: LessonMethodId): LessonMethodPlan {
   return PLANS[id];
 }
 
-/** The full quality bar of a method's scene, one requirement per entry. */
+/**
+ * The quality bar a method adds to its scene, one requirement per entry (the
+ * lesson standard's widget contract comes on top, see `withLessonStandard`).
+ */
 export function lessonMethodBrief(id: LessonMethodId): string[] {
-  return [...PLANS[id].brief, ...SHARED_BRIEF];
+  return [...PLANS[id].brief];
 }
 
 /**

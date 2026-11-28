@@ -402,12 +402,19 @@
       "play": "تشغيل",
       "pause": "إيقاف مؤقت",
       "moreControls": "عناصر تحكم أخرى",
-      "hideMoreControls": "إخفاء عناصر التحكم"
+      "hideMoreControls": "إخفاء عناصر التحكم",
+      "labelScenes": "المشاهد",
+      "labelMore": "المزيد",
+      "labelChat": "المحادثة",
+      "labelExitFullscreen": "تصغير",
+      "labelAutoPlay": "تلقائي"
     },
     "chatPanel": {
       "expand": "إظهار لوحة المحادثة",
       "collapse": "إخفاء لوحة المحادثة"
-    }
+    },
+    "exitClassroom": "خروج",
+    "exportLabel": "تنزيل"
   },
   "edit": {
     "undo": "تراجع",

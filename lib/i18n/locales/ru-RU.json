@@ -402,12 +402,19 @@
       "play": "Play",
       "pause": "Pause",
       "moreControls": "More controls",
-      "hideMoreControls": "Hide more controls"
+      "hideMoreControls": "Hide more controls",
+      "labelScenes": "Scenes",
+      "labelMore": "More",
+      "labelChat": "Chat",
+      "labelExitFullscreen": "Exit",
+      "labelAutoPlay": "Auto"
     },
     "chatPanel": {
       "expand": "Показать панель беседы",
       "collapse": "Скрыть панель беседы"
-    }
+    },
+    "exitClassroom": "Exit",
+    "exportLabel": "Download"
   },
   "edit": {
     "undo": "Отменить",

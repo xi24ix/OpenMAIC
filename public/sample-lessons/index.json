@@ -1,0 +1,11 @@
+{
+  "lessons": [
+    {
+      "slug": "ohm-law",
+      "title": "قانون أوم",
+      "audience": "الفيزياء · الصف العاشر",
+      "accent": "#F4796B",
+      "src": "/sample-lessons/ohm-law/ar.json"
+    }
+  ]
+}

@@ -39,6 +39,8 @@ import {
   currentGuideCourseIdPattern,
   guideCourseGenerationOf,
   GUIDE_SEED_GENERATION,
+  isSampleCourseIdOf,
+  sampleCourseIdFor,
 } from '@/lib/persistence/guide-course-id';
 import { resolveCourseChatBootstrap } from '@/lib/workbench/course-chat-bootstrap';
 
@@ -154,6 +156,67 @@ describe('the seeded guide course', () => {
   it('is off when the deployment turns it off', async () => {
     expect(await seedGuideCourse(false, [])).toBe('off');
     expect(mocks.saved).toHaveLength(0);
+  });
+
+  describe('with sample lessons beside it', () => {
+    const guide = { src: '/sample-lessons/ohm-law/ar.json', samples: '/sample-lessons/index.json' };
+    let lessons: { slug: string; src: string }[];
+    beforeEach(() => {
+      lessons = [
+        { slug: 'ohm-law', src: guide.src },
+        { slug: 'water-cycle', src: '/sample-lessons/water-cycle/ar.json' },
+      ];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url === guide.samples ? Response.json({ lessons }) : Response.json(doc),
+        ),
+      );
+    });
+    const savedIds = () => mocks.saved.map((saved) => saved.stage.id);
+
+    it('seeds the guide, then each other lesson of the manifest, once per owner', async () => {
+      expect(await seedGuideCourse(guide, [])).toBe('created');
+      const sample = sampleCourseIdFor('learner-1', 'water-cycle');
+      expect(savedIds()).toEqual([guideCourseIdFor('learner-1'), sample]);
+      expect(isSampleCourseIdOf(sample, 'water-cycle')).toBe(true);
+      // Owner-scoped: another owner's copy has another id, and is no guide course.
+      expect(sampleCourseIdFor('learner-2', 'water-cycle')).not.toBe(sample);
+      expect(isGuideCourseId(sample)).toBe(false);
+      expect(await seedGuideCourse(guide, [])).toBe('settled');
+      expect(mocks.saved).toHaveLength(2);
+    });
+
+    it('gives an owner settled before a lesson joined the manifest that lesson once', async () => {
+      expect(await seedGuideCourse(undefined, [])).toBe('created');
+      expect(await seedGuideCourse(guide, [])).toBe('created');
+      lessons.push({ slug: 'photosynthesis', src: '/sample-lessons/photosynthesis/ar.json' });
+      // The manifest is read once per page load: a fresh module sees the new one.
+      vi.resetModules();
+      const fresh = await import('@/lib/workbench/guide-course');
+      expect(await fresh.seedGuideCourse(guide, [])).toBe('created');
+      expect(await fresh.seedGuideCourse(guide, [])).toBe('settled');
+      expect(savedIds()).toEqual([
+        guideCourseIdFor('learner-1'),
+        sampleCourseIdFor('learner-1', 'water-cycle'),
+        sampleCourseIdFor('learner-1', 'photosynthesis'),
+      ]);
+    });
+
+    it('is not seeded beside a copy of the same lesson already in the library', async () => {
+      const claimed = sampleCourseIdFor('anonymous-before-sign-in', 'water-cycle');
+      expect(await seedGuideCourse(guide, [{ id: claimed }])).toBe('created');
+      expect(savedIds()).toEqual([guideCourseIdFor('learner-1')]);
+    });
+
+    it('is not seeded again once deleted', async () => {
+      mocks.existing.add(guideCourseIdFor('learner-1'));
+      mocks.saveError = new HttpDocumentStoreError(409, 'STAGE_TOMBSTONED', 'retired');
+      expect(await seedGuideCourse(guide, [])).toBe('settled');
+      mocks.saveError = null;
+      expect(await seedGuideCourse(guide, [])).toBe('settled');
+      expect(mocks.saved).toHaveLength(0);
+    });
   });
 
   it('opened on its own, is shown alone like any browsed course', () => {

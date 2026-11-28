@@ -1024,6 +1024,9 @@ export function Roundtable({
           className={cn(
             'z-[48] flex flex-col items-end gap-3 pointer-events-none transition-[right] duration-300',
             overStage ? 'absolute bottom-3 right-4' : 'fixed bottom-5',
+            // Phone fullscreen: the controls pill spans the bottom edge, so the
+            // mic / chat pill sits above it instead of covering play / prev.
+            !overStage && isPhone && 'bottom-[5.5rem]',
           )}
           style={
             overStage ? undefined : { right: chatCollapsed ? 20 : 20 + (chatAreaWidth ?? 320) }

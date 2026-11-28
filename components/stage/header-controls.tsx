@@ -8,7 +8,7 @@ import {
   FileDown,
   Film,
   Loader2,
-  Minimize2,
+  LogOut,
   Monitor,
   Moon,
   NotebookText,
@@ -184,7 +184,8 @@ export function HeaderControls({
   // stays unavailable until all media tasks have completed or failed.
   const canExport = isScriptExportReady({ scenes, generatingOutlines, failedOutlines }, mediaTasks);
   const anyExporting = isExporting || isExportingZip || isExportingHtml || isExportingScript;
-  const exportLabel = canExport ? t('export.pptx') : t('share.notReady');
+  // The trigger opens every download format, so it is named "Download", not PPTX.
+  const exportLabel = canExport ? t('stage.exportLabel') : t('share.notReady');
   // Only read while the menu is open: the scan walks every scene's actions.
   const htmlHasPlaybackMedia = exportMenuOpen && classroomHasPlaybackMedia(scenes);
 
@@ -214,21 +215,28 @@ export function HeaderControls({
             type="button"
             data-testid="classroom-open-in-workspace"
             onClick={onOpenInWorkspace}
-            aria-label={isPhone ? t('workspace.backToWorkspace') : t('stage.openInWorkspace')}
+            aria-label={isPhone ? t('workspace.backToWorkspace') : t('stage.exitClassroom')}
             title={isPhone ? t('workspace.backToWorkspace') : t('stage.openInWorkspaceHint')}
             className={cn(
               'inline-flex shrink-0 items-center justify-center rounded-lg border shadow-sm transition-colors',
               'bg-white/80 dark:bg-gray-800/70 border-gray-200/70 dark:border-gray-700/60',
               'text-violet-600 dark:text-violet-300 hover:border-violet-300 dark:hover:border-violet-500/50',
-              compact ? 'size-8' : 'size-9',
+              // Desktop: a labelled exit ("Exit" + door arrow), not a bare glyph.
+              compact
+                ? 'h-8 gap-1.5 px-2.5 text-[13px] font-semibold'
+                : 'h-9 gap-1.5 px-3 text-[13px] font-semibold',
               // Phone player (≤1100px, see `usePhoneLayout`): a full touch target.
-              'max-[1100px]:size-11 max-[1100px]:rounded-xl',
+              'max-[1100px]:size-11 max-[1100px]:px-0 max-[1100px]:rounded-xl',
             )}
           >
             {isPhone ? (
               <X className="size-5" aria-hidden="true" />
             ) : (
-              <Minimize2 className="size-4" aria-hidden="true" />
+              <>
+                {/* The door arrow points out toward the reading-direction end. */}
+                <LogOut className="size-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                <span className="whitespace-nowrap">{t('stage.exitClassroom')}</span>
+              </>
             )}
           </button>
         ) : null}
@@ -246,7 +254,9 @@ export function HeaderControls({
           disabled={!canExport || anyExporting}
           title={anyExporting ? t('export.exporting') : exportLabel}
           className={cn(
-            'aurora-export shrink-0 p-2 rounded-full transition-all',
+            'aurora-export shrink-0 inline-flex items-center gap-1.5 p-2 rounded-full transition-all',
+            // Desktop: icon + visible "Download" caption.
+            'min-[1101px]:px-3 min-[1101px]:text-[13px] min-[1101px]:font-semibold',
             'max-[1100px]:inline-flex max-[1100px]:size-11 max-[1100px]:items-center max-[1100px]:justify-center',
             canExport && !anyExporting
               ? 'text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm'
@@ -261,8 +271,11 @@ export function HeaderControls({
             // visible on the button whether or not the menu is open.
             <CircularProgress value={videoRenderPercent} size={20} className="text-primary" />
           ) : (
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4" aria-hidden="true" />
           )}
+          <span className="hidden whitespace-nowrap min-[1101px]:inline">
+            {t('stage.exportLabel')}
+          </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="min-w-[240px]">

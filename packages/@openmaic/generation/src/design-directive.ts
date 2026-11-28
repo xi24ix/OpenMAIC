@@ -49,6 +49,23 @@ const BACKGROUND_ALIASES: Record<string, DesignDirective['background']> = {
   bright: 'light',
 };
 
+/**
+ * The background a directive without one leans to: dark only when its base
+ * colour (the palette's first entry) is itself dark, otherwise light. A
+ * missing background is never read as "dark" — a dark theme is a choice the
+ * outline makes for the subject, not a default.
+ */
+function backgroundFromPalette(palette: readonly string[]): DesignDirective['background'] {
+  const base = palette[0];
+  if (!base) return 'light';
+  const channel = (offset: number) => {
+    const value = parseInt(base.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return luminance < 0.18 ? 'dark' : 'light';
+}
+
 function clampText(value: unknown, maxLength: number): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
@@ -100,7 +117,7 @@ export function normalizeDesignDirective(
   const directive: DesignDirective = {
     ...(conceptFromStyle ? { concept: conceptFromStyle } : { concept: '' }),
     ...(palette.length > 0 ? { palette } : { palette: [] }),
-    ...(background ? { background } : { background: 'dark' }),
+    background: background ?? backgroundFromPalette(palette),
     ...(personality || personalityAlias
       ? { motionPersonality: (personality ?? personalityAlias)! }
       : { motionPersonality: 'calm' }),
@@ -118,7 +135,7 @@ export function normalizeDesignDirective(
 export const FALLBACK_DESIGN_DIRECTIVE: DesignDirective = {
   concept: '',
   palette: [],
-  background: 'dark',
+  background: 'light',
   motionPersonality: 'calm',
 };
 /**

@@ -402,12 +402,19 @@
       "play": "Play",
       "pause": "Pause",
       "moreControls": "More controls",
-      "hideMoreControls": "Hide more controls"
+      "hideMoreControls": "Hide more controls",
+      "labelScenes": "Scenes",
+      "labelMore": "More",
+      "labelChat": "Chat",
+      "labelExitFullscreen": "Exit",
+      "labelAutoPlay": "Auto"
     },
     "chatPanel": {
       "expand": "会話パネルを表示",
       "collapse": "会話パネルを隠す"
-    }
+    },
+    "exitClassroom": "Exit",
+    "exportLabel": "Download"
   },
   "edit": {
     "undo": "元に戻す",

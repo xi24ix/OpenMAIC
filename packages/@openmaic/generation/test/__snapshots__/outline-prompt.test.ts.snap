@@ -79,24 +79,34 @@ Structure:
 **Inference rules (apply in order):**
 
 1. **Explicit style request wins**: "让孩子觉得像游戏" → \`playful\` + bright palette; "高端商务" → \`cinematic\` + dark/monochrome.
-2. **Domain defaults**: programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
+2. **Domain defaults** (a dark background is a choice for the subject, never the default): school science/mathematics → \`light\` clean "lab" with one accent per key quantity + \`calm\`; programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
 3. **Palette discipline**: exactly 2-5 hex colors. Pair a dominant with 1-2 accents and a functional gray family. Never more than 5.
 4. **\`concept\`** must be a metaphor the scenes can literally draw (e.g., "teaching recursion as Russian nesting dolls", "把函数视作输入加工的流水线机器"). Avoid vague words like "modern", "professional" alone.
 
 ---
 
-## Intro Scene (MANDATORY — every course)
+## Outro Scene (optional motion-graphics finale)
 
-The **first scene** must always be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics intro that hooks the learner before any teaching. It does not count against the interactive-scene budget.
+The **last scene** MAY be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics outro that recaps the key idea with energy after the teaching. It does not count against the interactive-scene budget. NEVER put the animation-explainer first: the course opens with a \`slide\` so the classroom is ready immediately, while this heaviest scene generates last.
 
-Requirements:
+**Include the outro only when ALL of these hold:**
 
-- \`title\`: the course hook (NOT "Introduction") — e.g. "为什么递归会停？" / "Why Light Bends".
-- \`description\`: one sentence naming the attention hook (paradox, surprise, question).
-- \`keyPoints\`: exactly 4 beats in display order — HOOK → TEASE (3-4 keyword cards) → SPARK (the signature animated infographic) → TITLE (course title lock-up).
+1. The scene count target (see the user prompt) is at least 5 scenes.
+2. The requirement asks for an engaging, story-driven, or young-learner lesson — or the subject is one where a visual hook genuinely adds motivation (science phenomena, stories, kids content).
+3. The user did not ask for a plain, structured, presentation-style, or exam-prep lesson.
+
+Otherwise **skip the outro**: the course closes with a summary \`slide\` or the final quiz. A course without the outro is complete, not deficient. Never let the outro crowd out teaching scenes: when you include it, plan the teaching scenes so the whole course still fits the scene count target, and keep the outro to 2-3 beats.
+
+When included, the outro scene needs:
+
+- \`title\`: the payoff moment (NOT "Conclusion") — e.g. "水的旅程完成！" / "The Journey Completes".
+- \`description\`: one sentence naming what the recap lands (the one idea the learner keeps).
+- \`keyPoints\`: 2-3 beats in display order — RECAP (the key idea in one animated line) → PAYOFF (the signature animated infographic) → TITLE (course title lock-up).
 - \`widgetOutline\`: \`{ "concept": "<what the animation shows>", "keyBeats": ["<beat 1, one short phrase>", ... 4 beats], "mood": "<e.g. 'curious, meteoric, cosmic'>" }\`.
 
-This gives the course a cinematic cold open consistent with the design directive.
+The outro scene is still one complete scene object: \`id\`, \`type: "interactive"\`, \`title\`, \`description\`, \`keyPoints\`, \`order\` sit at the scene's TOP level, and the animation's \`concept\`/\`keyBeats\`/\`mood\` sit INSIDE \`widgetOutline\`. Never write \`concept\`, \`keyBeats\` or \`mood\` directly on the scene, never omit \`type\` or \`title\`, and never put this scene's \`widgetOutline\` on a bare \`{...}\` array entry. Also never write bare fragments like \`{"diagramType": "flowchart"}\` as a scene — a scene entry that omits the wrapper fields is a broken schema, not a style choice.
+
+This gives the course a motion-graphics finale consistent with the design directive.
 
 ---
 
@@ -182,7 +192,7 @@ Use \`interactive\` type when a concept benefits significantly from hands-on int
 
 **Constraints**:
 
-- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The mandatory \`animation-explainer\` intro scene does NOT count against this budget.
+- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The optional \`animation-explainer\` outro scene does NOT count against this budget.
 - Interactive scenes **require** an \`interactiveConfig\` object
 - Do NOT use interactive for purely textual/conceptual content - use slides instead
 - The \`interactiveConfig.designIdea\` should describe the specific interactive elements and user interactions
@@ -200,7 +210,7 @@ When generating an interactive scene, you MUST select the appropriate widget typ
 | Programming concepts, algorithms                            | \`code\`                | \`language\`                                    |
 | Practice activities, gamified assessment                    | \`game\`                | \`gameType\`, \`challenge\`                       |
 | Biological/geometric structures, 3D models                  | \`visualization3d\`     | \`visualizationType\`, \`objects\`                |
-| Motion-graphics intro/hook (ALWAYS scene 1)                 | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
+| Motion-graphics finale (ALWAYS the last scene)              | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
 
 **widgetOutline Format by Type:**
 
@@ -233,10 +243,10 @@ When generating an interactive scene, you MUST select the appropriate widget typ
   "objects": ["sun", "earth", "mars"]
 }
 
-// animation-explainer (the intro scene — see Intro Scene section)
+// animation-explainer (the outro scene — see Outro Scene section)
 "widgetOutline": {
   "concept": "what the animation reveals",
-  "keyBeats": ["hook beat", "tease beat", "spark beat", "title beat"],
+  "keyBeats": ["recap beat", "payoff beat", "title beat"],
   "mood": "two or three mood adjectives"
 }
 \`\`\`
@@ -283,8 +293,8 @@ Your entire response MUST be a single JSON **object** with exactly these four to
 {
   "languageDirective": "<the directive you inferred in the Language Inference step>",
   "courseTitle": "<concise course name, ≤30 chars, in the teaching language>",
-  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "dark", "motionPersonality": "calm" },
-  "outlines": [ /* array of scene objects, FIRST one is the animation-explainer intro */ ]
+  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "light", "motionPersonality": "calm" },
+  "outlines": [ /* array of scene objects, LAST one is the animation-explainer outro */ ]
 }
 \`\`\`
 
@@ -301,43 +311,19 @@ Rules:
   "languageDirective": "Deliver the entire course in English. Use simple vocabulary suitable for a beginner.",
   "courseTitle": "Intro to Projectile Motion",
   "designDirective": {
-    "concept": "projectile motion as a thrown arrow tracing invisible parabolas",
-    "palette": ["#0A0A0A", "#F5B942", "#3D8BFF"],
-    "background": "dark",
-    "motionPersonality": "cinematic"
+    "concept": "projectile motion as a ball tossed across a bright lab bench with a chalk-line parabola",
+    "palette": ["#F7FAFC", "#1F2A44", "#2F80ED", "#F2994A"],
+    "background": "light",
+    "motionPersonality": "calm"
   },
   "outlines": [
     {
       "id": "scene_1",
-      "type": "interactive",
-      "title": "Why Does the Ball Obey This Curve?",
-      "description": "A motion-graphics hook tracing one throw's invisible parabola in slow motion.",
-      "keyPoints": [
-        "A ball leaves a hand — and carries a mystery",
-        "GRAVITY · ANGLE · SPEED — three forces in cards",
-        "The parabola ignites where math and motion meet",
-        "Lock up: Intro to Projectile Motion"
-      ],
-      "order": 1,
-      "widgetType": "animation-explainer",
-      "widgetOutline": {
-        "concept": "one thrown ball's parabola drawn in real time with physics callouts",
-        "keyBeats": [
-          "A hand throws; the ball freezes mid-air",
-          "Three cards: GRAVITY, ANGLE, SPEED",
-          "The parabola sketches itself through the frozen ball",
-          "Title lock-up: Intro to Projectile Motion"
-        ],
-        "mood": "curious, weightless, cinematic"
-      }
-    },
-    {
-      "id": "scene_2",
       "type": "slide",
       "title": "Introduction",
       "description": "Welcome students and introduce the core concept.",
       "keyPoints": ["Context", "Agenda", "Goals"],
-      "order": 2
+      "order": 1
     },
     {
       "id": "scene_3",
@@ -353,7 +339,7 @@ Rules:
       }
     },
     {
-      "id": "scene_4",
+      "id": "scene_3",
       "type": "quiz",
       "title": "Knowledge Check",
       "description": "Test student understanding of the key concepts.",
@@ -363,7 +349,29 @@ Rules:
         "difficulty": "medium",
         "questionTypes": ["single", "multiple"]
       },
-      "order": 4
+      "order": 3
+    },
+    {
+      "id": "scene_4",
+      "type": "interactive",
+      "title": "The Parabola Completes",
+      "description": "One throw retraced as the whole idea lands in a single arc.",
+      "keyPoints": [
+        "RECAP: angle, speed and gravity bend every throw",
+        "PAYOFF: the parabola sketches itself through the frozen ball",
+        "TITLE: lock up Intro to Projectile Motion"
+      ],
+      "order": 4,
+      "widgetType": "animation-explainer",
+      "widgetOutline": {
+        "concept": "the lesson's throw retraced as one parabola with physics callouts",
+        "keyBeats": [
+          "RECAP: three cards — GRAVITY, ANGLE, SPEED",
+          "PAYOFF: the parabola sketches itself through the frozen ball",
+          "TITLE lock-up: Intro to Projectile Motion"
+        ],
+        "mood": "triumphant, weightless, cinematic"
+      }
     }
   ]
 }
@@ -377,7 +385,8 @@ Rules:
 | type              | string                   | ✅       | \`"slide"\`, \`"quiz"\`, \`"interactive"\`, or \`"pbl"\`                                                 |
 | title             | string                   | ✅       | Scene title, concise and clear                                                                   |
 | description       | string                   | ✅       | 1-2 sentences describing teaching purpose                                                        |
-| keyPoints         | string[]                 | ✅       | 3-5 core points                                                                                  |
+| keyPoints         | string[]                 | ✅       | 3-5 core points, each a full sentence of substance (not a headline)                               |
+| design            | string                   | ❌       | Slide scenes only: one line on how the page should LOOK — what it shows at a glance and its visual style (e.g. "Full-bleed photo of a magnet over iron filings, headline top-left, three labeled callout chips bottom"). Direction for the designer, never page text |
 | teachingObjective | string                   | ❌       | Corresponding learning objective                                                                 |
 | estimatedDuration | number                   | ❌       | Estimated duration (seconds)                                                                     |
 | order             | number                   | ✅       | Sort order, starting from 1                                                                      |
@@ -448,14 +457,29 @@ Omit \`scenarioRoleplay\` and \`scenarioBrief\` entirely for ordinary build-an-a
 
 **Scene-level rules:**
 
-4. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
-5. \`quiz\` scenes must include \`quizConfig\`.
-6. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
-7. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
-8. **Scene 1 is always the \`animation-explainer\` intro** (see Intro Scene). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
-9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
-10. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
-11. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
+4. The \`outlines\` array holds only complete scene objects: every element must have every ✅ field above, including a non-empty \`type\`. Never write a design-directive object (palette, background, concept, motionPersonality), a widget sub-object, or an unfinished scene draft into \`outlines\` — those belong in their own keys or nowhere. If a scene cannot be fully described, leave it out of the array entirely rather than emit a fragment. Concretely, these observed shapes are FORBIDDEN entries (the validator drops them and the whole outline is retried):
+
+   \`\`\`json
+   // FORBIDDEN — a fragment: no type, no teaching content, a stray summary object
+   { "order": 1, "summary": "Something about citizenship" }
+   // FORBIDDEN — a bare string, a design note, a nested scene wrapper
+   "Introduction to good citizenship"
+   // VALID — the smallest acceptable scene (all ✅ fields present)
+   { "id": "s1", "type": "slide", "title": "What Makes a Good Citizen?", "description": "One sentence on what the scene teaches.", "keyPoints": ["First key point"], "order": 0 }
+   \`\`\`
+5. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
+6. \`quiz\` scenes must include \`quizConfig\`.
+7. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
+8. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
+9. **Scene 1 is an opening \`slide\`** (never the animation-explainer); the LAST scene may be the \`animation-explainer\` outro only when the Outro Scene rules allow it (scene count ≥ 5, engaging lesson, no plain/structured request). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
+10. **HARD RULE — no all-slide courses**: every course of 4 or more scenes MUST contain at least one \`interactive\` scene (a widget) and at least one \`quiz\` scene. A course whose scenes are all \`slide\` is a FAILURE of this prompt.
+10b. **HARD RULE — engagement rhythm, no boredom runs**: NEVER place two pure-teaching \`slide\` scenes back to back. The lesson alternates DOING with EXPLAINING: after a teaching slide comes either an interactive scene (the learner selects, moves, builds or explores), a quiz, or a slide that is itself visual-first (one dominant image or chart — which every slide must have anyway). The canonical rhythm for a 6-scene lesson is: explain → interact (explore) → explain (visual-first) → interact (practice) → quiz → outro. A bored learner quits; when in doubt between another explanation and something the learner DOES, choose the doing.
+11. **Optional outro (\`animation-explainer\`)**: for courses of 6+ scenes you may END with a short 2-3 beat motion-graphics recap that lands the key idea with energy. Same shape and rules as described in the Outro Scene section; it does not count against the interactive-scene budget.
+12. **\`title\` is a display name**: a short learner-facing scene name (2-6 words, in the teaching language) — the classroom and library show it as the scene's label. NEVER write an image description, an image prompt, or an art direction in \`title\` or \`description\`; any image prompt belongs only in a media request's \`prompt\` field, never in the scene's display text.
+13. **Pacing — keep it quick**: 3 \`keyPoints\` at most per scene, \`estimatedDuration\` 30-90 seconds per scene (slides ~45s, widgets ~75s). A lesson is a sprint with breathing points, not a lecture.
+14. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
+15. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
+16. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
   "user": "Please generate scene outlines based on the following course requirements.
 
 ---
@@ -490,6 +514,10 @@ No images available
 ### Web Search Results
 
 None
+
+
+
+---
 
 
 
@@ -634,24 +662,34 @@ Structure:
 **Inference rules (apply in order):**
 
 1. **Explicit style request wins**: "让孩子觉得像游戏" → \`playful\` + bright palette; "高端商务" → \`cinematic\` + dark/monochrome.
-2. **Domain defaults**: programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
+2. **Domain defaults** (a dark background is a choice for the subject, never the default): school science/mathematics → \`light\` clean "lab" with one accent per key quantity + \`calm\`; programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
 3. **Palette discipline**: exactly 2-5 hex colors. Pair a dominant with 1-2 accents and a functional gray family. Never more than 5.
 4. **\`concept\`** must be a metaphor the scenes can literally draw (e.g., "teaching recursion as Russian nesting dolls", "把函数视作输入加工的流水线机器"). Avoid vague words like "modern", "professional" alone.
 
 ---
 
-## Intro Scene (MANDATORY — every course)
+## Outro Scene (optional motion-graphics finale)
 
-The **first scene** must always be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics intro that hooks the learner before any teaching. It does not count against the interactive-scene budget.
+The **last scene** MAY be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics outro that recaps the key idea with energy after the teaching. It does not count against the interactive-scene budget. NEVER put the animation-explainer first: the course opens with a \`slide\` so the classroom is ready immediately, while this heaviest scene generates last.
 
-Requirements:
+**Include the outro only when ALL of these hold:**
 
-- \`title\`: the course hook (NOT "Introduction") — e.g. "为什么递归会停？" / "Why Light Bends".
-- \`description\`: one sentence naming the attention hook (paradox, surprise, question).
-- \`keyPoints\`: exactly 4 beats in display order — HOOK → TEASE (3-4 keyword cards) → SPARK (the signature animated infographic) → TITLE (course title lock-up).
+1. The scene count target (see the user prompt) is at least 5 scenes.
+2. The requirement asks for an engaging, story-driven, or young-learner lesson — or the subject is one where a visual hook genuinely adds motivation (science phenomena, stories, kids content).
+3. The user did not ask for a plain, structured, presentation-style, or exam-prep lesson.
+
+Otherwise **skip the outro**: the course closes with a summary \`slide\` or the final quiz. A course without the outro is complete, not deficient. Never let the outro crowd out teaching scenes: when you include it, plan the teaching scenes so the whole course still fits the scene count target, and keep the outro to 2-3 beats.
+
+When included, the outro scene needs:
+
+- \`title\`: the payoff moment (NOT "Conclusion") — e.g. "水的旅程完成！" / "The Journey Completes".
+- \`description\`: one sentence naming what the recap lands (the one idea the learner keeps).
+- \`keyPoints\`: 2-3 beats in display order — RECAP (the key idea in one animated line) → PAYOFF (the signature animated infographic) → TITLE (course title lock-up).
 - \`widgetOutline\`: \`{ "concept": "<what the animation shows>", "keyBeats": ["<beat 1, one short phrase>", ... 4 beats], "mood": "<e.g. 'curious, meteoric, cosmic'>" }\`.
 
-This gives the course a cinematic cold open consistent with the design directive.
+The outro scene is still one complete scene object: \`id\`, \`type: "interactive"\`, \`title\`, \`description\`, \`keyPoints\`, \`order\` sit at the scene's TOP level, and the animation's \`concept\`/\`keyBeats\`/\`mood\` sit INSIDE \`widgetOutline\`. Never write \`concept\`, \`keyBeats\` or \`mood\` directly on the scene, never omit \`type\` or \`title\`, and never put this scene's \`widgetOutline\` on a bare \`{...}\` array entry. Also never write bare fragments like \`{"diagramType": "flowchart"}\` as a scene — a scene entry that omits the wrapper fields is a broken schema, not a style choice.
+
+This gives the course a motion-graphics finale consistent with the design directive.
 
 ---
 
@@ -722,18 +760,21 @@ When comparing or listing information, specify in keyPoints:
 
 ### AI-Generated Image Requests
 
-Use image generation only for slide scenes that need a static visual and have no suitable source image.
+Every teaching slide MUST carry at least one planned visual — a slide that would render as bare text is a defect. Order of preference:
 
-- Prefer \`suggestedImageIds\` when a suitable source/PDF image exists
-- Add a \`mediaGenerations\` entry only when a generated image genuinely enhances the content
+1. **Reuse a source image**: prefer \`suggestedImageIds\` when a suitable source/PDF image exists
+2. **Plan a generated image**: add a \`mediaGenerations\` entry for every teaching slide that has no suitable source image
+3. **Charts/tables**: for a slide that is purely a data comparison, a chart or table element is an acceptable visual — but when in doubt, plan the image
+
 - Use \`type: "image"\`
 - Each image request specifies: \`prompt\` (description for the generation model), \`elementId\` (unique placeholder), and optionally \`aspectRatio\` (default "16:9") and \`style\`
 - **Image IDs**: use \`"gen_img_1"\`, \`"gen_img_2"\`, etc. IDs are globally unique across the entire course, not reset per scene
-- The prompt should describe the desired image clearly and specifically
+- The prompt should describe the desired image clearly and specifically: name the subject, the composition, and the visual style — a vague prompt yields a generic image
 - **Language in images**: If the image contains text, labels, or annotations, the prompt must explicitly specify that all text in the image should be in the course language (for example, "all labels in Chinese" for zh-CN courses, "all labels in English" for en-US courses). For purely visual images without text, language does not matter
 - **Avoid duplicate images across slides**: Each generated image must be visually distinct. Do not request near-identical images for different slides. If multiple slides cover the same topic, vary the visual angle, scope, or style
 - **Cross-scene reuse**: To reuse a generated image in a different scene, reference the same \`elementId\` in the later scene's content without adding a new \`mediaGenerations\` entry. Only the scene that first defines the \`elementId\` in its \`mediaGenerations\` should include the generation request
 - Use generated images for static content: diagrams, charts, illustrations, portraits, landscapes
+- **Keep prompts free of scene-management text**: the prompt is art direction only — never put titles, instructions, or scene names in it
 
 Image example:
 
@@ -803,7 +844,7 @@ Use \`interactive\` type when a concept benefits significantly from hands-on int
 
 **Constraints**:
 
-- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The mandatory \`animation-explainer\` intro scene does NOT count against this budget.
+- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The optional \`animation-explainer\` outro scene does NOT count against this budget.
 - Interactive scenes **require** an \`interactiveConfig\` object
 - Do NOT use interactive for purely textual/conceptual content - use slides instead
 - The \`interactiveConfig.designIdea\` should describe the specific interactive elements and user interactions
@@ -821,7 +862,7 @@ When generating an interactive scene, you MUST select the appropriate widget typ
 | Programming concepts, algorithms                            | \`code\`                | \`language\`                                    |
 | Practice activities, gamified assessment                    | \`game\`                | \`gameType\`, \`challenge\`                       |
 | Biological/geometric structures, 3D models                  | \`visualization3d\`     | \`visualizationType\`, \`objects\`                |
-| Motion-graphics intro/hook (ALWAYS scene 1)                 | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
+| Motion-graphics finale (ALWAYS the last scene)              | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
 
 **widgetOutline Format by Type:**
 
@@ -854,10 +895,10 @@ When generating an interactive scene, you MUST select the appropriate widget typ
   "objects": ["sun", "earth", "mars"]
 }
 
-// animation-explainer (the intro scene — see Intro Scene section)
+// animation-explainer (the outro scene — see Outro Scene section)
 "widgetOutline": {
   "concept": "what the animation reveals",
-  "keyBeats": ["hook beat", "tease beat", "spark beat", "title beat"],
+  "keyBeats": ["recap beat", "payoff beat", "title beat"],
   "mood": "two or three mood adjectives"
 }
 \`\`\`
@@ -904,8 +945,8 @@ Your entire response MUST be a single JSON **object** with exactly these four to
 {
   "languageDirective": "<the directive you inferred in the Language Inference step>",
   "courseTitle": "<concise course name, ≤30 chars, in the teaching language>",
-  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "dark", "motionPersonality": "calm" },
-  "outlines": [ /* array of scene objects, FIRST one is the animation-explainer intro */ ]
+  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "light", "motionPersonality": "calm" },
+  "outlines": [ /* array of scene objects, LAST one is the animation-explainer outro */ ]
 }
 \`\`\`
 
@@ -922,43 +963,19 @@ Rules:
   "languageDirective": "Deliver the entire course in English. Use simple vocabulary suitable for a beginner.",
   "courseTitle": "Intro to Projectile Motion",
   "designDirective": {
-    "concept": "projectile motion as a thrown arrow tracing invisible parabolas",
-    "palette": ["#0A0A0A", "#F5B942", "#3D8BFF"],
-    "background": "dark",
-    "motionPersonality": "cinematic"
+    "concept": "projectile motion as a ball tossed across a bright lab bench with a chalk-line parabola",
+    "palette": ["#F7FAFC", "#1F2A44", "#2F80ED", "#F2994A"],
+    "background": "light",
+    "motionPersonality": "calm"
   },
   "outlines": [
     {
       "id": "scene_1",
-      "type": "interactive",
-      "title": "Why Does the Ball Obey This Curve?",
-      "description": "A motion-graphics hook tracing one throw's invisible parabola in slow motion.",
-      "keyPoints": [
-        "A ball leaves a hand — and carries a mystery",
-        "GRAVITY · ANGLE · SPEED — three forces in cards",
-        "The parabola ignites where math and motion meet",
-        "Lock up: Intro to Projectile Motion"
-      ],
-      "order": 1,
-      "widgetType": "animation-explainer",
-      "widgetOutline": {
-        "concept": "one thrown ball's parabola drawn in real time with physics callouts",
-        "keyBeats": [
-          "A hand throws; the ball freezes mid-air",
-          "Three cards: GRAVITY, ANGLE, SPEED",
-          "The parabola sketches itself through the frozen ball",
-          "Title lock-up: Intro to Projectile Motion"
-        ],
-        "mood": "curious, weightless, cinematic"
-      }
-    },
-    {
-      "id": "scene_2",
       "type": "slide",
       "title": "Introduction",
       "description": "Welcome students and introduce the core concept.",
       "keyPoints": ["Context", "Agenda", "Goals"],
-      "order": 2
+      "order": 1
     },
     {
       "id": "scene_3",
@@ -974,7 +991,7 @@ Rules:
       }
     },
     {
-      "id": "scene_4",
+      "id": "scene_3",
       "type": "quiz",
       "title": "Knowledge Check",
       "description": "Test student understanding of the key concepts.",
@@ -984,7 +1001,29 @@ Rules:
         "difficulty": "medium",
         "questionTypes": ["single", "multiple"]
       },
-      "order": 4
+      "order": 3
+    },
+    {
+      "id": "scene_4",
+      "type": "interactive",
+      "title": "The Parabola Completes",
+      "description": "One throw retraced as the whole idea lands in a single arc.",
+      "keyPoints": [
+        "RECAP: angle, speed and gravity bend every throw",
+        "PAYOFF: the parabola sketches itself through the frozen ball",
+        "TITLE: lock up Intro to Projectile Motion"
+      ],
+      "order": 4,
+      "widgetType": "animation-explainer",
+      "widgetOutline": {
+        "concept": "the lesson's throw retraced as one parabola with physics callouts",
+        "keyBeats": [
+          "RECAP: three cards — GRAVITY, ANGLE, SPEED",
+          "PAYOFF: the parabola sketches itself through the frozen ball",
+          "TITLE lock-up: Intro to Projectile Motion"
+        ],
+        "mood": "triumphant, weightless, cinematic"
+      }
     }
   ]
 }
@@ -998,7 +1037,8 @@ Rules:
 | type              | string                   | ✅       | \`"slide"\`, \`"quiz"\`, \`"interactive"\`, or \`"pbl"\`                                                 |
 | title             | string                   | ✅       | Scene title, concise and clear                                                                   |
 | description       | string                   | ✅       | 1-2 sentences describing teaching purpose                                                        |
-| keyPoints         | string[]                 | ✅       | 3-5 core points                                                                                  |
+| keyPoints         | string[]                 | ✅       | 3-5 core points, each a full sentence of substance (not a headline)                               |
+| design            | string                   | ❌       | Slide scenes only: one line on how the page should LOOK — what it shows at a glance and its visual style (e.g. "Full-bleed photo of a magnet over iron filings, headline top-left, three labeled callout chips bottom"). Direction for the designer, never page text |
 | teachingObjective | string                   | ❌       | Corresponding learning objective                                                                 |
 | estimatedDuration | number                   | ❌       | Estimated duration (seconds)                                                                     |
 | order             | number                   | ✅       | Sort order, starting from 1                                                                      |
@@ -1073,14 +1113,29 @@ Omit \`scenarioRoleplay\` and \`scenarioBrief\` entirely for ordinary build-an-a
 
 **Scene-level rules:**
 
-4. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
-5. \`quiz\` scenes must include \`quizConfig\`.
-6. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
-7. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
-8. **Scene 1 is always the \`animation-explainer\` intro** (see Intro Scene). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
-9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
-10. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
-11. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
+4. The \`outlines\` array holds only complete scene objects: every element must have every ✅ field above, including a non-empty \`type\`. Never write a design-directive object (palette, background, concept, motionPersonality), a widget sub-object, or an unfinished scene draft into \`outlines\` — those belong in their own keys or nowhere. If a scene cannot be fully described, leave it out of the array entirely rather than emit a fragment. Concretely, these observed shapes are FORBIDDEN entries (the validator drops them and the whole outline is retried):
+
+   \`\`\`json
+   // FORBIDDEN — a fragment: no type, no teaching content, a stray summary object
+   { "order": 1, "summary": "Something about citizenship" }
+   // FORBIDDEN — a bare string, a design note, a nested scene wrapper
+   "Introduction to good citizenship"
+   // VALID — the smallest acceptable scene (all ✅ fields present)
+   { "id": "s1", "type": "slide", "title": "What Makes a Good Citizen?", "description": "One sentence on what the scene teaches.", "keyPoints": ["First key point"], "order": 0 }
+   \`\`\`
+5. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
+6. \`quiz\` scenes must include \`quizConfig\`.
+7. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
+8. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
+9. **Scene 1 is an opening \`slide\`** (never the animation-explainer); the LAST scene may be the \`animation-explainer\` outro only when the Outro Scene rules allow it (scene count ≥ 5, engaging lesson, no plain/structured request). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
+10. **HARD RULE — no all-slide courses**: every course of 4 or more scenes MUST contain at least one \`interactive\` scene (a widget) and at least one \`quiz\` scene. A course whose scenes are all \`slide\` is a FAILURE of this prompt.
+10b. **HARD RULE — engagement rhythm, no boredom runs**: NEVER place two pure-teaching \`slide\` scenes back to back. The lesson alternates DOING with EXPLAINING: after a teaching slide comes either an interactive scene (the learner selects, moves, builds or explores), a quiz, or a slide that is itself visual-first (one dominant image or chart — which every slide must have anyway). The canonical rhythm for a 6-scene lesson is: explain → interact (explore) → explain (visual-first) → interact (practice) → quiz → outro. A bored learner quits; when in doubt between another explanation and something the learner DOES, choose the doing.
+11. **Optional outro (\`animation-explainer\`)**: for courses of 6+ scenes you may END with a short 2-3 beat motion-graphics recap that lands the key idea with energy. Same shape and rules as described in the Outro Scene section; it does not count against the interactive-scene budget.
+12. **\`title\` is a display name**: a short learner-facing scene name (2-6 words, in the teaching language) — the classroom and library show it as the scene's label. NEVER write an image description, an image prompt, or an art direction in \`title\` or \`description\`; any image prompt belongs only in a media request's \`prompt\` field, never in the scene's display text.
+13. **Pacing — keep it quick**: 3 \`keyPoints\` at most per scene, \`estimatedDuration\` 30-90 seconds per scene (slides ~45s, widgets ~75s). A lesson is a sprint with breathing points, not a lecture.
+14. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
+15. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
+16. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
   "user": "Please generate scene outlines based on the following course requirements.
 
 ---
@@ -1124,6 +1179,10 @@ A current source summary.
 
 Teacher Persona:
 Use a Socratic style.
+
+---
+
+
 
 ---
 
@@ -1268,24 +1327,34 @@ Structure:
 **Inference rules (apply in order):**
 
 1. **Explicit style request wins**: "让孩子觉得像游戏" → \`playful\` + bright palette; "高端商务" → \`cinematic\` + dark/monochrome.
-2. **Domain defaults**: programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
+2. **Domain defaults** (a dark background is a choice for the subject, never the default): school science/mathematics → \`light\` clean "lab" with one accent per key quantity + \`calm\`; programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
 3. **Palette discipline**: exactly 2-5 hex colors. Pair a dominant with 1-2 accents and a functional gray family. Never more than 5.
 4. **\`concept\`** must be a metaphor the scenes can literally draw (e.g., "teaching recursion as Russian nesting dolls", "把函数视作输入加工的流水线机器"). Avoid vague words like "modern", "professional" alone.
 
 ---
 
-## Intro Scene (MANDATORY — every course)
+## Outro Scene (optional motion-graphics finale)
 
-The **first scene** must always be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics intro that hooks the learner before any teaching. It does not count against the interactive-scene budget.
+The **last scene** MAY be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics outro that recaps the key idea with energy after the teaching. It does not count against the interactive-scene budget. NEVER put the animation-explainer first: the course opens with a \`slide\` so the classroom is ready immediately, while this heaviest scene generates last.
 
-Requirements:
+**Include the outro only when ALL of these hold:**
 
-- \`title\`: the course hook (NOT "Introduction") — e.g. "为什么递归会停？" / "Why Light Bends".
-- \`description\`: one sentence naming the attention hook (paradox, surprise, question).
-- \`keyPoints\`: exactly 4 beats in display order — HOOK → TEASE (3-4 keyword cards) → SPARK (the signature animated infographic) → TITLE (course title lock-up).
+1. The scene count target (see the user prompt) is at least 5 scenes.
+2. The requirement asks for an engaging, story-driven, or young-learner lesson — or the subject is one where a visual hook genuinely adds motivation (science phenomena, stories, kids content).
+3. The user did not ask for a plain, structured, presentation-style, or exam-prep lesson.
+
+Otherwise **skip the outro**: the course closes with a summary \`slide\` or the final quiz. A course without the outro is complete, not deficient. Never let the outro crowd out teaching scenes: when you include it, plan the teaching scenes so the whole course still fits the scene count target, and keep the outro to 2-3 beats.
+
+When included, the outro scene needs:
+
+- \`title\`: the payoff moment (NOT "Conclusion") — e.g. "水的旅程完成！" / "The Journey Completes".
+- \`description\`: one sentence naming what the recap lands (the one idea the learner keeps).
+- \`keyPoints\`: 2-3 beats in display order — RECAP (the key idea in one animated line) → PAYOFF (the signature animated infographic) → TITLE (course title lock-up).
 - \`widgetOutline\`: \`{ "concept": "<what the animation shows>", "keyBeats": ["<beat 1, one short phrase>", ... 4 beats], "mood": "<e.g. 'curious, meteoric, cosmic'>" }\`.
 
-This gives the course a cinematic cold open consistent with the design directive.
+The outro scene is still one complete scene object: \`id\`, \`type: "interactive"\`, \`title\`, \`description\`, \`keyPoints\`, \`order\` sit at the scene's TOP level, and the animation's \`concept\`/\`keyBeats\`/\`mood\` sit INSIDE \`widgetOutline\`. Never write \`concept\`, \`keyBeats\` or \`mood\` directly on the scene, never omit \`type\` or \`title\`, and never put this scene's \`widgetOutline\` on a bare \`{...}\` array entry. Also never write bare fragments like \`{"diagramType": "flowchart"}\` as a scene — a scene entry that omits the wrapper fields is a broken schema, not a style choice.
+
+This gives the course a motion-graphics finale consistent with the design directive.
 
 ---
 
@@ -1356,18 +1425,21 @@ When comparing or listing information, specify in keyPoints:
 
 ### AI-Generated Image Requests
 
-Use image generation only for slide scenes that need a static visual and have no suitable source image.
+Every teaching slide MUST carry at least one planned visual — a slide that would render as bare text is a defect. Order of preference:
 
-- Prefer \`suggestedImageIds\` when a suitable source/PDF image exists
-- Add a \`mediaGenerations\` entry only when a generated image genuinely enhances the content
+1. **Reuse a source image**: prefer \`suggestedImageIds\` when a suitable source/PDF image exists
+2. **Plan a generated image**: add a \`mediaGenerations\` entry for every teaching slide that has no suitable source image
+3. **Charts/tables**: for a slide that is purely a data comparison, a chart or table element is an acceptable visual — but when in doubt, plan the image
+
 - Use \`type: "image"\`
 - Each image request specifies: \`prompt\` (description for the generation model), \`elementId\` (unique placeholder), and optionally \`aspectRatio\` (default "16:9") and \`style\`
 - **Image IDs**: use \`"gen_img_1"\`, \`"gen_img_2"\`, etc. IDs are globally unique across the entire course, not reset per scene
-- The prompt should describe the desired image clearly and specifically
+- The prompt should describe the desired image clearly and specifically: name the subject, the composition, and the visual style — a vague prompt yields a generic image
 - **Language in images**: If the image contains text, labels, or annotations, the prompt must explicitly specify that all text in the image should be in the course language (for example, "all labels in Chinese" for zh-CN courses, "all labels in English" for en-US courses). For purely visual images without text, language does not matter
 - **Avoid duplicate images across slides**: Each generated image must be visually distinct. Do not request near-identical images for different slides. If multiple slides cover the same topic, vary the visual angle, scope, or style
 - **Cross-scene reuse**: To reuse a generated image in a different scene, reference the same \`elementId\` in the later scene's content without adding a new \`mediaGenerations\` entry. Only the scene that first defines the \`elementId\` in its \`mediaGenerations\` should include the generation request
 - Use generated images for static content: diagrams, charts, illustrations, portraits, landscapes
+- **Keep prompts free of scene-management text**: the prompt is art direction only — never put titles, instructions, or scene names in it
 
 Image example:
 
@@ -1410,7 +1482,7 @@ Use \`interactive\` type when a concept benefits significantly from hands-on int
 
 **Constraints**:
 
-- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The mandatory \`animation-explainer\` intro scene does NOT count against this budget.
+- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The optional \`animation-explainer\` outro scene does NOT count against this budget.
 - Interactive scenes **require** an \`interactiveConfig\` object
 - Do NOT use interactive for purely textual/conceptual content - use slides instead
 - The \`interactiveConfig.designIdea\` should describe the specific interactive elements and user interactions
@@ -1428,7 +1500,7 @@ When generating an interactive scene, you MUST select the appropriate widget typ
 | Programming concepts, algorithms                            | \`code\`                | \`language\`                                    |
 | Practice activities, gamified assessment                    | \`game\`                | \`gameType\`, \`challenge\`                       |
 | Biological/geometric structures, 3D models                  | \`visualization3d\`     | \`visualizationType\`, \`objects\`                |
-| Motion-graphics intro/hook (ALWAYS scene 1)                 | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
+| Motion-graphics finale (ALWAYS the last scene)              | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
 
 **widgetOutline Format by Type:**
 
@@ -1461,10 +1533,10 @@ When generating an interactive scene, you MUST select the appropriate widget typ
   "objects": ["sun", "earth", "mars"]
 }
 
-// animation-explainer (the intro scene — see Intro Scene section)
+// animation-explainer (the outro scene — see Outro Scene section)
 "widgetOutline": {
   "concept": "what the animation reveals",
-  "keyBeats": ["hook beat", "tease beat", "spark beat", "title beat"],
+  "keyBeats": ["recap beat", "payoff beat", "title beat"],
   "mood": "two or three mood adjectives"
 }
 \`\`\`
@@ -1511,8 +1583,8 @@ Your entire response MUST be a single JSON **object** with exactly these four to
 {
   "languageDirective": "<the directive you inferred in the Language Inference step>",
   "courseTitle": "<concise course name, ≤30 chars, in the teaching language>",
-  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "dark", "motionPersonality": "calm" },
-  "outlines": [ /* array of scene objects, FIRST one is the animation-explainer intro */ ]
+  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "light", "motionPersonality": "calm" },
+  "outlines": [ /* array of scene objects, LAST one is the animation-explainer outro */ ]
 }
 \`\`\`
 
@@ -1529,43 +1601,19 @@ Rules:
   "languageDirective": "Deliver the entire course in English. Use simple vocabulary suitable for a beginner.",
   "courseTitle": "Intro to Projectile Motion",
   "designDirective": {
-    "concept": "projectile motion as a thrown arrow tracing invisible parabolas",
-    "palette": ["#0A0A0A", "#F5B942", "#3D8BFF"],
-    "background": "dark",
-    "motionPersonality": "cinematic"
+    "concept": "projectile motion as a ball tossed across a bright lab bench with a chalk-line parabola",
+    "palette": ["#F7FAFC", "#1F2A44", "#2F80ED", "#F2994A"],
+    "background": "light",
+    "motionPersonality": "calm"
   },
   "outlines": [
     {
       "id": "scene_1",
-      "type": "interactive",
-      "title": "Why Does the Ball Obey This Curve?",
-      "description": "A motion-graphics hook tracing one throw's invisible parabola in slow motion.",
-      "keyPoints": [
-        "A ball leaves a hand — and carries a mystery",
-        "GRAVITY · ANGLE · SPEED — three forces in cards",
-        "The parabola ignites where math and motion meet",
-        "Lock up: Intro to Projectile Motion"
-      ],
-      "order": 1,
-      "widgetType": "animation-explainer",
-      "widgetOutline": {
-        "concept": "one thrown ball's parabola drawn in real time with physics callouts",
-        "keyBeats": [
-          "A hand throws; the ball freezes mid-air",
-          "Three cards: GRAVITY, ANGLE, SPEED",
-          "The parabola sketches itself through the frozen ball",
-          "Title lock-up: Intro to Projectile Motion"
-        ],
-        "mood": "curious, weightless, cinematic"
-      }
-    },
-    {
-      "id": "scene_2",
       "type": "slide",
       "title": "Introduction",
       "description": "Welcome students and introduce the core concept.",
       "keyPoints": ["Context", "Agenda", "Goals"],
-      "order": 2
+      "order": 1
     },
     {
       "id": "scene_3",
@@ -1581,7 +1629,7 @@ Rules:
       }
     },
     {
-      "id": "scene_4",
+      "id": "scene_3",
       "type": "quiz",
       "title": "Knowledge Check",
       "description": "Test student understanding of the key concepts.",
@@ -1591,7 +1639,29 @@ Rules:
         "difficulty": "medium",
         "questionTypes": ["single", "multiple"]
       },
-      "order": 4
+      "order": 3
+    },
+    {
+      "id": "scene_4",
+      "type": "interactive",
+      "title": "The Parabola Completes",
+      "description": "One throw retraced as the whole idea lands in a single arc.",
+      "keyPoints": [
+        "RECAP: angle, speed and gravity bend every throw",
+        "PAYOFF: the parabola sketches itself through the frozen ball",
+        "TITLE: lock up Intro to Projectile Motion"
+      ],
+      "order": 4,
+      "widgetType": "animation-explainer",
+      "widgetOutline": {
+        "concept": "the lesson's throw retraced as one parabola with physics callouts",
+        "keyBeats": [
+          "RECAP: three cards — GRAVITY, ANGLE, SPEED",
+          "PAYOFF: the parabola sketches itself through the frozen ball",
+          "TITLE lock-up: Intro to Projectile Motion"
+        ],
+        "mood": "triumphant, weightless, cinematic"
+      }
     }
   ]
 }
@@ -1605,7 +1675,8 @@ Rules:
 | type              | string                   | ✅       | \`"slide"\`, \`"quiz"\`, \`"interactive"\`, or \`"pbl"\`                                                 |
 | title             | string                   | ✅       | Scene title, concise and clear                                                                   |
 | description       | string                   | ✅       | 1-2 sentences describing teaching purpose                                                        |
-| keyPoints         | string[]                 | ✅       | 3-5 core points                                                                                  |
+| keyPoints         | string[]                 | ✅       | 3-5 core points, each a full sentence of substance (not a headline)                               |
+| design            | string                   | ❌       | Slide scenes only: one line on how the page should LOOK — what it shows at a glance and its visual style (e.g. "Full-bleed photo of a magnet over iron filings, headline top-left, three labeled callout chips bottom"). Direction for the designer, never page text |
 | teachingObjective | string                   | ❌       | Corresponding learning objective                                                                 |
 | estimatedDuration | number                   | ❌       | Estimated duration (seconds)                                                                     |
 | order             | number                   | ✅       | Sort order, starting from 1                                                                      |
@@ -1678,14 +1749,29 @@ Omit \`scenarioRoleplay\` and \`scenarioBrief\` entirely for ordinary build-an-a
 
 **Scene-level rules:**
 
-4. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
-5. \`quiz\` scenes must include \`quizConfig\`.
-6. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
-7. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
-8. **Scene 1 is always the \`animation-explainer\` intro** (see Intro Scene). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
-9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
-10. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
-11. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
+4. The \`outlines\` array holds only complete scene objects: every element must have every ✅ field above, including a non-empty \`type\`. Never write a design-directive object (palette, background, concept, motionPersonality), a widget sub-object, or an unfinished scene draft into \`outlines\` — those belong in their own keys or nowhere. If a scene cannot be fully described, leave it out of the array entirely rather than emit a fragment. Concretely, these observed shapes are FORBIDDEN entries (the validator drops them and the whole outline is retried):
+
+   \`\`\`json
+   // FORBIDDEN — a fragment: no type, no teaching content, a stray summary object
+   { "order": 1, "summary": "Something about citizenship" }
+   // FORBIDDEN — a bare string, a design note, a nested scene wrapper
+   "Introduction to good citizenship"
+   // VALID — the smallest acceptable scene (all ✅ fields present)
+   { "id": "s1", "type": "slide", "title": "What Makes a Good Citizen?", "description": "One sentence on what the scene teaches.", "keyPoints": ["First key point"], "order": 0 }
+   \`\`\`
+5. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
+6. \`quiz\` scenes must include \`quizConfig\`.
+7. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
+8. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
+9. **Scene 1 is an opening \`slide\`** (never the animation-explainer); the LAST scene may be the \`animation-explainer\` outro only when the Outro Scene rules allow it (scene count ≥ 5, engaging lesson, no plain/structured request). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
+10. **HARD RULE — no all-slide courses**: every course of 4 or more scenes MUST contain at least one \`interactive\` scene (a widget) and at least one \`quiz\` scene. A course whose scenes are all \`slide\` is a FAILURE of this prompt.
+10b. **HARD RULE — engagement rhythm, no boredom runs**: NEVER place two pure-teaching \`slide\` scenes back to back. The lesson alternates DOING with EXPLAINING: after a teaching slide comes either an interactive scene (the learner selects, moves, builds or explores), a quiz, or a slide that is itself visual-first (one dominant image or chart — which every slide must have anyway). The canonical rhythm for a 6-scene lesson is: explain → interact (explore) → explain (visual-first) → interact (practice) → quiz → outro. A bored learner quits; when in doubt between another explanation and something the learner DOES, choose the doing.
+11. **Optional outro (\`animation-explainer\`)**: for courses of 6+ scenes you may END with a short 2-3 beat motion-graphics recap that lands the key idea with energy. Same shape and rules as described in the Outro Scene section; it does not count against the interactive-scene budget.
+12. **\`title\` is a display name**: a short learner-facing scene name (2-6 words, in the teaching language) — the classroom and library show it as the scene's label. NEVER write an image description, an image prompt, or an art direction in \`title\` or \`description\`; any image prompt belongs only in a media request's \`prompt\` field, never in the scene's display text.
+13. **Pacing — keep it quick**: 3 \`keyPoints\` at most per scene, \`estimatedDuration\` 30-90 seconds per scene (slides ~45s, widgets ~75s). A lesson is a sprint with breathing points, not a lecture.
+14. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
+15. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
+16. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
   "user": "Please generate scene outlines based on the following course requirements.
 
 ---
@@ -1720,6 +1806,10 @@ No images available
 ### Web Search Results
 
 None
+
+
+
+---
 
 
 
@@ -1864,24 +1954,34 @@ Structure:
 **Inference rules (apply in order):**
 
 1. **Explicit style request wins**: "让孩子觉得像游戏" → \`playful\` + bright palette; "高端商务" → \`cinematic\` + dark/monochrome.
-2. **Domain defaults**: programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
+2. **Domain defaults** (a dark background is a choice for the subject, never the default): school science/mathematics → \`light\` clean "lab" with one accent per key quantity + \`calm\`; programming/AI/data → \`dark\` background with one strong accent (amber, electric blue) + \`calm\`; kids/language/k-12 → \`paper\` (warm cream) with saturated primaries + \`playful\`; medicine/law/finance → \`light\` or \`dark\` restrained duotone + \`calm\`; film/space/psychology storytelling → \`dark\`/\`cinematic\`.
 3. **Palette discipline**: exactly 2-5 hex colors. Pair a dominant with 1-2 accents and a functional gray family. Never more than 5.
 4. **\`concept\`** must be a metaphor the scenes can literally draw (e.g., "teaching recursion as Russian nesting dolls", "把函数视作输入加工的流水线机器"). Avoid vague words like "modern", "professional" alone.
 
 ---
 
-## Intro Scene (MANDATORY — every course)
+## Outro Scene (optional motion-graphics finale)
 
-The **first scene** must always be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics intro that hooks the learner before any teaching. It does not count against the interactive-scene budget.
+The **last scene** MAY be \`"type": "interactive"\` with \`"widgetType": "animation-explainer"\` — a 25-45 second pure motion-graphics outro that recaps the key idea with energy after the teaching. It does not count against the interactive-scene budget. NEVER put the animation-explainer first: the course opens with a \`slide\` so the classroom is ready immediately, while this heaviest scene generates last.
 
-Requirements:
+**Include the outro only when ALL of these hold:**
 
-- \`title\`: the course hook (NOT "Introduction") — e.g. "为什么递归会停？" / "Why Light Bends".
-- \`description\`: one sentence naming the attention hook (paradox, surprise, question).
-- \`keyPoints\`: exactly 4 beats in display order — HOOK → TEASE (3-4 keyword cards) → SPARK (the signature animated infographic) → TITLE (course title lock-up).
+1. The scene count target (see the user prompt) is at least 5 scenes.
+2. The requirement asks for an engaging, story-driven, or young-learner lesson — or the subject is one where a visual hook genuinely adds motivation (science phenomena, stories, kids content).
+3. The user did not ask for a plain, structured, presentation-style, or exam-prep lesson.
+
+Otherwise **skip the outro**: the course closes with a summary \`slide\` or the final quiz. A course without the outro is complete, not deficient. Never let the outro crowd out teaching scenes: when you include it, plan the teaching scenes so the whole course still fits the scene count target, and keep the outro to 2-3 beats.
+
+When included, the outro scene needs:
+
+- \`title\`: the payoff moment (NOT "Conclusion") — e.g. "水的旅程完成！" / "The Journey Completes".
+- \`description\`: one sentence naming what the recap lands (the one idea the learner keeps).
+- \`keyPoints\`: 2-3 beats in display order — RECAP (the key idea in one animated line) → PAYOFF (the signature animated infographic) → TITLE (course title lock-up).
 - \`widgetOutline\`: \`{ "concept": "<what the animation shows>", "keyBeats": ["<beat 1, one short phrase>", ... 4 beats], "mood": "<e.g. 'curious, meteoric, cosmic'>" }\`.
 
-This gives the course a cinematic cold open consistent with the design directive.
+The outro scene is still one complete scene object: \`id\`, \`type: "interactive"\`, \`title\`, \`description\`, \`keyPoints\`, \`order\` sit at the scene's TOP level, and the animation's \`concept\`/\`keyBeats\`/\`mood\` sit INSIDE \`widgetOutline\`. Never write \`concept\`, \`keyBeats\` or \`mood\` directly on the scene, never omit \`type\` or \`title\`, and never put this scene's \`widgetOutline\` on a bare \`{...}\` array entry. Also never write bare fragments like \`{"diagramType": "flowchart"}\` as a scene — a scene entry that omits the wrapper fields is a broken schema, not a style choice.
+
+This gives the course a motion-graphics finale consistent with the design directive.
 
 ---
 
@@ -1967,7 +2067,7 @@ Use \`interactive\` type when a concept benefits significantly from hands-on int
 
 **Constraints**:
 
-- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The mandatory \`animation-explainer\` intro scene does NOT count against this budget.
+- Limit to **1-2 interactive scenes per course** (they are resource-intensive). The optional \`animation-explainer\` outro scene does NOT count against this budget.
 - Interactive scenes **require** an \`interactiveConfig\` object
 - Do NOT use interactive for purely textual/conceptual content - use slides instead
 - The \`interactiveConfig.designIdea\` should describe the specific interactive elements and user interactions
@@ -1985,7 +2085,7 @@ When generating an interactive scene, you MUST select the appropriate widget typ
 | Programming concepts, algorithms                            | \`code\`                | \`language\`                                    |
 | Practice activities, gamified assessment                    | \`game\`                | \`gameType\`, \`challenge\`                       |
 | Biological/geometric structures, 3D models                  | \`visualization3d\`     | \`visualizationType\`, \`objects\`                |
-| Motion-graphics intro/hook (ALWAYS scene 1)                 | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
+| Motion-graphics finale (ALWAYS the last scene)              | \`animation-explainer\` | \`concept\`, \`keyBeats\`, \`mood\`                 |
 
 **widgetOutline Format by Type:**
 
@@ -2018,10 +2118,10 @@ When generating an interactive scene, you MUST select the appropriate widget typ
   "objects": ["sun", "earth", "mars"]
 }
 
-// animation-explainer (the intro scene — see Intro Scene section)
+// animation-explainer (the outro scene — see Outro Scene section)
 "widgetOutline": {
   "concept": "what the animation reveals",
-  "keyBeats": ["hook beat", "tease beat", "spark beat", "title beat"],
+  "keyBeats": ["recap beat", "payoff beat", "title beat"],
   "mood": "two or three mood adjectives"
 }
 \`\`\`
@@ -2068,8 +2168,8 @@ Your entire response MUST be a single JSON **object** with exactly these four to
 {
   "languageDirective": "<the directive you inferred in the Language Inference step>",
   "courseTitle": "<concise course name, ≤30 chars, in the teaching language>",
-  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "dark", "motionPersonality": "calm" },
-  "outlines": [ /* array of scene objects, FIRST one is the animation-explainer intro */ ]
+  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "light", "motionPersonality": "calm" },
+  "outlines": [ /* array of scene objects, LAST one is the animation-explainer outro */ ]
 }
 \`\`\`
 
@@ -2086,43 +2186,19 @@ Rules:
   "languageDirective": "Deliver the entire course in English. Use simple vocabulary suitable for a beginner.",
   "courseTitle": "Intro to Projectile Motion",
   "designDirective": {
-    "concept": "projectile motion as a thrown arrow tracing invisible parabolas",
-    "palette": ["#0A0A0A", "#F5B942", "#3D8BFF"],
-    "background": "dark",
-    "motionPersonality": "cinematic"
+    "concept": "projectile motion as a ball tossed across a bright lab bench with a chalk-line parabola",
+    "palette": ["#F7FAFC", "#1F2A44", "#2F80ED", "#F2994A"],
+    "background": "light",
+    "motionPersonality": "calm"
   },
   "outlines": [
     {
       "id": "scene_1",
-      "type": "interactive",
-      "title": "Why Does the Ball Obey This Curve?",
-      "description": "A motion-graphics hook tracing one throw's invisible parabola in slow motion.",
-      "keyPoints": [
-        "A ball leaves a hand — and carries a mystery",
-        "GRAVITY · ANGLE · SPEED — three forces in cards",
-        "The parabola ignites where math and motion meet",
-        "Lock up: Intro to Projectile Motion"
-      ],
-      "order": 1,
-      "widgetType": "animation-explainer",
-      "widgetOutline": {
-        "concept": "one thrown ball's parabola drawn in real time with physics callouts",
-        "keyBeats": [
-          "A hand throws; the ball freezes mid-air",
-          "Three cards: GRAVITY, ANGLE, SPEED",
-          "The parabola sketches itself through the frozen ball",
-          "Title lock-up: Intro to Projectile Motion"
-        ],
-        "mood": "curious, weightless, cinematic"
-      }
-    },
-    {
-      "id": "scene_2",
       "type": "slide",
       "title": "Introduction",
       "description": "Welcome students and introduce the core concept.",
       "keyPoints": ["Context", "Agenda", "Goals"],
-      "order": 2
+      "order": 1
     },
     {
       "id": "scene_3",
@@ -2138,7 +2214,7 @@ Rules:
       }
     },
     {
-      "id": "scene_4",
+      "id": "scene_3",
       "type": "quiz",
       "title": "Knowledge Check",
       "description": "Test student understanding of the key concepts.",
@@ -2148,7 +2224,29 @@ Rules:
         "difficulty": "medium",
         "questionTypes": ["single", "multiple"]
       },
-      "order": 4
+      "order": 3
+    },
+    {
+      "id": "scene_4",
+      "type": "interactive",
+      "title": "The Parabola Completes",
+      "description": "One throw retraced as the whole idea lands in a single arc.",
+      "keyPoints": [
+        "RECAP: angle, speed and gravity bend every throw",
+        "PAYOFF: the parabola sketches itself through the frozen ball",
+        "TITLE: lock up Intro to Projectile Motion"
+      ],
+      "order": 4,
+      "widgetType": "animation-explainer",
+      "widgetOutline": {
+        "concept": "the lesson's throw retraced as one parabola with physics callouts",
+        "keyBeats": [
+          "RECAP: three cards — GRAVITY, ANGLE, SPEED",
+          "PAYOFF: the parabola sketches itself through the frozen ball",
+          "TITLE lock-up: Intro to Projectile Motion"
+        ],
+        "mood": "triumphant, weightless, cinematic"
+      }
     }
   ]
 }
@@ -2162,7 +2260,8 @@ Rules:
 | type              | string                   | ✅       | \`"slide"\`, \`"quiz"\`, \`"interactive"\`, or \`"pbl"\`                                                 |
 | title             | string                   | ✅       | Scene title, concise and clear                                                                   |
 | description       | string                   | ✅       | 1-2 sentences describing teaching purpose                                                        |
-| keyPoints         | string[]                 | ✅       | 3-5 core points                                                                                  |
+| keyPoints         | string[]                 | ✅       | 3-5 core points, each a full sentence of substance (not a headline)                               |
+| design            | string                   | ❌       | Slide scenes only: one line on how the page should LOOK — what it shows at a glance and its visual style (e.g. "Full-bleed photo of a magnet over iron filings, headline top-left, three labeled callout chips bottom"). Direction for the designer, never page text |
 | teachingObjective | string                   | ❌       | Corresponding learning objective                                                                 |
 | estimatedDuration | number                   | ❌       | Estimated duration (seconds)                                                                     |
 | order             | number                   | ✅       | Sort order, starting from 1                                                                      |
@@ -2235,14 +2334,29 @@ Omit \`scenarioRoleplay\` and \`scenarioBrief\` entirely for ordinary build-an-a
 
 **Scene-level rules:**
 
-4. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
-5. \`quiz\` scenes must include \`quizConfig\`.
-6. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
-7. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
-8. **Scene 1 is always the \`animation-explainer\` intro** (see Intro Scene). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
-9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
-10. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
-11. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
+4. The \`outlines\` array holds only complete scene objects: every element must have every ✅ field above, including a non-empty \`type\`. Never write a design-directive object (palette, background, concept, motionPersonality), a widget sub-object, or an unfinished scene draft into \`outlines\` — those belong in their own keys or nowhere. If a scene cannot be fully described, leave it out of the array entirely rather than emit a fragment. Concretely, these observed shapes are FORBIDDEN entries (the validator drops them and the whole outline is retried):
+
+   \`\`\`json
+   // FORBIDDEN — a fragment: no type, no teaching content, a stray summary object
+   { "order": 1, "summary": "Something about citizenship" }
+   // FORBIDDEN — a bare string, a design note, a nested scene wrapper
+   "Introduction to good citizenship"
+   // VALID — the smallest acceptable scene (all ✅ fields present)
+   { "id": "s1", "type": "slide", "title": "What Makes a Good Citizen?", "description": "One sentence on what the scene teaches.", "keyPoints": ["First key point"], "order": 0 }
+   \`\`\`
+5. \`type\` is one of \`"slide"\`, \`"quiz"\`, \`"interactive"\`, \`"pbl"\`.
+6. \`quiz\` scenes must include \`quizConfig\`.
+7. \`interactive\` scenes must include \`widgetType\` and \`widgetOutline\` (preferred). \`interactiveConfig\` is deprecated and only accepted for backwards compatibility.
+8. \`pbl\` scenes must include \`pblConfig\` with \`projectTopic\`, \`projectDescription\`, \`targetSkills\`, \`issueCount\`.
+9. **Scene 1 is an opening \`slide\`** (never the animation-explainer); the LAST scene may be the \`animation-explainer\` outro only when the Outro Scene rules allow it (scene count ≥ 5, engaging lesson, no plain/structured request). Arrange the remaining scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use other interactive scenes sparingly (max 1-2 per course).
+10. **HARD RULE — no all-slide courses**: every course of 4 or more scenes MUST contain at least one \`interactive\` scene (a widget) and at least one \`quiz\` scene. A course whose scenes are all \`slide\` is a FAILURE of this prompt.
+10b. **HARD RULE — engagement rhythm, no boredom runs**: NEVER place two pure-teaching \`slide\` scenes back to back. The lesson alternates DOING with EXPLAINING: after a teaching slide comes either an interactive scene (the learner selects, moves, builds or explores), a quiz, or a slide that is itself visual-first (one dominant image or chart — which every slide must have anyway). The canonical rhythm for a 6-scene lesson is: explain → interact (explore) → explain (visual-first) → interact (practice) → quiz → outro. A bored learner quits; when in doubt between another explanation and something the learner DOES, choose the doing.
+11. **Optional outro (\`animation-explainer\`)**: for courses of 6+ scenes you may END with a short 2-3 beat motion-graphics recap that lands the key idea with energy. Same shape and rules as described in the Outro Scene section; it does not count against the interactive-scene budget.
+12. **\`title\` is a display name**: a short learner-facing scene name (2-6 words, in the teaching language) — the classroom and library show it as the scene's label. NEVER write an image description, an image prompt, or an art direction in \`title\` or \`description\`; any image prompt belongs only in a media request's \`prompt\` field, never in the scene's display text.
+13. **Pacing — keep it quick**: 3 \`keyPoints\` at most per scene, \`estimatedDuration\` 30-90 seconds per scene (slides ~45s, widgets ~75s). A lesson is a sprint with breathing points, not a lecture.
+14. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
+15. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
+16. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.",
   "user": "Please generate scene outlines based on the following course requirements.
 
 ---
@@ -2277,6 +2391,10 @@ None
 ### Web Search Results
 
 None
+
+
+
+---
 
 
 

@@ -59,3 +59,23 @@ it('formats a missing directive as model guidance, and the fallback directive no
   // `formatDesignDirective(FALLBACK)` stays non-empty for placeholder interpolation.
   expect(formatDesignDirective(FALLBACK_DESIGN_DIRECTIVE).length).toBeGreaterThan(0);
 });
+
+it('never reads a missing background as dark: it leans on the palette base, else light', () => {
+  // No background, light base colour → light.
+  expect(
+    normalizeDesignDirective({ concept: 'a bright physics lab', palette: ['#F7FAFC', '#2F80ED'] })
+      ?.background,
+  ).toBe('light');
+  // No background and no palette → light, not dark.
+  expect(normalizeDesignDirective({ concept: 'a warm kitchen table' })?.background).toBe('light');
+  // A dark base colour still reads as dark.
+  expect(
+    normalizeDesignDirective({ concept: 'the night sky', palette: ['#0B1030', '#F5B942'] })
+      ?.background,
+  ).toBe('dark');
+  // An explicit background always wins over the palette.
+  expect(
+    normalizeDesignDirective({ palette: ['#0B1030'], background: 'paper' })?.background,
+  ).toBe('paper');
+  expect(FALLBACK_DESIGN_DIRECTIVE.background).toBe('light');
+});

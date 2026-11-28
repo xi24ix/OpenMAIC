@@ -134,6 +134,35 @@ describe('outline step', () => {
     expect(mocks.streamLLM).toHaveBeenCalledTimes(1);
   });
 
+  it('plans every lesson to the lesson standard: arc, compact size, theme', async () => {
+    const prompt = () =>
+      (mocks.streamLLM.mock.calls.at(-1)![0] as { prompt: string }).prompt;
+    for (const interactiveMode of [false, true]) {
+      mocks.streamLLM.mockClear();
+      streams(OUTLINE_TEXT);
+      await generateOutlines(
+        {
+          ...body,
+          requirements: { ...body.requirements, interactiveMode },
+          model,
+        },
+        stepContext([]),
+      );
+      const user = prompt();
+      expect(user).toContain('## Lesson Standard');
+      expect(user).toContain('HOOK');
+      expect(user).toContain('dark is never the default');
+      expect(user).toContain('Plan 5-7 scenes in total');
+    }
+
+    // A caller ceiling above the standard size stays a ceiling.
+    mocks.streamLLM.mockClear();
+    streams(OUTLINE_TEXT);
+    await generateOutlines({ ...body, model, maxScenes: 8 }, stepContext([]));
+    expect(prompt()).toContain('never more than 8');
+    expect(prompt()).not.toContain('Plan about 8 scenes');
+  });
+
   it('keeps media out of the prompt when the caller opts out, whatever the slots offer', async () => {
     mocks.capabilities.mockResolvedValue({
       webSearch: false,

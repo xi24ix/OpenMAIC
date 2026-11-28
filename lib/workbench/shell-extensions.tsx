@@ -129,6 +129,13 @@ export interface WorkbenchShellExtensions {
 export interface WorkbenchGuideCourse {
   /** A URL template, such as `/my-guide/{locale}.json`, in the persisted document format. */
   readonly src: string;
+  /**
+   * A manifest of further sample lessons seeded beside the guide course, once
+   * per owner each (`{ lessons: [{ slug, src }] }`, such as the one
+   * `scripts/build-sample-lesson.mjs` writes); an entry whose `src` is the
+   * guide's own is skipped.
+   */
+  readonly samples?: string;
 }
 
 const EMPTY: WorkbenchShellExtensions = {};

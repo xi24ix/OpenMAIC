@@ -22,6 +22,7 @@ import type {
 } from '@/lib/types/generation';
 import { resolveVocationalActive } from '@/lib/config/feature-flags';
 import { withMethodBrief } from '@/lib/server/lesson-methods';
+import { withLessonStandard, withLessonStandardDesign } from '@/lib/server/lesson-standard';
 import { MAX_VISION_IMAGES } from '@/lib/constants/generation';
 import { sortDocumentImagesForVision } from '@/lib/document/bundle';
 import { generatePBLV2Project } from '@/lib/pbl/v2/agents/planner';
@@ -103,12 +104,16 @@ export async function generateSceneContent(
 
   // ── Apply fallbacks ──
   const vocationalActive = resolveVocationalActive(requirements);
-  // A scene the teacher's method pick produced is built to that method's
-  // quality bar (the methods library's brief), whatever its widget.
-  let effectiveOutline = withMethodBrief(
-    applyOutlineFallbacks(outline, !!languageModel, {
-      allowProceduralSkill: vocationalActive,
-    }),
+  // Every interactive scene is built to the lesson standard's widget contract
+  // (responsive page, one task with feedback, the lesson's palette); a scene
+  // the teacher's method pick produced adds that method's quality bar (the
+  // methods library's brief), whatever its widget.
+  let effectiveOutline = withLessonStandard(
+    withMethodBrief(
+      applyOutlineFallbacks(outline, !!languageModel, {
+        allowProceduralSkill: vocationalActive,
+      }),
+    ),
   );
 
   // A curriculum run may carry authenticated textbook visuals even when the
@@ -290,7 +295,9 @@ export async function generateSceneContent(
     resolvedVisionImages,
     agents,
     languageDirective,
-    designDirective,
+    // The lesson standard's theme and copy rules ride the course's directive
+    // into slide, quiz and widget prompts alike.
+    designDirective: withLessonStandardDesign(designDirective),
     targetLanguage: input.targetLanguage || undefined,
     userRequirements: requirements,
     allowProceduralSkill: vocationalActive,

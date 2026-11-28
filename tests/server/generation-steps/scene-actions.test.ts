@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AICallFn } from '@openmaic/generation';
 
 import { generateSceneActions } from '@/lib/server/generation/steps/scene-actions';
+import { withLessonStandardNarration } from '@/lib/server/lesson-standard';
 import type { SceneOutline } from '@/lib/types/generation';
 
 import { fakeModel, testLogger } from './helpers';
@@ -63,7 +64,8 @@ describe('scene actions step', () => {
       },
       agents: undefined,
       userProfile: 'A curious learner',
-      languageDirective: 'Teach in English.',
+      // The course's directive, followed by the lesson standard's narration rules.
+      languageDirective: withLessonStandardNarration('Teach in English.'),
     });
     expect(result.scene).toMatchObject({ stageId: 'stage-1', type: 'slide', title: 'Second' });
     expect(result.previousSpeeches).toEqual(['Now the second part.', 'Let us look closer.']);

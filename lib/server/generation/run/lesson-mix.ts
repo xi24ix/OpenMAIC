@@ -158,6 +158,11 @@ export function ensureEngagementRhythm(
     const current = result[i]!;
     const previousIsTeaching = previous.type === 'slide' && !previous.widgetType;
     if (!previousIsTeaching || !isConvertible(current)) continue;
+    // The lesson standard's "teach, then do": a slide that introduces the
+    // interactive scene after it stays a slide. Converting it would put two
+    // interactive scenes back to back with nothing taught between them (the
+    // hook → teaching slide → interactive opening is the standard's arc).
+    if (result[i + 1]?.type === 'interactive') continue;
     const concept = current.description?.trim() || current.title?.trim() || 'the lesson map';
     const widgetType = rotation[widgetIndex % rotation.length]!;
     widgetIndex += 1;

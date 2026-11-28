@@ -505,7 +505,7 @@ export const ChatArea = forwardRef<ChatAreaRef, ChatAreaProps>(
                     <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
                       {t('chat.noConversations')}
                     </p>
-                    <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+                    <p className="text-[12px] text-gray-400 dark:text-gray-500 mt-1">
                       {t('chat.startConversation')}
                     </p>
                   </div>

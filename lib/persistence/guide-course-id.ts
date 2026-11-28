@@ -51,7 +51,29 @@ export function guideCourseIdFor(
   learnerKey: string,
   generation: string = GUIDE_SEED_GENERATION,
 ): string {
-  const input = `${generation}:${learnerKey}`;
+  return `${generationPrefix(generation)}${stableHash(`${generation}:${learnerKey}`)}`;
+}
+
+/**
+ * The prefix of a seeded sample lesson's id (`lib/workbench/guide-course.ts`):
+ * `stage-sample-<slug>-<hash>`. Not a guide course: an ordinary course of its
+ * owner's, one per lesson slug.
+ */
+export const SAMPLE_COURSE_PREFIX = 'stage-sample-';
+
+/** The id of sample lesson `slug` in the library of the owner with `learnerKey`. */
+export function sampleCourseIdFor(learnerKey: string, slug: string): string {
+  return `${SAMPLE_COURSE_PREFIX}${slug}-${stableHash(`sample:${slug}:${learnerKey}`)}`;
+}
+
+/** Whether `id` is a seeded copy of sample lesson `slug` (of any owner). */
+export function isSampleCourseIdOf(id: string, slug: string): boolean {
+  const prefix = `${SAMPLE_COURSE_PREFIX}${slug}-`;
+  return id.startsWith(prefix) && /^[0-9a-f]{16}$/.test(id.slice(prefix.length));
+}
+
+/** 16 hex characters of FNV-1a (2×32 bits): short, stable, non-reversible. */
+function stableHash(input: string): string {
   let a = 0x811c9dc5;
   let b = 0x01000193 ^ 0x5bd1e995;
   for (let i = 0; i < input.length; i += 1) {
@@ -59,7 +81,7 @@ export function guideCourseIdFor(
     a = Math.imul(a ^ code, 0x01000193) >>> 0;
     b = Math.imul(b ^ code, 0x01000193 + 2) >>> 0;
   }
-  return `${generationPrefix(generation)}${a.toString(16).padStart(8, '0')}${b.toString(16).padStart(8, '0')}`;
+  return `${a.toString(16).padStart(8, '0')}${b.toString(16).padStart(8, '0')}`;
 }
 
 /** The code a refused second guide course answers with, as `403`. */

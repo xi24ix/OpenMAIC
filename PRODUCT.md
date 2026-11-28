@@ -75,6 +75,30 @@ projects, quizzes, narration/video export.
   the rail (`components/workbench/workspace/tour-steps.tsx`); it can be
   replayed from the account menu.
 
+### Lesson standard (every generated lesson)
+
+The method of the hand-built «قانون أوم» lesson is the default for every
+generated lesson, with no option to pick; methods from the library are extras
+on top. One source of truth, `lib/server/lesson-standard.ts`, feeds each stage:
+
+- **Outline** (teacher context of every outline prompt): hook slide with one
+  question → teaching slide → interactive scene with one task, each introduced
+  by its teaching slide → recap (mind map or summary) → short quiz with an
+  explanation per answer; 5-7 scenes unless the teacher asks for more (a larger
+  run budget is a ceiling, not a target). The rhythm pass keeps the slide that
+  introduces an interactive scene.
+- **Theme**: chosen from audience and subject — bright and playful for
+  children, clean light "lab" for school science, warm light for parents and
+  the public, dark only for space/night/security themes. It is the outline's
+  `designDirective`, stored on the stage and shared by slides and widget pages.
+- **Widget pages**: responsive (`<meta name="maic-viewport" content="responsive">`,
+  320-1440px, touch targets ≥ 44px), self-contained RTL with Cairo, one clear
+  task with immediate feedback. A page without the meta keeps the scaled
+  1280×720 viewport.
+- **Narration**: short spoken-style lines (Modern Standard Arabic, symbols
+  spelled as spoken) that tell the learner what to do on screen. Copy uses
+  Western digits with units in the teaching language and no brand names.
+
 ## Brand commitments
 
 - Name: **Alostad الأستاذ** (never "OpenMAIC" in user-visible chrome, titles,

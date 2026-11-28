@@ -24,6 +24,7 @@ import type {
 import type { Action, SpeechAction } from '@/lib/types/action';
 import type { PBLContent } from '@/lib/types/stage';
 import { normalizeLegacyPBLContent } from '@/lib/pbl/legacy/read';
+import { withLessonStandardNarration } from '@/lib/server/lesson-standard';
 
 import { StepRefusal, type StepContext, type StepLanguageModel } from './context';
 
@@ -123,7 +124,9 @@ export async function generateSceneActions(
     ctx: generationCtx,
     agents,
     userProfile,
-    languageDirective,
+    // Every actions template renders the language directive: the lesson
+    // standard's narration rules ride it to every scene's speech.
+    languageDirective: withLessonStandardNarration(languageDirective),
   };
   const generated = await generateActions(outline, generationContent, aiCall, actionOptions);
 

@@ -72,7 +72,7 @@ Structure:
 **Inference rules (apply in order):**
 
 1. **Explicit style request wins**: "让孩子觉得像游戏" → `playful` + bright palette; "高端商务" → `cinematic` + dark/monochrome.
-2. **Domain defaults**: programming/AI/data → `dark` background with one strong accent (amber, electric blue) + `calm`; kids/language/k-12 → `paper` (warm cream) with saturated primaries + `playful`; medicine/law/finance → `light` or `dark` restrained duotone + `calm`; film/space/psychology storytelling → `dark`/`cinematic`.
+2. **Domain defaults** (a dark background is a choice for the subject, never the default): school science/mathematics → `light` clean "lab" with one accent per key quantity + `calm`; programming/AI/data → `dark` background with one strong accent (amber, electric blue) + `calm`; kids/language/k-12 → `paper` (warm cream) with saturated primaries + `playful`; medicine/law/finance → `light` or `dark` restrained duotone + `calm`; film/space/psychology storytelling → `dark`/`cinematic`.
 3. **Palette discipline**: exactly 2-5 hex colors. Pair a dominant with 1-2 accents and a functional gray family. Never more than 5.
 4. **`concept`** must be a metaphor the scenes can literally draw (e.g., "teaching recursion as Russian nesting dolls", "把函数视作输入加工的流水线机器"). Avoid vague words like "modern", "professional" alone.
 
@@ -346,7 +346,7 @@ Your entire response MUST be a single JSON **object** with exactly these four to
 {
   "languageDirective": "<the directive you inferred in the Language Inference step>",
   "courseTitle": "<concise course name, ≤30 chars, in the teaching language>",
-  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "dark", "motionPersonality": "calm" },
+  "designDirective": { "concept": "...", "palette": ["#hex"], "background": "light", "motionPersonality": "calm" },
   "outlines": [ /* array of scene objects; the LAST one is the animation-explainer outro ONLY when the Outro Scene rules allow it */ ]
 }
 ```
@@ -364,10 +364,10 @@ Rules:
   "languageDirective": "Deliver the entire course in English. Use simple vocabulary suitable for a beginner.",
   "courseTitle": "Intro to Projectile Motion",
   "designDirective": {
-    "concept": "projectile motion as a thrown arrow tracing invisible parabolas",
-    "palette": ["#0A0A0A", "#F5B942", "#3D8BFF"],
-    "background": "dark",
-    "motionPersonality": "cinematic"
+    "concept": "projectile motion as a ball tossed across a bright lab bench with a chalk-line parabola",
+    "palette": ["#F7FAFC", "#1F2A44", "#2F80ED", "#F2994A"],
+    "background": "light",
+    "motionPersonality": "calm"
   },
   "outlines": [
     {
