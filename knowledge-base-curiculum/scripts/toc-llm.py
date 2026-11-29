@@ -218,7 +218,7 @@ def reextract(book_dir: Path, pdf_path: Path, meta: dict, ocr_bin: Path, workers
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staging", type=Path, default=ROOT / "staging")
-    parser.add_argument("--inventory", type=Path, default=ROOT / "downloads/moe-highschool/inventory.json")
+    parser.add_argument("--inventory", type=Path, action="append", default=[], help="inventory.json files; defaults to moe-highschool + alktab-term2")
     parser.add_argument("--book-id", action="append", default=[], help="only these book ids")
     parser.add_argument("--pages", default="", help="comma-separated explicit TOC page numbers (overrides candidates)")
     parser.add_argument("--limit", type=int, default=0)
@@ -241,7 +241,15 @@ def main() -> None:
         raise SystemExit(f"API key env {args.api_key_env} is empty; set it or pass --api-key-env")
     base_url = args.base_url or env.get(f"{args.api_key_env.removesuffix('_API_KEY')}_BASE_URL") or "https://openrouter.ai/api/v1"
 
-    inventory = json.loads(args.inventory.read_text(encoding="utf-8"))
+    inventories = args.inventory or [
+        ROOT / "downloads/moe-highschool/inventory.json",
+        ROOT / "downloads/alktab-term2/inventory.json",
+    ]
+    records: list[dict] = []
+    for inventory_path in inventories:
+        if inventory_path.exists():
+            records.extend(json.loads(inventory_path.read_text(encoding="utf-8")).get("records", []))
+    inventory_dirs = [path.parent for path in inventories]
     meta_by_id: dict[str, dict] = {}
     subject_slugs = {
         "الأحياء": "biology", "الاحياء": "biology", "الفيزياء": "physics", "الرياضيات": "mathematics",
@@ -253,7 +261,7 @@ def main() -> None:
         "الدستور وحقوق الانسان": "constitution-human-rights", "تاريخ العالم الحديث و المعاصر": "modern-world-history",
         "الإحصاء": "statistics",
     }
-    for record in inventory.get("records", []):
+    for record in records:
         if record.get("kind") != "book" or not record.get("localPath"):
             continue
         label = record["scope"]["subjectLabel"]
@@ -306,7 +314,9 @@ def main() -> None:
             if not pdf_path.exists():
                 # macOS stores NFD filenames while the inventory records NFC,
                 # and the file suffix varies (book-/teacher-/guide-<id>.pdf).
-                matches = sorted((args.inventory.parent).glob(f"*-{book_id}.pdf"))
+                matches: list[Path] = []
+                for inventory_dir in inventory_dirs:
+                    matches.extend(sorted(inventory_dir.glob(f"*-{book_id}.pdf")))
                 if not matches:
                     matches = sorted((ROOT / "downloads").rglob(f"*-{book_id}.pdf"))
                 if not matches:

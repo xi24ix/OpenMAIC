@@ -475,7 +475,11 @@ def page_number_pairs(ocr: dict[int, list[OcrLine]]) -> list[tuple[int, int]]:
             if value is None:
                 continue
             if line.y0 >= 0.84 or line.y1 <= 0.12:
-                if 1 <= value <= 999:
+                # The line must be a bare (punctuation-wrapped) number: running
+                # headers like «Dossier 5» are top-band lines whose trailing
+                # digit otherwise pairs as a page number and scatters the
+                # printed-page offset vote.
+                if 1 <= value <= 999 and re.fullmatch(r"[\W_]*\d{1,4}[\W_]*", line.text):
                     pairs.append((page, value))
                     break
     pairs.sort()
@@ -485,6 +489,15 @@ def page_number_pairs(ocr: dict[int, list[OcrLine]]) -> list[tuple[int, int]]:
 def offset_for_printed(printed: int, pairs: list[tuple[int, int]]) -> int | None:
     if not pairs:
         return None
+    # The printed-to-PDF offset is global per book, but scattered footer
+    # numbers (exercise counters, figure numbers) skew nearest-value
+    # windows: a few bogus pairs at a wild offset can out-vote the real
+    # numbering. Prefer the modal offset once it has real support; only
+    # thin pair sets fall back to the windowed estimate.
+    counts = Counter(page - value for page, value in pairs)
+    modal, support = max(counts.items(), key=lambda item: (item[1], -abs(item[0])))
+    if support >= 3:
+        return modal
     nearby = [page - value for page, value in pairs if abs(value - printed) <= 10]
     if nearby:
         counts = Counter(nearby)
