@@ -69,4 +69,4 @@ How the work is run: the main session plans, supervises and judges; implementati
 - [x] F4. Footer credit «تطوير xi24ix» → `https://zobeidi.com/` (new tab), classic home and shell home.
 - [x] F5. Home prompt box rebuilt (one container, auto-growing text, removable tokens, one toolbar row, «المزيد» sheet on narrow boxes, Create inside the box, methods as a token under 768px, specific disabled reason). Screenshots: `…/tmp/promptbox/shots/`.
 - [ ] F6. Open: test on a real phone keyboard; tour copy on phones mentions controls now inside «المزيد»; focus does not return to «المزيد» after a picker closes; PDF page picker close button overlaps its title; aurora (non-voxel) composer unchanged.
-- [ ] Round 5 is on `merge/upstream-v1.5` only — not merged to `main`.
+- [x] Round 5 merged to `main` on 2026-11-29; the owner redeploys in Coolify.
