@@ -40,7 +40,34 @@
     "featureFun": "Trải nghiệm học thú vị",
     "openChat": "Or build the lesson step by step in a chat with Alostad",
     "badge": "ALOSTAD CLASSROOM",
-    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum"
+    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum",
+    "footer": {
+      "developedBy": "Developed by",
+      "developerLinkLabel": "Developer's site, xi24ix (opens in a new tab)",
+      "contactWhatsapp": "Contact on WhatsApp",
+      "whatsappLinkLabel": "Contact on WhatsApp (opens in a new tab)"
+    },
+    "composer": {
+      "label": "Lesson topic",
+      "tokensLabel": "Added to this lesson",
+      "toolsLabel": "Lesson tools",
+      "attachShort": "Attach",
+      "curriculumShort": "Curriculum",
+      "more": "More",
+      "moreLabel": "More lesson options",
+      "moreTitle": "Lesson options",
+      "moreHint": "Everything that shapes the lesson before it is created, with its current value. Pick one to change it.",
+      "none": "Nothing yet",
+      "curriculumValue": "Pick a lesson from the textbook and create it directly",
+      "ctaShort": "Create",
+      "shortcut": "Create the lesson (Ctrl+Enter or ⌘+Enter)",
+      "needModel": "Set up an AI model in Settings first",
+      "waitMaterials": "Wait until the attached files finish processing",
+      "pages": "p. {{range}}",
+      "remove": "Remove {{name}}",
+      "choosePages": "Choose the pages of the attached file first (tap the file)",
+      "materialFailed": "An attached file could not be prepared: retry it or remove it"
+    }
   },
   "toolbar": {
     "pdfParser": "Bộ đọc PDF",
@@ -2705,10 +2732,10 @@
       "language": "Ngôn ngữ",
       "about": "Giới thiệu OpenMAIC",
       "aboutBody": "Nền tảng mã nguồn mở biến mọi chủ đề thành một lớp học tương tác với giáo viên và bạn học AI. Phát hành theo giấy phép MIT.",
-      "viewOnGithub": "Xem trên GitHub",
       "docs": "Tài liệu",
       "signOut": "Đăng xuất",
-      "onboarding": "Hướng dẫn bắt đầu"
+      "onboarding": "Hướng dẫn bắt đầu",
+      "contactWhatsapp": "Contact on WhatsApp"
     },
     "coursesPage": {
       "searchPlaceholder": "Tìm trong khóa học của tôi",

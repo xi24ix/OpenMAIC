@@ -93,6 +93,12 @@ export interface GenerationToolbarProps {
    * when no usable LLM provider exists (#580: the homepage must never dead-end).
    */
   onSettingsOpen?: (section: SettingsSection) => void;
+  /**
+   * A fixed, short label for the attach trigger (the voxel prompt box, which
+   * lists the attached materials as tokens of its own): the trigger then
+   * keeps one shape whatever is attached and only its icon shows progress.
+   */
+  triggerLabel?: string;
 }
 
 // ─── Component ───────────────────────────────────────────────
@@ -109,6 +115,7 @@ export function GenerationToolbar({
   onMaterialClose,
   materialsLocked = false,
   onSettingsOpen,
+  triggerLabel,
 }: GenerationToolbarProps) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -251,6 +258,33 @@ export function GenerationToolbar({
         {materialView === 'entry' && <span>{t('home.courseMaterials')}</span>}
       </button>
     );
+  // The prompt box's trigger: one shape whatever is attached (the box lists
+  // the materials as tokens); the icon alone shows progress or a failure.
+  const fixedTrigger = triggerLabel ? (
+    <button
+      type="button"
+      className={courseMaterials.length > 0 ? pillActive : pillMuted}
+      data-testid={courseMaterials.length > 0 ? 'course-material-pill' : 'course-material-button'}
+      aria-label={
+        courseMaterials.length > 0
+          ? t('home.courseMaterialsCount', { n: courseMaterials.length })
+          : t('home.courseMaterials')
+      }
+      title={t('home.courseMaterials')}
+      onClick={materialView === 'entry' ? onMaterialOpen : undefined}
+    >
+      {courseMaterials.some((item) => item.status === 'failed') ? (
+        <AlertCircle className="size-3.5 text-destructive" aria-hidden="true" />
+      ) : courseMaterials.some(
+          (item) => item.status === 'uploading' || item.status === 'extracting',
+        ) ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      ) : (
+        <Paperclip className="size-3.5" aria-hidden="true" />
+      )}
+      <span className="trigger-label-short">{triggerLabel}</span>
+    </button>
+  ) : null;
   const materialContent = (
     <>
       {/* Extractor selector: the workspace's document slot, shown only
@@ -426,14 +460,14 @@ export function GenerationToolbar({
 
       {/* ── Course material (extractor + upload) combined Popover ── */}
       {materialView === 'entry' ? (
-        materialTrigger
+        (fixedTrigger ?? materialTrigger)
       ) : (
         <Popover
           onOpenChange={(open) => {
             if (!open) onMaterialClose?.();
           }}
         >
-          <PopoverTrigger asChild>{materialTrigger}</PopoverTrigger>
+          <PopoverTrigger asChild>{fixedTrigger ?? materialTrigger}</PopoverTrigger>
           <PopoverContent
             align="start"
             collisionPadding={12}

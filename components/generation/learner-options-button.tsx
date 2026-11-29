@@ -60,6 +60,44 @@ export function writeLearnerOptions(options: LearnerOptions): void {
   }
 }
 
+/** Whether the options differ from the defaults (the trigger lights up). */
+export function learnerOptionsCustomized(value: LearnerOptions): boolean {
+  return (
+    value.audience !== DEFAULT_LEARNER_OPTIONS.audience ||
+    value.supportProfile !== DEFAULT_LEARNER_OPTIONS.supportProfile ||
+    value.teachingStyle !== DEFAULT_LEARNER_OPTIONS.teachingStyle
+  );
+}
+
+/** The options in one line, as the trigger (and the prompt box's options sheet) show them. */
+export function learnerOptionsSummary(value: LearnerOptions, t: (key: string) => string): string {
+  if (!learnerOptionsCustomized(value)) return t('composerLearner.trigger');
+  const styleLabels: Record<LearnerOptions['teachingStyle'], string> = {
+    classic: t('composerLearner.styleClassic'),
+    interactive: t('composerLearner.styleInteractive'),
+    game: t('composerLearner.styleGame'),
+    animation: t('composerLearner.styleAnimation'),
+  };
+  const supportLabels: Record<LearnerOptions['supportProfile'], string> = {
+    none: t('composerLearner.supportGeneral'),
+    autism: t('composerLearner.supportAutism'),
+    adhd: t('composerLearner.supportAdhd'),
+    'learning-difficulties': t('composerLearner.supportLearning'),
+  };
+  const audienceLabels: Record<LearnerOptions['audience'], string> = {
+    student: t('composerLearner.audienceStudent'),
+    parent: t('composerLearner.audienceParent'),
+    teacher: t('composerLearner.audienceTeacher'),
+  };
+  return [
+    audienceLabels[value.audience],
+    value.supportProfile !== 'none' ? supportLabels[value.supportProfile] : null,
+    styleLabels[value.teachingStyle],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 type ChipGroupProps<T extends string> = {
   label: string;
   value: T;
@@ -174,37 +212,8 @@ export const LearnerOptionsButton = forwardRef<HTMLButtonElement, LearnerOptions
     ref,
   ) {
     const { t } = useI18n();
-    const customized =
-      value.audience !== DEFAULT_LEARNER_OPTIONS.audience ||
-      value.supportProfile !== DEFAULT_LEARNER_OPTIONS.supportProfile ||
-      value.teachingStyle !== DEFAULT_LEARNER_OPTIONS.teachingStyle;
-    const summary = (() => {
-      if (!customized) return t('composerLearner.trigger');
-      const styleLabels: Record<LearnerOptions['teachingStyle'], string> = {
-        classic: t('composerLearner.styleClassic'),
-        interactive: t('composerLearner.styleInteractive'),
-        game: t('composerLearner.styleGame'),
-        animation: t('composerLearner.styleAnimation'),
-      };
-      const supportLabels: Record<LearnerOptions['supportProfile'], string> = {
-        none: t('composerLearner.supportGeneral'),
-        autism: t('composerLearner.supportAutism'),
-        adhd: t('composerLearner.supportAdhd'),
-        'learning-difficulties': t('composerLearner.supportLearning'),
-      };
-      const audienceLabels: Record<LearnerOptions['audience'], string> = {
-        student: t('composerLearner.audienceStudent'),
-        parent: t('composerLearner.audienceParent'),
-        teacher: t('composerLearner.audienceTeacher'),
-      };
-      return [
-        audienceLabels[value.audience],
-        value.supportProfile !== 'none' ? supportLabels[value.supportProfile] : null,
-        styleLabels[value.teachingStyle],
-      ]
-        .filter(Boolean)
-        .join(' · ');
-    })();
+    const customized = learnerOptionsCustomized(value);
+    const summary = learnerOptionsSummary(value, t);
 
     return (
       <Popover>

@@ -6,7 +6,7 @@
  * The workspace has no top bar, so everything the classic home keeps in its
  * floating corner controls lives here: the interface language, the theme, the
  * model and provider settings, and the ways out to the project (about, docs,
- * GitHub). A deployment with accounts adds who is signed in, a sign-in entry,
+ * WhatsApp contact). A deployment with accounts adds who is signed in, a sign-in entry,
  * its own menu entries and a summary line through the shell extensions
  * (`lib/workbench/shell-extensions.tsx`); without them the block shows the
  * local learner profile, which is the identity a single-owner deployment has.
@@ -23,7 +23,6 @@ import {
   ChevronDown,
   ChevronsUpDown,
   Compass,
-  Github,
   Info,
   Languages,
   LogIn,
@@ -46,7 +45,8 @@ import {
   useWorkbenchShellExtensions,
   type WorkbenchShellMenuItem,
 } from '@/lib/workbench/shell-extensions';
-import { OPENMAIC_GITHUB_URL } from '@/lib/workbench/shell-links';
+import { ALOSTAD_WHATSAPP_URL } from '@/lib/workbench/shell-links';
+import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
 import { docsHref } from '@/lib/docs-link';
 import { cn } from '@/lib/utils/cn';
 import {
@@ -542,13 +542,13 @@ function AccountMenu({
           </DropdownMenuItem>
           <DropdownMenuItem {...HOLD_FOCUS} asChild className="ws-menu-item">
             <a
-              href={OPENMAIC_GITHUB_URL}
+              href={ALOSTAD_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              data-testid="workspace-account-github"
+              data-testid="workspace-account-whatsapp"
             >
-              <Github className="size-4" aria-hidden="true" />
-              <span className="flex-1">GitHub</span>
+              <WhatsAppIcon className="size-4" />
+              <span className="flex-1">{t('workspace.account.contactWhatsapp')}</span>
               <SquareArrowOutUpRight className="size-3 opacity-50" aria-hidden="true" />
             </a>
           </DropdownMenuItem>
@@ -660,13 +660,14 @@ function AboutDialog({
             {t('workspace.account.aboutBody')}
           </DialogDescription>
           <a
-            href={OPENMAIC_GITHUB_URL}
+            href={ALOSTAD_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground/80 hover:bg-muted"
+            data-testid="workspace-about-whatsapp"
+            className="mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground/80 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <Github className="size-3.5" aria-hidden="true" />
-            {t('workspace.account.viewOnGithub')}
+            <WhatsAppIcon className="size-3.5" />
+            {t('workspace.account.contactWhatsapp')}
           </a>
         </div>
       </DialogContent>

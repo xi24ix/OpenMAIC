@@ -40,7 +40,34 @@
     "featureFun": "快樂學習體驗",
     "openChat": "Or build the lesson step by step in a chat with Alostad",
     "badge": "ALOSTAD CLASSROOM",
-    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum"
+    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum",
+    "footer": {
+      "developedBy": "Developed by",
+      "developerLinkLabel": "Developer's site, xi24ix (opens in a new tab)",
+      "contactWhatsapp": "Contact on WhatsApp",
+      "whatsappLinkLabel": "Contact on WhatsApp (opens in a new tab)"
+    },
+    "composer": {
+      "label": "Lesson topic",
+      "tokensLabel": "Added to this lesson",
+      "toolsLabel": "Lesson tools",
+      "attachShort": "Attach",
+      "curriculumShort": "Curriculum",
+      "more": "More",
+      "moreLabel": "More lesson options",
+      "moreTitle": "Lesson options",
+      "moreHint": "Everything that shapes the lesson before it is created, with its current value. Pick one to change it.",
+      "none": "Nothing yet",
+      "curriculumValue": "Pick a lesson from the textbook and create it directly",
+      "ctaShort": "Create",
+      "shortcut": "Create the lesson (Ctrl+Enter or ⌘+Enter)",
+      "needModel": "Set up an AI model in Settings first",
+      "waitMaterials": "Wait until the attached files finish processing",
+      "pages": "p. {{range}}",
+      "remove": "Remove {{name}}",
+      "choosePages": "Choose the pages of the attached file first (tap the file)",
+      "materialFailed": "An attached file could not be prepared: retry it or remove it"
+    }
   },
   "toolbar": {
     "pdfParser": "解析器",
@@ -2705,10 +2732,10 @@
       "language": "語言",
       "about": "關於 OpenMAIC",
       "aboutBody": "開源的多智慧體互動課堂平台：輸入任何主題，AI 老師和同學陪你一起學。以 MIT 授權條款發布。",
-      "viewOnGithub": "在 GitHub 上查看",
       "docs": "文件",
       "signOut": "登出",
-      "onboarding": "新手引導"
+      "onboarding": "新手引導",
+      "contactWhatsapp": "Contact on WhatsApp"
     },
     "coursesPage": {
       "searchPlaceholder": "搜尋我的課程",

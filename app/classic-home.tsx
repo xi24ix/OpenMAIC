@@ -35,6 +35,12 @@ import { AlostadLogo } from '@/components/brand/alostad-logo';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { useStyleTheme } from '@/lib/hooks/use-style-theme';
 import { VoxelHero } from '@/components/home/voxel-hero';
+import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
+import {
+  ALOSTAD_DEVELOPER_NAME,
+  ALOSTAD_DEVELOPER_URL,
+  ALOSTAD_WHATSAPP_URL,
+} from '@/lib/workbench/shell-links';
 import dynamic from 'next/dynamic';
 
 /** The voxel world background — the lightweight living-world scene (client-only). */
@@ -60,6 +66,7 @@ import { useLessonMethods } from '@/lib/lesson-methods/use-lesson-methods';
 import { CurriculumLessonPicker } from '@/components/curriculum/curriculum-lesson-picker';
 import {
   LearnerOptionsButton,
+  learnerOptionsSummary,
   readLearnerOptions,
   writeLearnerOptions,
   type LearnerOptions,
@@ -750,6 +757,46 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
     />
   );
 
+  // The voxel prompt box keeps the attach trigger one fixed shape and lists the
+  // attached materials as tokens of its own.
+  const voxelGenerationToolbar = (
+    <GenerationToolbar
+      courseMaterials={courseMaterials.materials}
+      onCourseMaterialsAdd={(files) => void addCourseMaterials(files)}
+      onCourseMaterialRemove={removeCourseMaterial}
+      onCourseMaterialRetry={(id) => {
+        if (!preparingGenerate) courseMaterials.retry(id);
+      }}
+      onCourseMaterialPages={(id, pages) => {
+        if (!preparingGenerate) courseMaterials.selectPages(id, pages);
+      }}
+      onPdfError={setMaterialNotice}
+      materialNotice={materialNotice}
+      onMaterialClose={clearMaterialNotice}
+      materialsLocked={preparingGenerate}
+      onSettingsOpen={(section) => {
+        setSettingsSection(section);
+        setSettingsOpen(true);
+      }}
+      triggerLabel={t('home.composer.attachShort')}
+    />
+  );
+
+  // Why Create is not lit yet, in the order a teacher would fix it.
+  const createDisabledReason = canGenerate
+    ? null
+    : !form.requirement.trim()
+      ? t('home.ctaHint')
+      : !hasUsableProvider
+        ? t('home.composer.needModel')
+        : courseMaterials.materials.some((entry) => entry.status === 'failed')
+          ? t('home.composer.materialFailed')
+          : courseMaterials.materials.some((entry) => entry.status === 'select-pages')
+            ? t('home.composer.choosePages')
+            : !courseMaterials.allReady
+              ? t('home.composer.waitMaterials')
+              : null;
+
   const methodsLibraryButton = (triggerLabel?: string) => (
     <LessonMethodsButton
       value={lessonMethods.methods}
@@ -988,8 +1035,8 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
           preparing={preparingGenerate}
           onGenerate={() => void handleGenerate()}
           error={error}
-          materialsCount={courseMaterials.materials.length}
-          toolbarSlot={generationToolbar}
+          disabledReason={createDisabledReason}
+          toolbarSlot={voxelGenerationToolbar}
           learnerSlot={
             <LearnerOptionsButton
               value={learner}
@@ -1021,13 +1068,26 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
             <CurriculumLessonPicker
               disabled={preparingGenerate}
               triggerLabel={t('home.chipUploadClass')}
+              triggerShortLabel={t('home.composer.curriculumShort')}
               onGenerate={handleCurriculumGenerate}
             />
           }
           methods={lessonMethods.methods}
           onToggleMethod={lessonMethods.toggle}
           methodsLibrarySlot={methodsLibraryButton(t('lessonMethods.barOpen'))}
+          methodsTokenSlot={methodsLibraryButton(t('lessonMethods.trigger'))}
           methodsDisabled={preparingGenerate}
+          skills={selectedSkills.map((skill) => ({
+            id: skill.id,
+            label: skill.title ?? skill.name,
+          }))}
+          onRemoveSkill={(id) =>
+            setSelectedSkills((current) => current.filter((entry) => entry.id !== id))
+          }
+          materials={courseMaterials.materials}
+          onRemoveMaterial={removeCourseMaterial}
+          materialsLocked={preparingGenerate}
+          learnerSummary={learnerOptionsSummary(learner, t)}
           onOpenChat={embedded ? onOpenChat : undefined}
         />
       ) : (
@@ -1610,10 +1670,41 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
         onCreate={handleCreateFolder}
       />
 
-      {/* Footer — flows with content, at the very end */}
-      <div className="aurora-footer mt-auto pt-12 pb-4 text-center text-xs text-muted-foreground/40">
-        Alostad الأستاذ
-      </div>
+      {/* Footer — flows with content, at the very end: the name, the
+          WhatsApp contact and the developer credit (both open a new tab). */}
+      <footer
+        data-testid="home-footer"
+        className="aurora-footer mt-auto flex flex-wrap items-center justify-center gap-x-1 pt-12 pb-4 text-center text-xs text-muted-foreground/60"
+      >
+        <span className="px-1">Alostad الأستاذ</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href={ALOSTAD_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('home.footer.whatsappLinkLabel')}
+          data-testid="home-footer-whatsapp"
+          className="home-footer-link inline-flex min-h-11 items-center gap-1 rounded-md px-1.5"
+        >
+          <WhatsAppIcon className="size-3.5" />
+          {t('home.footer.contactWhatsapp')}
+        </a>
+        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1 px-1">
+          {t('home.footer.developedBy')}
+          <a
+            href={ALOSTAD_DEVELOPER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('home.footer.developerLinkLabel')}
+            data-testid="home-footer-developer"
+            dir="ltr"
+            className="home-footer-link inline-flex min-h-11 items-center rounded-md px-1 font-semibold"
+          >
+            {ALOSTAD_DEVELOPER_NAME}
+          </a>
+        </span>
+      </footer>
     </div>
   );
 }

@@ -217,6 +217,21 @@
 .aurora-footer {
   color: var(--aurora-ink-faint);
 }
+/* the footer's links (WhatsApp, the developer credit): quiet, but clearly links */
+.aurora-footer .home-footer-link {
+  color: var(--aurora-ink-soft, currentColor);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+.aurora-footer .home-footer-link:hover {
+  color: var(--primary);
+}
+.aurora-footer .home-footer-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
 
 .aurora-classroom {
   position: relative;

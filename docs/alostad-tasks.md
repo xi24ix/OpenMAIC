@@ -59,5 +59,14 @@ How the work is run: the main session plans, supervises and judges; implementati
 - [ ] Lesson standard is untested with a real model (needs one paid generation); the agent regenerate-scene path does not receive it.
 - [ ] Already-seeded copies of Ohm in existing libraries keep the old silent version (seeded copies are not updated).
 - [!] The Mac's disk ran out of space twice during this round (Postgres crashed, was restarted). Free space before the next round.
-- [ ] Not merged to `main`. Branch `merge/upstream-v1.5` holds everything.
+- [x] Merged to `main` on 2026-11-29 (`a4fb05c56`); the owner redeploys in Coolify.
 - 2026-11-29: B4 done: kids lesson «رحلة قطرة الماء» (water-cycle), 5 scenes, 17 voiced lines; seen in the app at 1440 and 390; simulation and game played end to end from disk only. Five lessons in the manifest.
+
+## Round 5 (2026-11-29)
+- [x] F1. Dev moved to the Kingston SSD: worktree `/Volumes/KINGSTON SSD/alostad-dev/wt`, Postgres `…/pg/data` (port 54329), temp `…/tmp`. Internal caches cleaned (Playwright browser cache needs manual removal: macOS blocks it).
+- [x] F2. Astryx skill file installed (`.claude/skills/astryx/`, gitignored); its packages/CLI NOT added — design rules applied in our own stack.
+- [x] F3. GitHub links → WhatsApp `https://wa.me/96594999042` (account menu, About dialog); star-count API removed.
+- [x] F4. Footer credit «تطوير xi24ix» → `https://zobeidi.com/` (new tab), classic home and shell home.
+- [x] F5. Home prompt box rebuilt (one container, auto-growing text, removable tokens, one toolbar row, «المزيد» sheet on narrow boxes, Create inside the box, methods as a token under 768px, specific disabled reason). Screenshots: `…/tmp/promptbox/shots/`.
+- [ ] F6. Open: test on a real phone keyboard; tour copy on phones mentions controls now inside «المزيد»; focus does not return to «المزيد» after a picker closes; PDF page picker close button overlaps its title; aurora (non-voxel) composer unchanged.
+- [ ] Round 5 is on `merge/upstream-v1.5` only — not merged to `main`.

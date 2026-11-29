@@ -19,7 +19,7 @@
  * and sessions are managed in the navigation tree, never twice on one screen.
  *
  * The hero is the CLASSIC home's hero, not a composed one: the horizontal
- * logo, the tagline and the GitHub link, sized for a column that is narrower
+ * logo and the tagline, sized for a column that is narrower
  * than a full page but not shrunk out of the page's weight class.
  *
  * Under the composer, a host may add a section of its own (a featured-course

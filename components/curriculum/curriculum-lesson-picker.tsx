@@ -234,10 +234,16 @@ export function CurriculumLessonPicker({
   disabled = false,
   onGenerate,
   triggerLabel,
+  triggerShortLabel,
 }: {
   disabled?: boolean;
   /** Replaces the default label in the launcher (the voxel hero's compact chips). */
   triggerLabel?: string;
+  /**
+   * A shorter label for narrow composers: rendered next to the full one, and
+   * the surrounding styles show whichever fits (the voxel prompt box).
+   */
+  triggerShortLabel?: string;
   onGenerate: (input: {
     request: CurriculumGenerationRequest;
     prepared: CurriculumGenerationPreparation;
@@ -548,7 +554,16 @@ export function CurriculumLessonPicker({
           )}
         >
           <GraduationCap className="size-4" aria-hidden="true" />
-          {triggerLabel ?? t('curriculum.openPicker')}
+          {triggerShortLabel ? (
+            <>
+              <span className="trigger-label-long">
+                {triggerLabel ?? t('curriculum.openPicker')}
+              </span>
+              <span className="trigger-label-short">{triggerShortLabel}</span>
+            </>
+          ) : (
+            (triggerLabel ?? t('curriculum.openPicker'))
+          )}
         </button>
       </DialogTrigger>
       <DialogContent

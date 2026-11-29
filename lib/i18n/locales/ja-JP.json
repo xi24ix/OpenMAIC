@@ -40,7 +40,34 @@
     "featureFun": "楽しい学習体験",
     "openChat": "Or build the lesson step by step in a chat with Alostad",
     "badge": "ALOSTAD CLASSROOM",
-    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum"
+    "ctaHint": "Type the lesson topic first, or pick a lesson from the curriculum",
+    "footer": {
+      "developedBy": "Developed by",
+      "developerLinkLabel": "Developer's site, xi24ix (opens in a new tab)",
+      "contactWhatsapp": "Contact on WhatsApp",
+      "whatsappLinkLabel": "Contact on WhatsApp (opens in a new tab)"
+    },
+    "composer": {
+      "label": "Lesson topic",
+      "tokensLabel": "Added to this lesson",
+      "toolsLabel": "Lesson tools",
+      "attachShort": "Attach",
+      "curriculumShort": "Curriculum",
+      "more": "More",
+      "moreLabel": "More lesson options",
+      "moreTitle": "Lesson options",
+      "moreHint": "Everything that shapes the lesson before it is created, with its current value. Pick one to change it.",
+      "none": "Nothing yet",
+      "curriculumValue": "Pick a lesson from the textbook and create it directly",
+      "ctaShort": "Create",
+      "shortcut": "Create the lesson (Ctrl+Enter or ⌘+Enter)",
+      "needModel": "Set up an AI model in Settings first",
+      "waitMaterials": "Wait until the attached files finish processing",
+      "pages": "p. {{range}}",
+      "remove": "Remove {{name}}",
+      "choosePages": "Choose the pages of the attached file first (tap the file)",
+      "materialFailed": "An attached file could not be prepared: retry it or remove it"
+    }
   },
   "toolbar": {
     "pdfParser": "パーサー",
@@ -2705,10 +2732,10 @@
       "language": "言語",
       "about": "OpenMAIC について",
       "aboutBody": "どんなテーマでも、AI の先生とクラスメートがいるインタラクティブな教室に変えるオープンソースのプラットフォームです。MIT ライセンスで公開しています。",
-      "viewOnGithub": "GitHub で見る",
       "docs": "ドキュメント",
       "signOut": "ログアウト",
-      "onboarding": "はじめてガイド"
+      "onboarding": "はじめてガイド",
+      "contactWhatsapp": "Contact on WhatsApp"
     },
     "coursesPage": {
       "searchPlaceholder": "マイコースを検索",

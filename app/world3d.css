@@ -443,17 +443,9 @@
   font-family: 'Cairo', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.w3-ui > *,
-.w3-cta-dock > * {
+.w3-ui > * {
   position: absolute;
   pointer-events: auto;
-}
-/* Create + its hint: a real bar on phones only (see the phone rules). */
-.w3-ui > .w3-cta-dock {
-  display: contents;
-}
-.w3-ui > .w3-dock-rest {
-  display: none;
 }
 .w3-ui button {
   font: inherit;
@@ -547,13 +539,30 @@ html[dir='rtl'] .w3-badge {
   filter: drop-shadow(0 0 5px rgba(251, 92, 60, 0.45));
 }
 
-.w3-composer {
+/* The column under the headline: the prompt box, why Create is not lit yet,
+   the methods bar and the way into the chat. It flows, so a taller box (a long
+   topic, a row of tokens) pushes what follows down instead of under it. */
+.w3-stack {
   left: 371px;
-  top: 370px;
+  top: 362px;
   width: 930px;
-  height: 239px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+.w3-stack > * {
+  position: relative;
+}
+
+/* ---- the prompt box: one container — topic, tokens, one toolbar row ---- */
+.w3-composer {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 22px 18px;
   border-radius: 42px;
-  direction: rtl;
   background: linear-gradient(180deg, rgba(30, 32, 90, 0.72), rgba(50, 43, 108, 0.62));
   border: 1.6px solid var(--w3-line);
   backdrop-filter: blur(16px) saturate(1.3);
@@ -564,6 +573,7 @@ html[dir='rtl'] .w3-badge {
     inset 0 0 40px rgba(110, 90, 255, 0.1),
     0 0 46px rgba(110, 80, 255, 0.32),
     0 22px 50px rgba(6, 4, 40, 0.45);
+  cursor: text;
   transition:
     border-color 0.3s,
     box-shadow 0.3s;
@@ -575,10 +585,18 @@ html[dir='rtl'] .w3-badge {
     0 0 60px rgba(251, 92, 60, 0.32),
     0 22px 50px rgba(6, 4, 40, 0.45);
 }
+/* the focus ring belongs to the box, not to the bare textarea */
+.w3-composer:has(#w3-prompt:focus-visible) {
+  outline: 2px solid rgba(255, 205, 185, 0.95);
+  outline-offset: 4px;
+}
+.w3-composer[data-busy] {
+  cursor: progress;
+}
 .w3-spark {
-  left: 24px;
-  top: 30px;
-  font-size: 30px;
+  position: absolute;
+  inset-inline-end: 26px;
+  top: 28px;
   width: 30px;
   height: 30px;
   color: #fff;
@@ -586,7 +604,7 @@ html[dir='rtl'] .w3-badge {
   stroke: none;
   filter: drop-shadow(0 0 8px #fff);
   animation: w3-twinkle 3.4s ease-in-out infinite;
-  position: absolute;
+  pointer-events: none;
 }
 @keyframes w3-twinkle {
   50% {
@@ -595,34 +613,36 @@ html[dir='rtl'] .w3-badge {
   }
 }
 .w3-field {
-  position: absolute;
-  left: 96px;
-  right: 34px;
-  top: 26px;
-  height: 122px;
+  position: relative;
+  margin-inline-end: 58px;
 }
 .w3-field textarea {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
+  min-height: 122px;
+  /* five lines, then it scrolls */
+  max-height: 155px;
+  overflow-y: auto;
   resize: none;
   background: none;
   border: 0;
   outline: 0;
   color: #fff;
+  caret-color: #ffb08f;
   font:
     600 19px/30.5px 'Cairo',
     sans-serif;
-  direction: rtl;
-  text-align: right;
+  text-align: start;
   padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 192, 255, 0.4) transparent;
 }
 .w3-hints {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  text-align: right;
+  text-align: start;
+  overflow: hidden;
   transition: opacity 0.2s;
 }
 .w3-hints p {
@@ -634,71 +654,302 @@ html[dir='rtl'] .w3-badge {
 }
 .w3-hints p:first-child {
   font-size: 17px;
-  color: #a9a5cf;
+  color: #b9b5dc;
   font-weight: 500;
 }
 .w3-field.has-text .w3-hints {
   opacity: 0;
 }
-.w3-row {
+
+/* ---- tokens: what was added to the lesson ---- */
+.w3-tokens[data-empty] {
+  display: none;
+}
+.w3-token-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* past two lines the tokens become one row that scrolls sideways */
+.w3-tokens[data-scroll] .w3-token-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* fade the end the row runs off at */
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
+  mask-image: linear-gradient(to right, #000 88%, transparent);
+}
+html[dir='rtl'] .w3-tokens[data-scroll] .w3-token-list {
+  -webkit-mask-image: linear-gradient(to left, #000 88%, transparent);
+  mask-image: linear-gradient(to left, #000 88%, transparent);
+}
+.w3-tokens[data-scroll] .w3-token-list::-webkit-scrollbar {
+  display: none;
+}
+.w3-token {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  max-width: 100%;
+  height: 40px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1.3px solid rgba(180, 172, 250, 0.36);
+  color: #ece8ff;
+  font:
+    700 14.5px/1 'Cairo',
+    sans-serif;
+  cursor: default;
+}
+.w3-token-body {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 260px;
+  padding-inline: 11px 4px;
+  border-radius: inherit;
+  white-space: nowrap;
+}
+button.w3-token-body:hover {
+  color: #fff;
+}
+.w3-token-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.w3-token-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.w3-token-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.w3-token-meta {
+  flex: none;
+  font-size: 12.5px;
+  color: #ffcfbf;
+}
+.w3-token-remove {
+  position: relative;
+  flex: none;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 0 12px 12px 0;
+  color: rgba(236, 232, 255, 0.72);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+html[dir='rtl'] .w3-token-remove {
+  border-radius: 12px 0 0 12px;
+}
+/* 40px to the eye, 44px to the finger */
+.w3-token-body::after,
+.w3-token-remove::after {
+  content: '';
   position: absolute;
-  left: 21px;
-  right: 22px;
-  top: 176px;
-  height: 54px;
+  inset: -3px 0;
+}
+.w3-token-remove svg {
+  width: 15px;
+  height: 15px;
+}
+.w3-token-remove:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.13);
+}
+.w3-token-remove:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.w3-token[data-status='failed'] {
+  border-color: rgba(255, 130, 110, 0.75);
+  color: #ffd4cc;
+}
+.w3-token[data-status='select-pages'] {
+  border-color: rgba(255, 175, 140, 0.7);
+}
+.w3-spin {
+  animation: w3-spin 1s linear infinite;
+}
+@keyframes w3-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.w3-token--method {
+  background: color-mix(in srgb, var(--method-accent) 20%, rgba(21, 19, 68, 0.6));
+  border-color: color-mix(in srgb, var(--method-accent) 75%, transparent);
+}
+.w3-token--method .w3-token-icon {
+  color: var(--method-accent);
+}
+/* the methods (and the library's trigger) ride the token row on phones only:
+   wider screens have the methods bar under the box */
+.w3-token--method,
+.w3-token--methods-trigger {
+  display: none;
+}
+.w3-token--methods-trigger {
+  height: auto;
+  background: none;
+  border: 0;
+}
+.w3-ui .w3-token--methods-trigger > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 12px 2px;
+  border-radius: 14px;
+  font:
+    700 14.5px/1 'Cairo',
+    sans-serif;
+  color: #ffd9cc;
+  background: rgba(251, 92, 60, 0.12);
+  border: 1.3px dashed rgba(255, 150, 115, 0.75);
+  white-space: nowrap;
+}
+.w3-ui .w3-token--methods-trigger > button::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+.w3-ui .w3-token--methods-trigger > button svg {
+  width: 16px;
+  height: 16px;
+}
+.w3-ui .w3-token--methods-trigger > button > .lesson-methods-count {
+  background: #fb5c3c;
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 18px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  text-align: center;
+}
+
+/* ---- the toolbar: pickers on the start side, Create on the end side ---- */
+.w3-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  direction: rtl;
+  gap: 12px;
+  min-height: 56px;
+  cursor: default;
 }
-.w3-chips {
+.w3-tools {
   display: flex;
   align-items: center;
-  gap: 12px;
-  direction: rtl;
+  gap: 10px;
+  min-width: 0;
 }
-/* the real composer controls (SkillPicker / LearnerOptions / Speech /
-   Curriculum) restyled as the design's chips */
-.w3-chips .w3-chip-slot > button {
+.w3-send {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 43px;
-  padding: 0 14px 4px;
+  flex: none;
+}
+.w3-tool {
+  display: flex;
+  min-width: 0;
+}
+.w3-tool > div {
+  /* the attach slot's own row (GenerationToolbar) */
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+/* the real picker triggers, restyled as the box's chips */
+.w3-ui .w3-tool button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  height: 46px;
+  min-width: 46px;
+  margin: 0;
+  padding: 0 15px 3px;
   border-radius: 17px;
-  font-weight: 700;
-  font-size: 16px;
   font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1;
+  white-space: nowrap;
   color: #ece8ff;
   background: rgba(255, 255, 255, 0.075);
   border: 1.4px solid rgba(180, 172, 250, 0.38);
-  transition: 0.2s;
-  white-space: nowrap;
-  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    color 0.2s;
 }
-.w3-chips .w3-chip-slot > button:hover {
-  background: rgba(255, 255, 255, 0.17);
+/* (the voxel style dims .text-muted-foreground; a picker trigger here is not
+   muted text) */
+html.voxel-style .voxel-page .w3-composer .w3-tool button {
+  color: #ece8ff;
+}
+.w3-ui .w3-tool button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
   transform: translateY(-1px);
 }
-.w3-chips .w3-chip-slot > button:disabled {
+.w3-ui .w3-tool button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.w3-chips .w3-chip-slot > button svg {
-  width: 20px;
-  height: 20px;
+.w3-ui .w3-tool button svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
 }
-/* the curriculum chip reads as a quieter, optional action (the design's
-   "رفع الفصل" state); the [data-testid] rule beats voxel.css's orange
-   launcher override */
-.w3-chips .w3-chip-slot.w3-chip-curriculum > button {
-  opacity: 0.85;
+.w3-ui .w3-tool button:focus-visible,
+.w3-ui .w3-token button:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 2px;
 }
+/* round icon buttons: attach and the mic */
+.w3-ui .w3-tool--icon button[data-testid^='course-material'],
+.w3-ui .w3-tool--mic button {
+  width: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+.w3-ui .w3-tool--icon button[data-testid='course-material-pill'] {
+  color: #fff;
+  border-color: rgba(255, 160, 125, 0.75);
+  background: rgba(251, 92, 60, 0.18);
+}
+.w3-ui .w3-tool--mic button[data-state='idle'] {
+  background: none;
+  border-color: transparent;
+}
+.w3-ui .w3-tool--mic button[data-state='active'] {
+  background: rgba(139, 92, 246, 0.9);
+  border-color: rgba(200, 180, 255, 0.8);
+}
+/* the curriculum launcher: one of the box's chips here (the [data-testid]
+   rule beats voxel.css's orange launcher override) */
 html.voxel-style
-  .w3-chips
-  .w3-chip-slot.w3-chip-curriculum
+  .w3-composer
+  .w3-tool[data-tool='curriculum']
   > button[data-testid='curriculum-lesson-launcher'] {
+  width: auto !important;
+  height: 46px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
   background: rgba(255, 255, 255, 0.075) !important;
   background-color: rgba(255, 255, 255, 0.075) !important;
   border-color: rgba(180, 172, 250, 0.38) !important;
@@ -707,104 +958,152 @@ html.voxel-style
   box-shadow: none !important;
 }
 html.voxel-style
-  .w3-chips
-  .w3-chip-slot.w3-chip-curriculum
+  .w3-composer
+  .w3-tool[data-tool='curriculum']
   > button[data-testid='curriculum-lesson-launcher']:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.17) !important;
-  box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.16) !important;
 }
-html.voxel-style
-  .w3-chips
-  .w3-chip-slot.w3-chip-curriculum
-  > button[data-testid='curriculum-lesson-launcher'] {
-  height: 43px !important;
-  min-height: 0 !important;
-  margin: 0 !important;
+/* a customized learner chip / picked skills read as "set" */
+.w3-ui .w3-tool[data-tool='skills'] button > span.rounded-full {
+  background: #fb5c3c;
+  color: #fff;
+  font-size: 11.5px;
+  padding: 1px 6px;
 }
-/* the round mic chip */
-.w3-chips .w3-chip-slot.w3-chip-mic > button {
-  width: 44px;
-  padding: 0 4px;
-  justify-content: center;
-  border-radius: 50%;
-}
-/* the attach button (course materials) — the design's round paperclip */
-.w3-attach {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 25px;
-  background: rgba(255, 255, 255, 0.075);
-  border: 1.4px solid rgba(180, 172, 250, 0.38);
-  transition: 0.2s;
-}
-.w3-attach:hover {
-  background: rgba(255, 255, 255, 0.17);
-}
-/* the attach button (course materials) — the design's round paperclip.
-   The toolbar nests its trigger in a row div, so target any descendant. */
-.w3-row > .w3-attach-slot button {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.075);
-  border: 1.4px solid rgba(180, 172, 250, 0.38);
-  transition: 0.2s;
-  cursor: pointer;
-  color: #ece8ff;
-  position: relative;
-  padding: 0;
-}
-.w3-row > .w3-attach-slot button:hover {
-  background: rgba(255, 255, 255, 0.17);
-}
-.w3-row > .w3-attach-slot button svg {
-  width: 24px;
-  height: 24px;
-}
-.w3-row > .w3-attach-slot button > span {
+/* «المزيد»: only when the box is too narrow for every picker */
+.w3-tool--more {
   display: none;
 }
-/* the attached-materials count bubble sits on the slot (the hero renders it) */
-.w3-row > .w3-attach-slot > .w3-count {
+.w3-dot {
   position: absolute;
-  top: -6px;
-  left: -6px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--orange);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  z-index: 2;
-  pointer-events: none;
+  top: 7px;
+  inset-inline-end: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fb5c3c;
+  box-shadow: 0 0 0 2px rgba(30, 28, 90, 0.95);
+}
+.w3-composer .trigger-label-short {
+  display: none;
+}
+.w3-composer .w3-tool--more .trigger-label-short {
+  display: inline;
 }
 
+/* A narrower box (tablets, panes beside the rail): the skills and learner
+   pickers fold behind «المزيد». */
+@container (max-width: 700px) {
+  .w3-tool--fold {
+    display: none;
+  }
+  .w3-tool--more {
+    display: flex;
+  }
+}
+/* Phones: quiet icon buttons with short labels under them, a compact Create.
+   (The selectors carry .w3-composer so they outrank the chip rules above and
+   the Create rules below.) */
+@container (max-width: 520px) {
+  .w3-composer .w3-toolbar {
+    gap: 4px;
+    min-height: 52px;
+  }
+  .w3-composer .w3-send {
+    gap: 4px;
+  }
+  .w3-composer .w3-tools {
+    gap: 2px;
+  }
+  .w3-composer .w3-tool {
+    flex: none;
+  }
+  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button,
+  html.voxel-style
+    .w3-composer
+    .w3-tool[data-tool='curriculum']
+    > button[data-testid='curriculum-lesson-launcher'] {
+    flex-direction: column;
+    gap: 3px;
+    width: 48px !important;
+    min-width: 0;
+    height: 52px !important;
+    padding: 5px 0 3px;
+    border-radius: 14px;
+    border-color: transparent !important;
+    background: none !important;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #e6e2ff !important;
+  }
+  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button:hover:not(:disabled),
+  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button:active:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1) !important;
+    transform: none;
+  }
+  .w3-ui .w3-composer .w3-tool--icon button[data-testid='course-material-pill'] {
+    color: #ffc7b4 !important;
+  }
+  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button svg {
+    width: 21px;
+    height: 21px;
+  }
+  .w3-composer .trigger-label-long {
+    display: none;
+  }
+  .w3-composer .trigger-label-short {
+    display: inline;
+  }
+  .w3-ui .w3-composer .w3-tool--mic button {
+    width: 44px;
+    height: 44px;
+  }
+  .w3-composer .w3-dot {
+    top: 4px;
+    inset-inline-end: 10px;
+  }
+  .w3-ui .w3-composer .w3-cta {
+    height: 48px;
+    padding: 0 12px 1px 10px;
+    gap: 5px;
+    font-size: 16px;
+  }
+  .w3-ui .w3-composer .w3-cta svg {
+    width: 20px;
+    height: 20px;
+  }
+  .w3-ui .w3-composer .w3-cta-long {
+    display: none;
+  }
+  .w3-ui .w3-composer .w3-cta-short {
+    display: inline;
+  }
+}
+/* The narrowest boxes (a 320px phone): Create is a round button, its name in
+   its label. */
+@container (max-width: 276px) {
+  .w3-ui .w3-composer .w3-cta {
+    width: 48px;
+    padding: 0;
+  }
+  .w3-ui .w3-composer .w3-cta-short {
+    display: none;
+  }
+}
+
+/* Create: the box's one primary action, at the end of its toolbar. */
 .w3-ui .w3-cta {
-  left: 709px;
-  top: 738px;
-  width: 254px;
-  height: 70px;
-  border-radius: 30px;
+  position: relative;
+  flex: none;
+  height: 56px;
+  padding: 0 24px 2px 20px;
+  border-radius: 999px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  direction: rtl;
-  font-weight: 700;
+  gap: 12px;
+  font-weight: 800;
   font-size: 17.5px;
   white-space: nowrap;
   color: #fff;
@@ -814,11 +1113,9 @@ html.voxel-style
     inset 0 2px 0 rgba(255, 255, 255, 0.4),
     inset 0 -3px 8px rgba(160, 30, 0, 0.3),
     0 0 0 1.5px rgba(255, 160, 110, 0.55),
-    0 10px 30px rgba(251, 92, 60, 0.55),
-    0 0 80px rgba(251, 92, 60, 0.3);
-  animation:
-    w3-ctaGlow 3.4s ease-in-out infinite,
-    w3-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s forwards;
+    0 8px 22px rgba(251, 92, 60, 0.5);
+  animation: w3-ctaGlow 3.4s ease-in-out infinite;
+  /* not the filter: the disabled hue-rotate would pass through green */
   transition: transform 0.2s;
 }
 .w3-ui .w3-cta::before {
@@ -834,14 +1131,21 @@ html.voxel-style
 }
 .w3-ui .w3-cta span {
   position: relative;
-  top: -2px;
+}
+.w3-ui .w3-cta-short {
+  display: none;
 }
 .w3-ui .w3-cta:hover {
-  transform: translateY(-3px) scale(1.035);
+  transform: translateY(-2px) scale(1.03);
+}
+.w3-ui .w3-cta:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 3px;
 }
 .w3-ui .w3-cta svg {
-  width: 27px;
-  height: 27px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.2;
@@ -853,19 +1157,22 @@ html[dir='rtl'] .w3-ui .w3-cta svg {
   transform: scaleX(-1);
 }
 .w3-ui .w3-cta:hover svg {
-  transform: translateX(5px);
+  transform: translateX(4px);
 }
 html[dir='rtl'] .w3-ui .w3-cta:hover svg {
-  transform: scaleX(-1) translateX(5px);
+  transform: scaleX(-1) translateX(4px);
+}
+.w3-ui .w3-cta .w3-cta-spinner {
+  animation: w3-spin 1s linear infinite;
+  transform: none;
 }
 .w3-ui .w3-cta[aria-disabled='true'] {
-  /* a filter, not opacity/animation: the rise's forwards fill owns opacity,
-     and changing the animation list would replay the entrance. The coral is
-     turned to a muted night indigo (hue-rotate keeps the white label white):
-     reads "not yet" without looking broken. */
+  /* The coral is turned to a muted night indigo (hue-rotate keeps the white
+     label white): reads "not yet" without looking broken. */
   filter: hue-rotate(236deg) saturate(0.42) brightness(0.86);
   color: #f1eeff;
   cursor: not-allowed;
+  animation: none;
 }
 .w3-ui .w3-cta[aria-disabled='true']::before {
   display: none;
@@ -873,6 +1180,13 @@ html[dir='rtl'] .w3-ui .w3-cta:hover svg {
 .w3-ui .w3-cta[aria-disabled='true']:hover {
   transform: none;
 }
+.w3-ui .w3-cta[aria-disabled='true']:hover svg {
+  transform: none;
+}
+html[dir='rtl'] .w3-ui .w3-cta[aria-disabled='true']:hover svg {
+  transform: scaleX(-1);
+}
+
 @keyframes w3-ctaGlow {
   50% {
     box-shadow:
@@ -893,11 +1207,8 @@ html[dir='rtl'] .w3-ui .w3-cta:hover svg {
   }
 }
 
-/* run-start errors surface under the CTA (same glass language, red ink) */
+/* run-start errors surface under the box (same glass language, red ink) */
 .w3-error {
-  left: 371px;
-  top: 820px;
-  width: 930px;
   border-radius: 20px;
   padding: 10px 18px;
   text-align: center;
@@ -910,11 +1221,8 @@ html[dir='rtl'] .w3-ui .w3-cta:hover svg {
 }
 
 /* The methods bar: how the lesson is taught. Five one-tap method tiles and the
-   library's trigger, between the composer and the Create button. */
+   library's trigger, under the prompt box. */
 .w3-methods {
-  left: 371px;
-  top: 626px;
-  width: 930px;
   height: 92px;
   display: flex;
   align-items: stretch;
@@ -1053,12 +1361,10 @@ html[dir='ltr'] .w3-methods {
   text-overflow: ellipsis;
 }
 
-/* why Create is not lit yet */
+/* why Create is not lit yet (under the box, tied to Create by aria-describedby) */
 .w3-cta-hint {
-  left: 436px;
-  top: 812px;
-  width: 800px;
-  margin: 0;
+  margin: -4px 0 0;
+  padding-inline: 24px;
   text-align: center;
   font-weight: 600;
   font-size: 15px;
@@ -1068,8 +1374,7 @@ html[dir='ltr'] .w3-methods {
 
 /* the way into the workspace's conversation composer, under the CTA */
 .w3-ui .w3-chat-link {
-  left: 586px;
-  top: 842px;
+  align-self: center;
   width: 500px;
   height: 36px;
   border-radius: 18px;
@@ -1250,12 +1555,11 @@ html.voxel-style .voxel-page .aurora-brand {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 26px;
+    gap: 22px;
     padding: 86px 16px 30px;
     overflow: visible;
   }
-  .w3-ui > *,
-  .w3-cta-dock > * {
+  .w3-ui > * {
     position: relative !important;
     left: auto !important;
     top: auto !important;
@@ -1282,84 +1586,48 @@ html.voxel-style .voxel-page .aurora-brand {
   .w3-headline .w3-t {
     filter: drop-shadow(0 2px 6px rgba(10, 8, 50, 0.45));
   }
-  .w3-composer {
+  .w3-ui .w3-stack {
     width: 100%;
-    height: auto;
-    padding: 22px 20px 16px;
-    background: rgba(20, 19, 72, 0.84);
+    max-width: 720px;
+    gap: 14px;
+  }
+  .w3-composer {
+    gap: 10px;
+    padding: 18px 10px 10px;
+    border-radius: 32px;
+    background: rgba(20, 19, 72, 0.86);
   }
   .w3-spark {
-    left: 14px;
-    top: 20px;
+    inset-inline-end: 12px;
+    top: 18px;
     width: 24px;
     height: 24px;
   }
   .w3-field {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    height: auto;
-    margin: 0 4px 12px 40px;
+    margin-inline-end: 32px;
+    margin-inline-start: 6px;
   }
+  /* 16px and up: iOS does not zoom into the field */
   .w3-field textarea {
-    position: static;
-    width: 100%;
-    height: auto;
-    min-height: 88px;
+    min-height: 56px;
+    max-height: min(40dvh, calc(var(--w3-vvh, 100dvh) * 0.4));
+    font-size: 17px;
+    line-height: 28px;
   }
-  /* intro + first example; deeper examples would push the chips out */
+  /* intro + first example; the topic is two lines until it grows */
   .w3-hints {
-    max-height: 92px;
-    overflow: hidden;
+    bottom: auto;
+    max-height: 56px;
   }
   .w3-hints p {
-    font-size: 13.5px;
-    line-height: 23px;
+    font-size: 16px;
+    line-height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .w3-hints p:first-child {
-    font-size: 12.5px;
-  }
-  .w3-row {
-    position: static;
-    left: auto;
-    right: auto;
-    top: auto;
-    height: auto;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-  /* One flowing set of controls: the chips join the row's own wrap (instead
-     of wrapping as a block under the paperclip), with the two round buttons
-     first, so a phone gets two even rows rather than three ragged ones. */
-  .w3-chips {
-    display: contents;
-  }
-  .w3-row > .w3-attach-slot {
-    order: 0;
-  }
-  .w3-row .w3-chip-slot {
-    order: 2;
-  }
-  .w3-row .w3-chip-slot.w3-chip-mic {
-    order: 1;
-  }
-  .w3-chips .w3-chip-slot > button {
-    padding: 0 12px 3px;
-    font-size: 13.5px;
-    height: 46px;
-  }
-  .w3-chips .w3-chip-slot.w3-chip-mic > button {
-    width: 46px;
-  }
-  .w3-row > .w3-attach-slot button {
-    width: 46px;
-    height: 46px;
-  }
-  .w3-cta {
-    width: 100%;
-    max-width: 340px;
+    font-size: 15px;
   }
   .w3-error {
     width: auto;
@@ -1377,12 +1645,10 @@ html.voxel-style .voxel-page .aurora-brand {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     min-width: 0;
     padding-inline: 4px;
     border-inline-end: 0;
-  }
-  .w3-methods-lead {
-    gap: 8px;
   }
   .w3-methods-title {
     min-width: 0;
@@ -1436,52 +1702,11 @@ html.voxel-style .voxel-page .aurora-brand {
     min-height: 50px;
     gap: 8px;
   }
-  /* Create stays in reach while the page scrolls under it: one full-width
-     bar (the reason it is not lit yet sits above the button, never under
-     it), with a backing only while it floats over the page. */
-  .w3-ui > .w3-cta-dock {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: 8px;
-    align-self: stretch;
-    margin: -6px -16px;
-    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
-    position: sticky !important;
-    bottom: 0 !important;
-    z-index: 20;
-    pointer-events: none;
-    transition: background 0.25s;
-  }
-  .w3-ui > .w3-cta-dock[data-stuck] {
-    padding-top: 26px;
-    background: linear-gradient(
-      to top,
-      rgba(11, 9, 44, 0.98) 0%,
-      rgba(11, 9, 44, 0.98) calc(100% - 26px),
-      rgba(11, 9, 44, 0) 100%
-    );
-  }
-  .w3-ui > .w3-dock-rest {
-    display: block;
-    width: 1px;
-    height: 1px;
-    /* cancel the column gap: this marks the bar's own resting bottom edge */
-    margin-top: -27px;
-    pointer-events: none;
-  }
-  .w3-ui .w3-cta {
-    height: 60px;
-    box-shadow:
-      inset 0 2px 0 rgba(255, 255, 255, 0.4),
-      inset 0 -3px 8px rgba(160, 30, 0, 0.3),
-      0 0 0 1.5px rgba(255, 160, 110, 0.55),
-      0 8px 22px rgba(251, 92, 60, 0.45);
-  }
   .w3-cta-hint {
     width: auto;
-    font-size: 13.5px;
-    line-height: 1.5;
+    padding-inline: 8px;
+    font-size: 14px;
+    line-height: 1.55;
     text-wrap: balance;
   }
   .w3-ui .w3-chat-link {
@@ -1499,78 +1724,207 @@ html.voxel-style .voxel-page .aurora-brand {
     display: none;
   }
 }
-/* Phones: two even rows of controls. Row one is the two round buttons and
-   the lesson options, stretched to the edge; row two is two equal halves. */
-@media (max-width: 520px) {
-  .w3-row .w3-chip-slot {
-    display: flex;
-    flex: 1 1 calc(50% - 4px);
-    min-width: 0;
+/* Phones: the methods bar gives way to the methods token in the box (its
+   library has the same one-tap picks, with previews), so nothing under the
+   box competes with the topic. */
+@media (max-width: 767px) {
+  .w3-methods {
+    display: none !important;
   }
-  .w3-row .w3-chip-slot.w3-chip-mic {
-    flex: none;
+  .w3-tokens[data-empty] {
+    display: block;
   }
-  .w3-row .w3-chip-slot:first-child {
-    flex: 1 1 auto;
-  }
-  .w3-row .w3-chip-slot:not(.w3-chip-mic) > button {
-    width: 100%;
-    justify-content: center;
-  }
-}
-/* Short phones: one example is enough, so the methods bar's heading and the
-   first tiles are on the first screen. */
-@media (max-height: 700px) and (max-width: 760px) {
-  .w3-hints {
-    max-height: 46px;
-  }
-  .w3-field textarea {
-    min-height: 60px;
+  .w3-token--method,
+  .w3-token--methods-trigger {
+    display: inline-flex;
   }
   .w3-ui {
-    gap: 20px;
-  }
-  .w3-ui > .w3-dock-rest {
-    margin-top: -21px;
+    padding-inline: 12px;
   }
 }
-/* Narrow phones: the two text chips of the second row must fit side by side. */
-@media (max-width: 430px) {
-  .w3-row {
-    gap: 6px;
+/* Short phones (and an open keyboard): a tighter column so the box and its
+   toolbar are on the first screen. */
+@media (max-height: 700px) and (max-width: 760px) {
+  .w3-ui {
+    gap: 16px;
   }
-  .w3-chips .w3-chip-slot > button {
-    padding: 0 9px 3px;
-    font-size: 13px;
-    gap: 6px;
+  .w3-badge {
+    height: 34px;
   }
-  .w3-chips .w3-chip-slot > button svg {
-    width: 17px;
-    height: 17px;
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  .w3-ui {
+    padding-top: 72px;
+    gap: 12px;
+  }
+  .w3-ui .w3-badge {
+    display: none;
+  }
+  .w3-ui .w3-headline {
+    font-size: clamp(20px, 6vw, 26px);
   }
 }
 
-/* The smallest phones (360px): a little less padding keeps the second row of
-   chips side by side. */
-@media (max-width: 380px) {
-  .w3-composer {
-    padding-inline: 14px;
+/* Phones: pickers open as bottom sheets (the home's popovers; the library
+   and the curriculum are full dialogs already). */
+@media (max-width: 767px) {
+  html.voxel-style:has(.w3-composer) [data-radix-popper-content-wrapper]:has(> [role='dialog']) {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
   }
-  .w3-methods-title {
-    font-size: 13.5px;
+  html.voxel-style:has(.w3-composer)
+    [data-radix-popper-content-wrapper]:has(> [role='dialog'])
+    > [role='dialog'] {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(78dvh, 620px) !important;
+    overflow-y: auto;
+    border-radius: 26px 26px 0 0 !important;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
-  .w3-ui .w3-methods-slot > button {
-    padding: 0 7px 2px;
-    font-size: 12px;
-    gap: 4px;
+}
+
+/* The options sheet («المزيد»): the night glass of the box. */
+html.voxel-style .w3-sheet {
+  background: rgba(22, 20, 70, 0.97);
+  color: #f1eeff;
+  border: 1.5px solid rgba(160, 150, 240, 0.35);
+  border-bottom: 0;
+  box-shadow: 0 -20px 60px rgba(5, 3, 30, 0.6);
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+.w3-sheet-head {
+  position: relative;
+  padding: 10px 20px 12px;
+  gap: 4px;
+  text-align: start;
+  border-bottom: 1px solid rgba(170, 164, 240, 0.18);
+}
+.w3-sheet-grip {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: rgba(220, 214, 255, 0.35);
+}
+.w3-sheet-title {
+  font-size: 17px;
+  font-weight: 800;
+  padding-inline-end: 44px;
+}
+.w3-sheet-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(225, 220, 255, 0.75);
+}
+.w3-sheet-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(236, 232, 255, 0.8);
+}
+.w3-sheet-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.w3-sheet-close svg {
+  width: 20px;
+  height: 20px;
+}
+.w3-sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px 14px;
+  max-height: min(70dvh, 520px);
+  overflow-y: auto;
+}
+.w3-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  text-align: start;
+  color: inherit;
+}
+.w3-sheet-row:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.w3-sheet-row:focus-visible,
+.w3-sheet-close:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: -2px;
+}
+.w3-sheet-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #ffc2ad;
+  background: rgba(251, 92, 60, 0.14);
+}
+.w3-sheet-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.w3-sheet-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.w3-sheet-label {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.w3-sheet-value {
+  font-size: 13.5px;
+  color: rgba(225, 220, 255, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.w3-sheet-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+
+/* Motion: the box keeps still for anyone who asked for less (the world
+   behind it is a separate decision, see the note at the end). */
+@media (prefers-reduced-motion: reduce) {
+  .w3-ui .w3-cta,
+  .w3-ui .w3-cta::before,
+  .w3-spark,
+  .w3-spin {
+    animation: none !important;
   }
-  .w3-ui .w3-methods-slot > button svg {
-    width: 13px;
-    height: 13px;
+  .w3-ui .w3-cta:hover,
+  .w3-ui .w3-tool button:hover:not(:disabled),
+  .w3-ui .w3-method:hover:not(:disabled) {
+    transform: none !important;
   }
-  .w3-chips .w3-chip-slot > button {
-    padding: 0 7px 3px;
-    gap: 5px;
+  .w3-ui .w3-composer.w3-rise,
+  .w3-ui .w3-methods.w3-rise {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
   }
 }
 
