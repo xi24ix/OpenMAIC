@@ -93,7 +93,7 @@ Open after round 6:
 
 ## Round 7 (2026-12-03/04) — real generation test, faster opening, method rule
 
-On branch `merge/upstream-v1.5` only (`2113ac5a9` and later). **Not merged to `main`**; merge when the user asks.
+Merged to `main` on 2026-12-04 (`364ce226c`); the user redeploys in Coolify.
 
 - [x] Real generation with real model answers and no paid API: local queue bridge (`/Volumes/KINGSTON SSD/alostad-dev/tmp/genbridge/`, `bridge.mjs` + `claim.sh`, config `openmaic.bridge.yml`) answered by Opus/Haiku subagents. Newton lesson, no picks: 7 scenes, 18 requests, none failed.
 - [x] Faster opening: instant no-model cover scene (`lib/server/generation/run/cover.ts`), enrichment capped at 8s, 3 scenes in parallel by default, no review countdown when review is off, live wait screen. Replay timings: classroom opens 27.9s → 15.4s, all scenes 78.2s → 41.1s.
