@@ -12,7 +12,7 @@
   - fixedRatio: Whether to maintain aspect ratio
 
 - **image**: Image element
-  - src: Image ID (e.g., `img_1`) or actual URL
+  - src: a source image ID (`img_1`), a generated image ID copied exactly as listed (starts with `gen_img_`), or an actual URL
   - fixedRatio: Whether to maintain aspect ratio
 
 - **chart**: Chart element

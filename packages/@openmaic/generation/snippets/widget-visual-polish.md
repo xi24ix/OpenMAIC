@@ -4,7 +4,8 @@ A widget that "works" but looks like a 2005 dashboard fails this pipeline as muc
 
 ### Palette discipline
 
-- Use those exact colors from the design directive for: page/canvas background, primary accents, text, and semantic states. Do not invent new hues per element.
+- Use those exact colors from the design directive for: page/canvas background, panels, primary accents, text and UI chrome. Do not invent new hues per element. Exceptions only where meaning needs them: green/red for correct/wrong feedback, and true-to-life colours for depicted objects (planets, flags, chemicals).
+- Declare the palette as CSS custom properties on `:root`, at least `--accent` (the palette accent) and `--on-accent` (readable text on it): the required teacher-action listener draws highlights and notes with them.
 - One background treatment across all views; one accent hue doing the highlighting. 60% neutral / 30% secondary / 10% accent, never the accent everywhere.
 - Text contrast: body text ≥ 4.5:1 against its actual background (count tint overlays). Never light text on mid-tone backgrounds. If uncertain, darken the surface, not the text.
 - On dark surfaces, never full-screen linear gradients (they band); use a solid base + one or two radial gradient glows at 12–25% opacity. Tint neutrals (like #1a1f2e, #e8ecf4) toward the accent hue — dead pure grays look undesigned.

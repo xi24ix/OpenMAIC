@@ -27,7 +27,9 @@ export function buildCourseContext(ctx?: SceneGenerationContext): string {
   if (ctx.pageIndex === 1) {
     lines.push('Position: This is the FIRST page. Open with a greeting and course introduction.');
   } else if (ctx.pageIndex === ctx.totalPages) {
-    lines.push('Position: This is the LAST page. Conclude the course with a summary and closing.');
+    lines.push(
+      'Position: This is the LAST page (normally the closing quiz). Close with at most a one-sentence send-off; do not summarize or re-teach the lesson.',
+    );
     lines.push(
       'Transition: Continue naturally from the previous page. Do NOT greet or re-introduce.',
     );

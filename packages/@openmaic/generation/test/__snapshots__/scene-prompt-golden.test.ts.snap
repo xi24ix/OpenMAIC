@@ -63,7 +63,7 @@ window.addEventListener('message', function(event) {
       // Highlight the target element with a pulsing border
       const highlightEl = document.querySelector(target);
       if (highlightEl) {
-        highlightEl.style.outline = '3px solid rgba(139, 92, 246, 0.8)';
+        highlightEl.style.outline = '3px solid var(--accent, currentColor)'; // --accent: the lesson palette accent, declared on :root
         highlightEl.style.outlineOffset = '4px';
         highlightEl.style.animation = 'pulse-highlight 2s infinite';
         // Remove highlight after 3 seconds
@@ -81,7 +81,7 @@ window.addEventListener('message', function(event) {
         const rect = annotateEl.getBoundingClientRect();
         const tooltip = document.createElement('div');
         tooltip.className = 'teacher-annotation';
-        tooltip.style.cssText = 'position:fixed; top:' + (rect.top - 40) + 'px; left:' + rect.left + 'px; background:rgba(139,92,246,0.95); color:white; padding:8px 12px; border-radius:8px; font-size:14px; z-index:1000; animation:fadeIn 0.3s;';
+        tooltip.style.cssText = 'position:fixed; top:' + (rect.top - 40) + 'px; left:' + rect.left + 'px; background:var(--accent, #333); color:var(--on-accent, #fff); padding:8px 12px; border-radius:8px; font-size:14px; z-index:1000; animation:fadeIn 0.3s;';
         tooltip.textContent = content;
         document.body.appendChild(tooltip);
         setTimeout(() => tooltip.remove(), 4000);
@@ -102,7 +102,7 @@ window.addEventListener('message', function(event) {
 
 // Add this CSS for animations
 const style = document.createElement('style');
-style.textContent = '@keyframes pulse-highlight { 0%, 100% { outline-color: rgba(139, 92, 246, 0.8); } 50% { outline-color: rgba(139, 92, 246, 0.4); } } @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }';
+style.textContent = '@keyframes pulse-highlight { 0%, 100% { outline-color: var(--accent, currentColor); } 50% { outline-color: transparent; } } @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }';
 document.head.appendChild(style);
 \`\`\`
 
@@ -432,7 +432,8 @@ A widget that "works" but looks like a 2005 dashboard fails this pipeline as muc
 
 ### Palette discipline
 
-- Use those exact colors from the design directive for: page/canvas background, primary accents, text, and semantic states. Do not invent new hues per element.
+- Use those exact colors from the design directive for: page/canvas background, panels, primary accents, text and UI chrome. Do not invent new hues per element. Exceptions only where meaning needs them: green/red for correct/wrong feedback, and true-to-life colours for depicted objects (planets, flags, chemicals).
+- Declare the palette as CSS custom properties on \`:root\`, at least \`--accent\` (the palette accent) and \`--on-accent\` (readable text on it): the required teacher-action listener draws highlights and notes with them.
 - One background treatment across all views; one accent hue doing the highlighting. 60% neutral / 30% secondary / 10% accent, never the accent everywhere.
 - Text contrast: body text ≥ 4.5:1 against its actual background (count tint overlays). Never light text on mid-tone backgrounds. If uncertain, darken the surface, not the text.
 - On dark surfaces, never full-screen linear gradients (they band); use a solid base + one or two radial gradient glows at 12–25% opacity. Tint neutrals (like #1a1f2e, #e8ecf4) toward the accent hue — dead pure grays look undesigned.
@@ -1046,7 +1047,7 @@ The user prompt carries the **Design Directive** for this course: a \`concept\` 
 - **60/30/10**: dominant color ~60% (backgrounds, large shapes), secondary ~30% (panels, cards), accent ~10% (the ONE thing that must pop — a hero number, an underline, a CTA-like marker).
 - **Background mode**: \`dark\` → near-black canvas from the palette's darkest, text in its lightest/white, accents vivid; \`paper\` → warm cream canvas, ink-dark text, saturated accents; \`light\` → white canvas, structured grays.
 - On \`dark\`/\`paper\` modes DO NOT default to \`#ffffff\` background or \`#333333\` text — derive both from the directive.
-- Never introduce a color outside the directive. If emphasis is needed, use scale/weight/fill density, not new colors.
+- Never introduce a color outside the directive for backgrounds, panels, text, accents or chrome. If emphasis is needed, use scale/weight/fill density, not new colors. The only exceptions are colours that carry meaning: green/red for correct/wrong, and true-to-life colours for depicted objects (planets, flags, chemicals).
 
 ### Iconography (ShapeElement paths)
 

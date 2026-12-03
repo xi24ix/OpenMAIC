@@ -248,10 +248,12 @@ export function runRequirements(input: GenerationRunInput, webSearch: boolean): 
   // every step that reads the requirement (outline, content, actions, the
   // research query rewrite) honors what the user selected. The stored run
   // input keeps the raw requirement; only the prompt-facing view carries the
-  // block.
+  // block. The user's own request comes first, so it sits under the prompt's
+  // "User Requirements" heading; each directive block opens with its own
+  // heading after it.
   const directives = `${learnerDirectiveBlock(input)}${lessonMethodsDirective(input.methods)}`;
   return {
-    requirement: directives ? `${directives}\n\n${input.requirement}` : input.requirement,
+    requirement: directives ? `${input.requirement}${directives}` : input.requirement,
     ...(input.learnerProfile?.nickname ? { userNickname: input.learnerProfile.nickname } : {}),
     ...(input.learnerProfile?.bio ? { userBio: input.learnerProfile.bio } : {}),
     ...(webSearch ? { webSearch: true } : {}),

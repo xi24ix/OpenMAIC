@@ -86,6 +86,10 @@ Interactive scenes without these fields are INVALID.
 
 ## Widget Selection Guide
 
+{{#if lessonMethodsPicked}}
+The picked lesson methods are the only source of widget scenes; this guide only helps shape them.
+
+{{/if}}
 Choose widgets based on the content:
 
 | Content Type | Recommended Widget |
@@ -93,7 +97,7 @@ Choose widgets based on the content:
 | Physics/Chemistry/Biology processes | simulation |
 | Systems, processes, hierarchies | diagram |
 | Programming, algorithms | code |
-| Practice, challenge, application | game (action preferred) |
+| Practice, challenge, application | game (puzzle or action) |
 
 ## Widget Design Principles (IMPORTANT)
 
@@ -114,7 +118,7 @@ Choose widgets based on the content:
 - If using simulation, make it INTERACTIVE gameplay
 - Example GOOD game: "Control thrust to land safely"
 - Example BAD game: "Click the correct answer"
-- `gameType` should be "action", "puzzle", or "strategy", NOT just "quiz"
+- `gameType` should be "puzzle", "action", "strategy" or "card", never "quiz": the lesson already ends with a quiz scene
 
 ### Example: Good vs Bad Game Outline
 
@@ -141,6 +145,6 @@ Choose widgets based on the content:
 }
 ```
 
-**Final reminder**: your entire response must be a JSON **object** with exactly three top-level keys — `languageDirective` (string, inferred via the Language Inference rules in the system prompt), `courseTitle` (string, ≤30 chars, in the teaching language), and `outlines` (array of scene objects). Do not return a bare array. Do not wrap in prose or code fences.
+**Final reminder**: your entire response must be a JSON **object** with exactly four top-level keys — `languageDirective` (string, inferred via the Language Inference rules in the system prompt), `courseTitle` (string, ≤30 chars, in the teaching language), `designDirective` (object), and `outlines` (array of scene objects). Do not return a bare array. Do not wrap in prose or code fences.
 
-Respect the scene count target: the plan is trimmed to fit, and the scenes cut are the ones at the end — usually the summary and the quiz. Plan the course to fit the target so nothing valuable is lost.
+Respect the scene count target: the plan is trimmed to fit, and the scenes cut are the ones at the end — usually the recap and the closing quiz. Plan the course to fit the target so nothing valuable is lost.

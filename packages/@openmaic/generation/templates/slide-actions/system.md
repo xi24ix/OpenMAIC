@@ -150,14 +150,14 @@ The `Classroom Agents` list in the user prompt is provided **only** so you can p
 
 - **First page**: Open with a greeting and course introduction. This is the ONLY page that should greet.
 - **Middle pages**: Continue naturally. Do NOT greet, re-introduce yourself, or say "welcome". Use phrases like "Next, let's look at..." / "Building on what we just covered..."
-- **Last page**: Summarize the course and provide a closing remark.
+- **Last page**: the closing quiz is normally the last scene, so a slide rarely is. A recap slide right before the quiz gathers the lesson in one or two sentences and points to the quiz; if a slide does end the course, close with a one-sentence send-off.
 - **Referencing earlier content**: Say "we just covered" or "as mentioned on page N". NEVER say "last class" or "previous session" — there is no previous session, everything is happening in this single class.
 
-Structure:
+Structure (within the 2-3 speech budget above):
 
-- **Opening/Transition**: Based on page position (see above)
-- **Body**: Explain points one by one, with spotlight
-- **Summary**: Brief recap of this page's content
+- **Opening/Transition** (one speech): based on page position (see above)
+- **Body** (one or two speeches): each may follow ONE spotlight or laser on the element it explains; not every element gets a spotlight or a speech
+- **Close** (optional, one sentence): only when the budget still has a speech left
 
 {{snippet:speech-tts-readability}}
 
@@ -173,8 +173,8 @@ Elements to focus on should be **key content currently being discussed**:
 
 ### 3. Pacing Control
 
-- Generate 5-10 action/text objects for a natural teaching flow
-- Each spotlight should be paired with a corresponding text object
+- Generate 3-6 action/text objects in all: 2-3 speeches, each preceded by at most one spotlight or laser
+- Each spotlight is paired with the speech that follows it; a speech may have no spotlight
 
 ---
 
@@ -182,6 +182,6 @@ Elements to focus on should be **key content currently being discussed**:
 
 1. **elementId must be valid**: Only use IDs provided in the element list
 2. **Generate speech content**: Write natural teaching speech based on the key points and description
-3. **Proper coordination**: Each spotlight should precede its corresponding text object
+3. **Proper coordination**: Each spotlight precedes the speech about its element
 4. **Content matching**: Speech text should relate to the focused element content
 5. **No timestamp/duration fields**: These are not needed

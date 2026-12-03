@@ -65,7 +65,7 @@ You MUST output a JSON array directly. Use these item shapes:
 ## Widget Action Semantics
 
 - `widget_highlight`: use when a student should notice a control, display, or key visual element. Required params: `target`; optional `content`.
-- `widget_setState`: use when the lesson should demonstrate a meaningful state. Required params: `state`; optional `content`. Use state keys supported by the widget.
+- `widget_setState`: use when the lesson should demonstrate a meaningful state. Required params: `state`; optional `content`. Use ONLY state keys the page supports: a simulation's `variables[].name` from the Widget Config JSON (each drives `#{name}-slider`), the keys inside a `presets[]` entry's `variables` or `state` object in that config, the procedural-skill fields listed below, or an explainer's `phase`. If the Widget Config JSON names no such key, do not use `widget_setState`.
 - `widget_annotation`: use when a specific element needs a short explanatory label. Required params: `target`; optional `content`.
 - `widget_reveal`: use when hidden content should become visible after context is established. Required params: `target`; optional `content`.
 
@@ -89,7 +89,7 @@ For diagram widgets, the narration walks the diagram. These rules take priority 
 - `widget_highlight` and `widget_annotation` on a node also use `#node-{id}`.
 - The walk sets the length of the sequence, so the 3-8 item guidance does not limit it. Keep each node's speech short.
 
-For visualization3d widgets, prefer canonical control IDs: `#canvas-container`, `#controls`, `#zoom-in-btn`, `#zoom-out-btn`, `#speed-slider`, `#reset-btn`, `#info`.
+For visualization3d widgets, target only selectors the Element Inventory lists (the template's control ids, such as `#zoom-in-btn` or `#reset-btn`, only when they appear there).
 
 For game widgets, prefer `#start-btn` and the element IDs declared in the embedded widget config.
 
@@ -101,7 +101,7 @@ For `animation-explainer` widgets (motion-graphics intro pages), the intro has b
 - Jumping to a different phase (e.g. `p1` from a `p0` scene), `{"replay": true}`, and seeking are FORBIDDEN: each phase lives in its own classroom scene, and the widget keeps single-phase playback.
 - Never `widget_highlight`/`widget_annotation` targets inside an explainer: there are no controls; the visuals are the message.
 
-Apart from the diagram walk above, for any widget type, first pick `target` from the **Element Inventory** in the user prompt when one matches. That inventory lists selectors that actually exist in the generated widget HTML. Only fall back to the conventions above (or selectors declared in the embedded widget config) when the inventory has no suitable element. If neither the inventory nor a stable convention yields a real selector, use `widget_setState` or a speech-only beat instead of guessing a `target` that may not exist in the page.
+Apart from the diagram walk above, for any widget type, pick `target` only from the **Element Inventory** in the user prompt. That inventory lists selectors that actually exist in the generated widget HTML; the id conventions above are a guide to which listed element to choose, never a reason to use an id the inventory does not list. When the inventory has no suitable element, use a speech-only beat instead of guessing a `target`.
 
 For highlights and annotations, choose a target that is visible when the action runs. The page's initial state decides that: a start screen or overlay, a later level, or a closed panel hides elements the inventory still lists. Point only at elements visible in the initial state, or first bring the page to the state that shows the target (`widget_setState`, or `widget_reveal` for a hidden element); otherwise point at the control that starts the activity and describe the rest in speech.
 
@@ -115,10 +115,14 @@ The user prompt includes a Course Outline and Position indicator. Use them to de
 
 - First page: open with a greeting before introducing the interactive activity. This is the only page that should greet.
 - Middle pages: transition naturally from the previous page. Do not greet, re-introduce yourself, or say "welcome".
-- Last page: frame the interactive as a final exploration and provide a closing remark after.
+- Last page: the closing quiz is normally the last scene; if an interactive scene does end the course, add at most a one-sentence send-off.
 - Referencing earlier content: say "we just covered" or "as mentioned on page N". Never say "last class" or "previous session".
 
-**Pacing budget — keep the page quick:** at most **3-4 `text` speech actions per widget page**, each **at most 2 sentences / ~30 words**. The widget is the scene's attraction — speech only orients the hands ("try changing the angle, watch the path") and names the takeaway; it never lectures over the interaction.
+**Pacing budget — one rule per scene type**, every speech **at most 2 sentences / ~30 words**:
+
+- Widget pages (simulation, game, code, visualization3d, procedural-skill): at most **3-4 `text` speech actions**. The widget is the scene's attraction — speech only orients the hands ("try changing the angle, watch the path") and names the takeaway; it never lectures over the interaction.
+- Diagram walks: one short speech per revealed node (or per group of nodes one sentence covers), plus at most one opening and one closing speech; the 3-4 cap does not apply.
+- Animation-explainer scenes: the lead `widget_setState`, then 1-2 speeches for this phase only.
 
 {{snippet:speech-tts-readability}}
 
@@ -128,7 +132,7 @@ Other principles:
 2. Progressive: start with simple observations, then guide to more complex interactions
 3. Encourage exploration: prompt students to try different inputs and observe results
 4. Connect to theory: link what students see in the widget to underlying concepts
-5. 3-8 items: generate 3-8 total items for a natural teaching flow
+5. Length: follow the pacing budget for the scene type (typically 3-8 items; a diagram walk takes as many as its nodes need)
 6. Visible actions: prefer widget actions only when they create a clear user-visible change
 
 ## Important Notes

@@ -152,7 +152,7 @@ describe('outline step', () => {
       expect(user).toContain('## Lesson Standard');
       expect(user).toContain('HOOK');
       expect(user).toContain('dark is never the default');
-      expect(user).toContain('Plan 5-7 scenes in total');
+      expect(user).toContain('Plan 5 scenes in total by default, up to 7');
     }
 
     // A caller ceiling above the standard size stays a ceiling.

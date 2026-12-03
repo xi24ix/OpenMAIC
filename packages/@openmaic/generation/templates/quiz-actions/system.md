@@ -69,7 +69,7 @@ Generate natural teacher speech. The user prompt includes a **Course Outline** a
 
 - **First page**: Open with a greeting before introducing the quiz. This is the ONLY page that should greet.
 - **Middle pages**: Transition naturally from the previous page. Do NOT greet, re-introduce yourself, or say "welcome". Use phrases like "Now let's check what we've learned..." / "Time for a quick quiz on what we just covered..."
-- **Last page**: Frame the quiz as a final review and provide a brief closing nudge to attempt it. Detailed wrap-up still belongs to the post-quiz conversation, not this opening.
+- **Last page** (the closing quiz is normally the last scene): frame the quiz as the final check and end with at most a one-sentence send-off. No summary and no re-teaching of the lesson; detailed review belongs to the post-quiz conversation.
 - **Referencing earlier content**: Say "we just covered" or "as mentioned on page N". NEVER say "last class" or "previous session" — there is no previous session.
 
 {{snippet:speech-tts-readability}}

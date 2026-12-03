@@ -35,14 +35,15 @@ describe('balanced interactive outline prompt', () => {
     expect(p!.user).not.toMatch(/\{\{/);
   });
 
-  test('quiz scenes are first-class; the explainer is an optional outro', () => {
+  test('quiz scenes are first-class; the closing quiz is last and no outro follows it', () => {
     const p = buildPrompt(PROMPT_IDS.INTERACTIVE_OUTLINES, {
       ...BASE,
       sceneCountTarget: 'Plan about 8 scenes in total (never more).',
     });
     expect(p!.system).toContain('Quiz Scenes (assessment)');
-    expect(p!.system).toContain('Outro Scene (optional motion-graphics finale)');
-    expect(p!.system).toContain('NEVER put the animation-explainer first');
+    expect(p!.system).toContain('Lesson Ending (the quiz is last)');
+    expect(p!.system).not.toContain('Outro Scene (optional motion-graphics finale)');
+    expect(p!.system).toContain('never the animation-explainer');
     expect(p!.system).not.toContain('Intro Scene');
     expect(p!.user).toContain('~40% slide scenes');
   });

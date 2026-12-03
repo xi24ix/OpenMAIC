@@ -238,7 +238,7 @@ function buildWidgetOutline(
     case 'code':
       return { ...base, language: 'python' };
     case 'game':
-      return { ...base, gameType: 'quiz' };
+      return { ...base, gameType: 'puzzle' };
     case 'visualization3d':
       return { ...base, visualizationType: 'custom', objects: [] };
     default:
@@ -672,7 +672,7 @@ async function generateSlideContent(
   designDirective?: string,
 ): Promise<GeneratedSlideContent | null> {
   // Build assigned images description for the prompt
-  let assignedImagesText = '无可用图片，禁止插入任何 image 元素';
+  let assignedImagesText = 'No images available: do not insert any image element.';
   let visionImages: Array<{ id: string; src: string }> | undefined;
 
   if (assignedImages && assignedImages.length > 0) {
@@ -749,7 +749,7 @@ async function generateSlideContent(
 
     if (mediaParts.length > 0) {
       const mediaText = mediaParts.join('\n\n');
-      if (assignedImagesText.includes('禁止插入') || assignedImagesText.includes('No images')) {
+      if (assignedImagesText.includes('No images')) {
         assignedImagesText = mediaText;
       } else {
         assignedImagesText += `\n\n${mediaText}`;
@@ -767,7 +767,7 @@ async function generateSlideContent(
       keyPoints: (outline.keyPoints || []).map((p, i) => `${i + 1}. ${p}`).join('\n'),
       // The outline model's per-slide designer brief, when it wrote one.
       design: outline.design?.trim() || '',
-      elements: '（根据要点自动生成）',
+      elements: '(generate from the key points)',
       assignedImages: assignedImagesText,
       teacherContext,
       languageDirective: languageDirective || '',
@@ -1404,7 +1404,7 @@ export async function generateWidgetContent(
       promptId = PROMPT_IDS.GAME_CONTENT;
       variables = {
         title: outline.title,
-        gameType: widgetOutline.gameType || 'quiz',
+        gameType: widgetOutline.gameType || 'puzzle',
         description: outline.description,
         keyPoints: (outline.keyPoints || []).join('\n'),
         scoring: { correctPoints: 10, speedBonus: 5 },
@@ -2079,16 +2079,55 @@ export async function generateSceneActions(
 /**
  * Generate default PBL Actions (fallback)
  */
-function generateDefaultPBLActions(_outline: SceneOutline): Action[] {
-  return [
-    {
-      id: `action_${nanoid(8)}`,
-      type: 'speech',
-      title: 'PBL 项目介绍',
-      text: '现在让我们开始一个项目式学习活动，了解项目的驱动问题，并在项目工作区中逐步探索和实践。',
-    },
-  ];
+function generateDefaultPBLActions(outline: SceneOutline): Action[] {
+  const { pbl } = FALLBACK_SPEECH[fallbackLanguage(outline)];
+  return [{ id: `action_${nanoid(8)}`, type: 'speech', ...pbl }];
 }
+
+/**
+ * The language the fallback narration speaks: Arabic when the outline (written
+ * in the teaching language) is in Arabic script, English otherwise.
+ */
+function fallbackLanguage(outline: SceneOutline): 'ar' | 'en' {
+  const text = [outline.title, outline.description, ...(outline.keyPoints ?? [])].join(' ');
+  return /[\u0600-\u06FF]/.test(text) ? 'ar' : 'en';
+}
+
+/** Fallback narration used when the actions model returns nothing usable. */
+const FALLBACK_SPEECH = {
+  ar: {
+    pbl: {
+      title: 'مقدمة المشروع',
+      text: 'لنبدأ نشاطًا قائمًا على مشروع: نتعرّف سؤال المشروع، ثم نستكشفه خطوة خطوة في مساحة العمل.',
+    },
+    focusTitle: 'التركيز على الفكرة',
+    slideTitle: 'شرح المشهد',
+    quiz: {
+      title: 'تمهيد الاختبار',
+      text: 'حان وقت اختبار قصير، أجيبوا عن الأسئلة لتتحققوا مما تعلمتم.',
+    },
+    interactive: {
+      title: 'إرشاد التفاعل',
+      text: 'لنستكشف هذه الفكرة بأنفسنا: جرّبوا عناصر الصفحة ولاحظوا كيف تتغير النتيجة.',
+    },
+  },
+  en: {
+    pbl: {
+      title: 'Project introduction',
+      text: "Let's start a project-based activity: we'll look at the project's driving question, then explore it step by step in the project workspace.",
+    },
+    focusTitle: 'Key point',
+    slideTitle: 'Scene narration',
+    quiz: {
+      title: 'Quiz introduction',
+      text: "Now let's take a short quiz to check what we've learned.",
+    },
+    interactive: {
+      title: 'Interactive guide',
+      text: "Let's explore this idea hands-on: try the elements on the page and watch how the result changes.",
+    },
+  },
+} as const;
 
 /**
  * Format element list for AI to select elementId
@@ -2199,19 +2238,19 @@ function generateDefaultSlideActions(outline: SceneOutline, elements: PPTElement
     actions.push({
       id: `action_${nanoid(8)}`,
       type: 'spotlight',
-      title: '聚焦重点',
+      title: FALLBACK_SPEECH[fallbackLanguage(outline)].focusTitle,
       elementId: textElements[0].id,
     });
   }
 
   // Add opening speech based on key points
   const speechText = outline.keyPoints?.length
-    ? outline.keyPoints.join('。') + '。'
+    ? outline.keyPoints.map((point) => point.trim().replace(/[.。]$/, '')).join('. ') + '.'
     : outline.description || outline.title;
   actions.push({
     id: `action_${nanoid(8)}`,
     type: 'speech',
-    title: '场景讲解',
+    title: FALLBACK_SPEECH[fallbackLanguage(outline)].slideTitle,
     text: speechText,
   });
 
@@ -2221,27 +2260,15 @@ function generateDefaultSlideActions(outline: SceneOutline, elements: PPTElement
 /**
  * Generate default quiz Actions (fallback)
  */
-function generateDefaultQuizActions(_outline: SceneOutline): Action[] {
-  return [
-    {
-      id: `action_${nanoid(8)}`,
-      type: 'speech',
-      title: '测验引导',
-      text: '现在让我们来做一个小测验，检验一下学习成果。',
-    },
-  ];
+function generateDefaultQuizActions(outline: SceneOutline): Action[] {
+  const { quiz } = FALLBACK_SPEECH[fallbackLanguage(outline)];
+  return [{ id: `action_${nanoid(8)}`, type: 'speech', ...quiz }];
 }
 
 /**
  * Generate default interactive Actions (fallback)
  */
-function generateDefaultInteractiveActions(_outline: SceneOutline): Action[] {
-  return [
-    {
-      id: `action_${nanoid(8)}`,
-      type: 'speech',
-      title: '交互引导',
-      text: '现在让我们通过交互式可视化来探索这个概念。请尝试操作页面中的元素，观察变化。',
-    },
-  ];
+function generateDefaultInteractiveActions(outline: SceneOutline): Action[] {
+  const { interactive } = FALLBACK_SPEECH[fallbackLanguage(outline)];
+  return [{ id: `action_${nanoid(8)}`, type: 'speech', ...interactive }];
 }

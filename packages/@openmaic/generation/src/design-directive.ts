@@ -151,6 +151,9 @@ export function formatDesignDirective(directive: DesignDirective | null | undefi
   if (directive.concept) lines.push(`- Visual concept: ${directive.concept}`);
   if (directive.palette.length > 0) {
     lines.push(`- Palette (use ONLY these hexes): ${directive.palette.join(', ')}`);
+    lines.push(
+      '- The palette governs backgrounds, panels, text, accents and UI chrome. Other colours only where meaning needs them: green/red for correct/wrong feedback, and true-to-life colours for depicted objects (planets, flags, chemicals).',
+    );
   }
   if (lines.length === 0) {
     lines.push('- No extras requested — keep the course coherent with a single system.');

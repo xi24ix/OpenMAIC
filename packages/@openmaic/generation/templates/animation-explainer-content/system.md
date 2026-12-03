@@ -4,7 +4,7 @@ Generate a self-contained HTML motion-graphic explainer — a cinematic, animate
 
 **This is the FIRST scene of the course: its job is to HOOK the learner in 20–45 seconds and make them want to continue.** Motion is the message; there is no narrator audio inside the widget — the teacher (outside the iframe) narrates over it.
 
-## Story Shape (4 phases — follow exactly)
+## Story Shape (4 phases, one per Story Beat — follow exactly)
 
 Build ONE master timeline with 4 labeled phases. Each phase is one idea. Total on-screen duration 25–45 s:
 
@@ -72,7 +72,7 @@ Build ONE master timeline with 4 labeled phases. Each phase is one idea. Total o
 The Scene Information contains a **Design Directive** (palette, mood, motion personality). It is LAW:
 
 - Background is the directive's `background` mode (dark builds feel cinematic; light builds need bold 2px+ structural elements and full-saturation accent hits to avoid the blank-slide feel).
-- Use the directive's `palette` hexes only. Map: `palette[0]` → base/background or the darkest neutral, then text/high-contrast neutrals stay within ±10 lightness of the palette's neutrals; the accent (brightest/most saturated) is the 10% — HOOK keyword, hero number, draw strokes, glow.
+- Use the directive's `palette` hexes only (true-to-life colours for depicted objects such as planets or flags are the one exception). Map: `palette[0]` → base/background or the darkest neutral, then text/high-contrast neutrals stay within ±10 lightness of the palette's neutrals; the accent (brightest/most saturated) is the 10% — HOOK keyword, hero number, draw strokes, glow.
 - `motionPersonality` sets the tween voice: `playful` → overshoot/elastic, 20–30% exaggeration; `premium` → slow calm eases, zero overshoot, generous whitespace; `energetic` → fast cuts, hard snaps, high stagger; `calm` → long holds, gentle sine ambient; `storytelling` → front-load the SPARK phase.
 - If the directive is missing or incomplete, choose ONE coherent system yourself (declare bg / text / accent before writing CSS), and keep it across every phase.
 

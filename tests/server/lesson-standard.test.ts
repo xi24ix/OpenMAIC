@@ -42,8 +42,10 @@ function outlineOf(
 describe('default scene budget', () => {
   it('is a compact 5-7 scene lesson', () => {
     expect(LESSON_STANDARD_SCENES).toEqual({ min: 5, max: 7 });
-    expect(lessonStandardSceneTarget(undefined, 30)).toMatch(/^Plan 5-7 scenes in total/);
-    expect(lessonStandardOutlineDirective()).toContain('a lesson is 5-7 scenes');
+    expect(lessonStandardSceneTarget(undefined, 30)).toMatch(
+      /^Plan 5 scenes in total by default, up to 7/,
+    );
+    expect(lessonStandardOutlineDirective()).toContain('a lesson is 5 scenes by default, up to 7');
   });
 
   it('plans a small budget as it is, and treats a large one as a ceiling', () => {
@@ -51,7 +53,7 @@ describe('default scene budget', () => {
     expect(lessonStandardSceneTarget(7, 30)).toBe('Plan about 7 scenes in total (never more).');
     // The curriculum picker's usual ceiling of 8 no longer asks for 8 scenes.
     const ceiling = lessonStandardSceneTarget(8, 30);
-    expect(ceiling).toMatch(/^Plan 5-7 scenes in total/);
+    expect(ceiling).toMatch(/^Plan 5 scenes in total by default, up to 7/);
     expect(ceiling).toContain('never more than 8');
     // The schema's hard cap still bounds the ceiling.
     expect(lessonStandardSceneTarget(50, 30)).toContain('never more than 30');

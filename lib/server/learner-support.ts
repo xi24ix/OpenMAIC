@@ -73,7 +73,7 @@ export function learnerDirectiveBlock(input: {
     );
   } else if (input.teachingStyle === 'animation') {
     parts.push(
-      'TEACHING STYLE — ANIMATION-LED: bias explanations toward animated scenes (animation-explainer, 3D visualization, procedural motion) over static text; each concept moves, draws or builds itself on screen.',
+      'TEACHING STYLE — ANIMATION-LED: bias explanations toward animated scenes (3D visualization, animated diagrams, simulations with motion) over static text; each concept moves, draws or builds itself on screen.',
     );
   }
   return parts.length > 0

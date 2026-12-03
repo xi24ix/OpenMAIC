@@ -1267,9 +1267,15 @@ describe('slide-craft', () => {
     const craft = flat((await findSkill('slide-craft'))!.content);
     expect(craft).toContain('1000 × 562.5');
     expect(craft).toContain('**50px margin**');
-    expect(craft).toContain('| 14px | 43 | 64 | 85 | 106 | 127 |');
+    expect(craft).toContain('| 16px | 46 | 70 | 94 | 118 | 142 |');
+    expect(craft).not.toContain('| 14px |');
     expect(craft).toContain('| 36px | 76 | 130 | 184 | 238 | 292 |');
-    expect(craft).toContain('characters_per_line = (width - 20) / font_size');
+    expect(craft).toContain('characters_per_line = (width - 20) / (font_size × glyph_width)');
+    expect(craft).toContain('about **0.55** for Latin and Arabic script');
+    expect(craft).toContain('| Hero number or symbol | 60-120px | 60px |');
+    expect(craft).toContain('| Main title | 36-48px | 32px |');
+    expect(craft).toContain('| Body | 20-24px | 20px |');
+    expect(craft).toContain('| Caption and labels | 16-18px | 16px |');
     expect(craft).toContain('≤ 75%');
     expect(craft).toContain('text.left = shape.left + (shape.width - text.width) / 2');
     expect(craft).toContain('20px padding each side');

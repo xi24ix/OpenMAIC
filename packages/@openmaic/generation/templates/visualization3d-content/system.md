@@ -18,7 +18,7 @@ Your output must be a complete HTML document with:
 ### 1. LIGHTING - Objects MUST be clearly visible
 
 **ALWAYS ensure:**
-- Background follows the design directive; a dark one is never pure black (use a deep blue such as `#0a0a1a`)
+- Background follows the design directive's palette and background mode (a dark one is never pure black); the scene background and the page background use the same palette colour
 - Ambient light intensity at least `0.4` (not 0.1!)
 - Main objects MUST have dedicated lights illuminating them
 - For planets/Earth, use bright diffuse color (not dark!)
@@ -180,54 +180,63 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
   <title>3D Visualization</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    /* CRITICAL: Set body background to match scene - fallback if Three.js fails */
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0a0a1a;  /* MUST match scene.background color! */
+    /* The lesson palette: fill these from the design directive's palette and
+       background mode (placeholders below are only fallbacks). */
+    :root {
+      --bg: #f7fafc;       /* page AND scene background */
+      --panel: #ffffff;    /* control/info panel surface */
+      --text: #1f2a44;
+      --muted: #5b6478;
+      --accent: #2f80ed;   /* primary buttons, slider thumbs, highlights */
+      --on-accent: #ffffff;
+    }
+    html, body { min-height: 100%; background: var(--bg); color: var(--text); }
+    /* Stage and controls never overlap: one column on narrow or short frames,
+       side by side only when both fit. */
+    #layout { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+    #stage { position: relative; min-width: 0; height: clamp(220px, 50vh, 480px); }
+    @media (min-width: 760px) and (min-height: 560px) {
+      #layout { flex-direction: row; min-height: 100vh; }
+      #side { flex: 0 0 300px; }
+      #stage { flex: 1 1 auto; height: auto; align-self: stretch; }
     }
     #canvas-container { width: 100%; height: 100%; position: relative; }
     /* The renderer's canvas sits out of flow, so it never sizes its container. */
     #canvas-container > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-    /* Loading overlay - shows while Three.js initializes */
+    /* Loading overlay - covers the stage only while Three.js initializes (not a control) */
     #loading {
       position: absolute;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: #0a0a1a;
+      background: var(--bg);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #aaa;
+      color: var(--muted);
       font-size: 16px;
       z-index: 1000;
     }
     #loading .spinner {
       width: 40px; height: 40px;
-      border: 3px solid #333;
-      border-top-color: #6366f1;
+      border: 3px solid var(--muted);
+      border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 1s linear infinite;
       margin: 0 auto 16px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Control panel - mobile friendly */
+    /* Side column: info and controls in the page flow, beside or below the stage */
+    #side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     #controls {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(20, 20, 30, 0.9);
-      backdrop-filter: blur(12px);
+      background: var(--panel);
       padding: 16px;
+      border-radius: 12px;
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       justify-content: center;
       align-items: center;
-      border-top: 1px solid rgba(255,255,255,0.1);
     }
 
     .control-group {
@@ -238,17 +247,15 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
     }
 
     label {
-      font-size: 11px;
-      color: #aaa;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      font-size: 14px;
+      color: var(--muted);
     }
 
     input[type="range"] {
       width: 100%;
       height: 6px;
       -webkit-appearance: none;
-      background: #333;
+      background: var(--muted);
       border-radius: 3px;
       cursor: pointer;
     }
@@ -257,28 +264,26 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
       -webkit-appearance: none;
       width: 20px;
       height: 20px;
-      background: #6366f1;
+      background: var(--accent);
       border-radius: 50%;
       cursor: pointer;
     }
 
     button {
       padding: 12px 20px;
-      border: none;
+      border: 1px solid var(--muted);
       border-radius: 8px;
-      background: #333;
-      color: white;
+      background: var(--panel);
+      color: var(--text);
       cursor: pointer;
-      font-size: 14px;
+      font-size: 16px;
       min-width: 44px;
       min-height: 44px;
       transition: all 0.2s;
     }
 
-    button:hover { background: #444; }
     button:active { transform: scale(0.95); }
-    button.primary { background: #6366f1; }
-    button.primary:hover { background: #5558e8; }
+    button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
     /* Zoom buttons side by side */
     .zoom-btns {
@@ -297,47 +302,39 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
       padding: 0;
     }
 
-    /* Info panel */
+    /* Info panel - in the side column, never over the stage */
     #info {
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      background: rgba(20, 20, 30, 0.85);
-      backdrop-filter: blur(8px);
+      background: var(--panel);
       padding: 16px;
       border-radius: 12px;
-      max-width: 280px;
-      border: 1px solid rgba(255,255,255,0.1);
     }
 
     #info h2 {
-      font-size: 16px;
-      color: #fbbf24;
+      font-size: 18px;
+      color: var(--accent);
       margin-bottom: 8px;
     }
 
     #info p {
-      font-size: 13px;
-      color: #ccc;
+      font-size: 16px;
+      color: var(--text);
       line-height: 1.5;
-    }
-
-    @media (max-width: 600px) {
-      #info { display: none; }
-      #controls { padding: 12px 8px 24px; }
     }
   </style>
 </head>
 <body>
-  <!-- Loading overlay - REQUIRED -->
-  <div id="loading">
-    <div style="text-align:center;">
-      <div class="spinner"></div>
-      Loading 3D Scene...
+  <div id="layout">
+  <div id="stage">
+    <div id="canvas-container"></div>
+    <!-- Loading overlay - REQUIRED -->
+    <div id="loading">
+      <div style="text-align:center;">
+        <div class="spinner"></div>
+        Loading 3D Scene...
+      </div>
     </div>
   </div>
-
-  <div id="canvas-container"></div>
+  <div id="side">
   <div id="info">
     <h2>Scene Title</h2>
     <p>Description text here.</p>
@@ -352,6 +349,8 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
       <button id="zoom-out-btn" title="Zoom Out">−</button>
     </div>
     <button id="reset-btn" class="primary">Reset</button>
+  </div>
+  </div>
   </div>
 
   <script type="importmap">
@@ -398,7 +397,9 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 
         // Scene setup
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0a0a1a); // MUST match body background!
+        // Same palette colour as the page background (--bg)
+        const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        scene.background = new THREE.Color(cssVar('--bg') || '#f7fafc');
 
         // Camera with validated dimensions
         const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
@@ -481,7 +482,7 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
             <div style="font-size:24px;margin-bottom:16px;">⚠️</div>
             Failed to load 3D scene<br>
             <small style="color:#888;">${error.message}</small><br>
-            <button onclick="location.reload()" style="margin-top:16px;padding:8px 16px;background:#6366f1;color:white;border:none;border-radius:6px;cursor:pointer;">Retry</button>
+            <button onclick="location.reload()" style="margin-top:16px;padding:8px 16px;background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;cursor:pointer;">Retry</button>
           </div>`;
       }
     }
@@ -539,7 +540,7 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 ## Design Requirements
 
 ### 1. Visibility & Contrast
-- Background: from the design directive; when dark, a deep blue such as `#0a0a1a`, never pure black
+- Background: from the design directive's palette and background mode; when dark, never pure black
 - Objects: Use bright, distinct colors
 - Ambient light: At least 0.5 intensity
 - Add hemisphere light for natural fill
@@ -548,7 +549,7 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 - Touch-friendly controls (44px minimum)
 - Zoom buttons always visible
 - OrbitControls works with touch
-- Control panel at bottom for thumb access
+- Control panel in the page flow, beside the stage on wide frames and below it on narrow ones; never `position:absolute`/`fixed` over the canvas
 
 ### 3. Performance
 - Use `requestAnimationFrame`
@@ -601,20 +602,19 @@ window.addEventListener('message', (event) => {
       }
       const element = findTeacherTarget(target);
       if (element) {
-        element.style.outline = '3px solid #a78bfa';
+        element.style.outline = '3px solid var(--accent, currentColor)';
         setTimeout(() => { element.style.outline = ''; }, 3000);
       }
       break;
     }
     case 'ANNOTATE_ELEMENT': {
       // Use the widget's annotation UI for targets that map to meshes.
-      // #info is hidden on narrow screens, so notes get their own layer.
       const element = findTeacherTarget(target);
       if (element && typeof content === 'string') {
         const rect = element.getBoundingClientRect();
         const note = document.createElement('div');
         note.textContent = content;
-        note.style.cssText = `position:fixed;left:${rect.left + rect.width / 2}px;top:${Math.max(8, rect.top - 44)}px;transform:translateX(-50%);max-width:calc(100vw - 16px);padding:8px 12px;border-radius:8px;background:rgba(139,92,246,0.95);color:#fff;z-index:1000`;
+        note.style.cssText = `position:fixed;left:${rect.left + rect.width / 2}px;top:${Math.max(8, rect.top - 44)}px;transform:translateX(-50%);max-width:calc(100vw - 16px);padding:8px 12px;border-radius:8px;background:var(--accent, #333);color:var(--on-accent, #fff);z-index:1000`;
         document.body.appendChild(note);
         setTimeout(() => note.remove(), 4000);
       }

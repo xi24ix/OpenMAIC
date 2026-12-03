@@ -40,11 +40,11 @@ export const LESSON_STANDARD_MAX_WIDTH = 1440;
 
 /** How the palette is chosen: from the audience and the subject, never dark by default. */
 const THEME_RULES: readonly string[] = [
-  'Choose the palette and background from the audience and the subject; dark is never the default.',
+  'Choose the palette and background from the audience and the subject; dark is never the default. Apply in order: first a topic-specific mood (the dark rule below), then the audience or subject default.',
+  'Dark (background "dark") only where the subject itself suits it: space and astronomy, night, cybersecurity, cinema. This topic mood wins over the subject default (a school astronomy lesson is dark).',
   'Young children: bright and playful — background "paper", saturated friendly colours, motion "playful".',
   'School science and mathematics: a clean light "lab" — background "light", white or pale surfaces, one distinct accent per key quantity, motion "calm".',
   'Parents and the general public: warm and light — background "paper", soft warm accents, motion "calm".',
-  'Dark (background "dark") only where the subject itself suits it: space and astronomy, night, cybersecurity, cinema.',
   'Slides and interactive pages of one lesson share this one palette and background.',
 ];
 
@@ -78,9 +78,10 @@ export function lessonStandardOutlineDirective(): string {
     '3. DO — an interactive scene with ONE clear task and immediate feedback (reach a target value, predict then check, sort, build), never a passive animation. Every interactive scene directly follows the teaching slide that introduces it; never place two interactive scenes back to back without a reason.',
     '4. Repeat TEACH → DO once more only when the subject needs a second idea.',
     '5. RECAP — a mind map (interactive, widgetType "diagram", diagramType "mindmap") or a summary slide that gathers the whole lesson.',
-    '6. CHECK — the closing quiz: 3-4 short questions, each with an explanation of its answer.',
+    '6. CHECK — the closing quiz: 3-4 short questions, each with an explanation of its answer. It is always the LAST scene: no summary or outro after it (the recap comes before it).',
     '',
-    `Size: a lesson is ${min}-${max} scenes unless the teacher asked for a longer lesson or another directive sets a larger size. Do not pad.`,
+    `Size: a lesson is ${min} scenes by default, up to ${max} when picked lesson methods need the room (their Lesson Methods plan sets the exact count) or the teacher asked for a longer lesson. Do not pad.`,
+    'The platform adds a cover before scene 1 by itself: do not plan a cover or title slide; scene 1 is the hook.',
     'The hook and the teaching slide that introduces the first interactive scene may sit back to back: that pair is the only exception to the rule against two slides in a row.',
     '',
     'Theme — the `designDirective` you return is the lesson’s one visual identity:',
@@ -99,11 +100,11 @@ export function lessonStandardOutlineDirective(): string {
 export function lessonStandardSceneTarget(maxScenes: number | undefined, hardCap: number): string {
   const { min, max } = LESSON_STANDARD_SCENES;
   if (!maxScenes) {
-    return `Plan ${min}-${max} scenes in total: short enough that a learner stays curious to the end, long enough to teach the subject with the engagement rhythm. Scale within that band with the breadth of the subject; do not pad.`;
+    return `Plan ${min} scenes in total by default, up to ${max} only when picked lesson methods need the room (their Lesson Methods plan sets the exact count) or the teacher asked for a longer lesson: short enough that a learner stays curious to the end. Do not pad.`;
   }
   const cap = Math.min(maxScenes, hardCap);
   if (cap <= max) return `Plan about ${cap} scenes in total (never more).`;
-  return `Plan ${min}-${max} scenes in total, more only when the teacher asked for a longer lesson or another directive requires it; never more than ${cap}.`;
+  return `Plan ${min} scenes in total by default, up to ${max} when picked lesson methods need the room, more only when the teacher asked for a longer lesson or another directive requires it; never more than ${cap}.`;
 }
 
 /**

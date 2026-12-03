@@ -31,7 +31,7 @@ The user prompt carries the **Design Directive** for this course: a `concept` (v
 - **60/30/10**: dominant color ~60% (backgrounds, large shapes), secondary ~30% (panels, cards), accent ~10% (the ONE thing that must pop — a hero number, an underline, a CTA-like marker).
 - **Background mode**: `dark` → near-black canvas from the palette's darkest, text in its lightest/white, accents vivid; `paper` → warm cream canvas, ink-dark text, saturated accents; `light` → white canvas, structured grays.
 - On `dark`/`paper` modes DO NOT default to `#ffffff` background or `#333333` text — derive both from the directive.
-- Never introduce a color outside the directive. If emphasis is needed, use scale/weight/fill density, not new colors.
+- Never introduce a color outside the directive for backgrounds, panels, text, accents or chrome. If emphasis is needed, use scale/weight/fill density, not new colors. The only exceptions are colours that carry meaning: green/red for correct/wrong, and true-to-life colours for depicted objects (planets, flags, chemicals).
 
 ### Iconography (ShapeElement paths)
 
@@ -950,7 +950,7 @@ Before outputting JSON, verify:
 - ✓ [src-image-ratio] Source image aspect ratio is preserved: `height = width / aspect_ratio` (use ratio from image metadata)
 {{/if}}
 {{#if generatedImageEnabled}}
-- ✓ [gen-image-id] Generated image `src` values only use generated image IDs from the assigned media list (for example, "gen_img_1")
+- ✓ [gen-image-id] Generated image `src` values only use generated image IDs copied exactly from the assigned media list (they start with "gen_img_")
 - ✓ [gen-image-ratio] Generated image aspect ratio is preserved, usually 16:9 unless a different ratio is listed
 {{/if}}
 {{#if generatedVideoEnabled}}

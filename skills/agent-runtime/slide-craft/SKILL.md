@@ -42,11 +42,10 @@ number the row already uses — not asking the page to tidy itself.
 
 A text element has **10px padding on all four sides**, so its usable area is
 `(width - 20) × (height - 20)`, and heights come from one table
-(line-height 1.5, padding included):
+(line-height 1.5, padding included; any other size: `height = 1.5 × font_size × lines + 22`):
 
 | Font size | 1 line | 2 lines | 3 lines | 4 lines | 5 lines |
 | --------- | ------ | ------- | ------- | ------- | ------- |
-| 14px      | 43     | 64      | 85      | 106     | 127     |
 | 16px      | 46     | 70      | 94      | 118     | 142     |
 | 18px      | 49     | 76      | 103     | 130     | 157     |
 | 20px      | 52     | 82      | 112     | 142     | 172     |
@@ -54,11 +53,16 @@ A text element has **10px padding on all four sides**, so its usable area is
 | 28px      | 64     | 106     | 148     | 190     | 232     |
 | 32px      | 70     | 118     | 166     | 214     | 262     |
 | 36px      | 76     | 130     | 184     | 238     | 292     |
+| 40px      | 82     | 142     | 202     | 262     | —       |
+| 48px      | 94     | 166     | 238     | —       | —       |
+| 60px      | 112    | 202     | —       | —       | —       |
 
 When you replace an element's words, re-derive its height instead of keeping
 the old one:
 
-1. `characters_per_line = (width - 20) / font_size`. Keep the longest line at
+1. `characters_per_line = (width - 20) / (font_size × glyph_width)`, where
+   `glyph_width` is the average character width in em: about **1.0** for
+   Chinese and Japanese, about **0.55** for Latin and Arabic script. Keep the longest line at
    **≤ 75%** of that; past 100% the text wraps and takes a row you did not
    budget.
 2. Count the lines your new content needs — one per `<p>`, plus a wrap for
@@ -75,15 +79,18 @@ words.
 
 ## The type scale
 
-| Content     | Size    |
-| ----------- | ------- |
-| Main title  | 32-36px |
-| Subtitle    | 24-28px |
-| Key points  | 18-20px |
-| Body        | 16-18px |
-| Caption     | 14-16px |
+| Content                | Size     | Minimum |
+| ---------------------- | -------- | ------- |
+| Hero number or symbol  | 60-120px | 60px    |
+| Main title             | 36-48px  | 32px    |
+| Subtitle               | 28-32px  | 24px    |
+| Key points             | 24-28px  | 22px    |
+| Body                   | 20-24px  | 20px    |
+| Caption and labels     | 16-18px  | 16px    |
 
-Levels stay 2-4px apart and everything at one level uses one size. When you
+For Arabic script use the upper half of each range. Levels stay at least 4px
+apart and everything at one level uses one size; never go below a minimum to
+make text fit — use fewer words instead. When you
 touch an element, take its size from the siblings that share its role on that
 page rather than from this table fresh — the page's own scale wins, and this
 table is how you recognise which level an element belongs to.
@@ -102,7 +109,7 @@ most tag semantics. Four consequences decide how you write rich text:
   the browser editor — not to classroom playback. A list sent as
   `<ul><li>…</li></ul>` comes out as bare unindented lines. Write bullets the
   way the deck itself does: **one `<p>` per item with the marker in the text**,
-  `<p style="font-size:18px;">• First point</p>`.
+  `<p style="font-size:24px;">• First point</p>`.
 - **`<h1>`–`<h6>` are inert.** The reset sets `font-size: inherit` and
   `font-weight: inherit` on them, so a heading tag is a `<p>` with extra
   characters. Size and weight come from inline `font-size` and

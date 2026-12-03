@@ -90,3 +90,29 @@ Open after round 6:
 - Tour step 1 card sits on top of the prompt box on phones (readable, cosmetic).
 - Not checked: Android Chrome keyboard, the non-embedded Aurora page (workbench off), DNA on a real GPU.
 - Still open from before: real paid generation test, co-host voice check, phishing quiz URL options, agent regenerate-scene lacks the standard, existing accounts keep silent Ohm, UX review round 3, CI repair.
+
+## Round 7 (2026-12-03/04) — real generation test, faster opening, method rule
+
+On branch `merge/upstream-v1.5` only (`2113ac5a9` and later). **Not merged to `main`**; merge when the user asks.
+
+- [x] Real generation with real model answers and no paid API: local queue bridge (`/Volumes/KINGSTON SSD/alostad-dev/tmp/genbridge/`, `bridge.mjs` + `claim.sh`, config `openmaic.bridge.yml`) answered by Opus/Haiku subagents. Newton lesson, no picks: 7 scenes, 18 requests, none failed.
+- [x] Faster opening: instant no-model cover scene (`lib/server/generation/run/cover.ts`), enrichment capped at 8s, 3 scenes in parallel by default, no review countdown when review is off, live wait screen. Replay timings: classroom opens 27.9s → 15.4s, all scenes 78.2s → 41.1s.
+- [x] Prompt fixes round 1 (`@openmaic/generation` 0.3.37): labels follow the lesson language, slide sizing, responsive contract, digits vs spoken words.
+- [x] Method-selection rule: each picked method appears exactly once in its own scene, the standard lesson fills the rest, quiz last, at most 3 picks, no picks = automatic mix. One source of the shape: `lib/lesson-methods/shape.ts`; server enforcement in `run/method-coverage.ts`.
+- [x] Real tests of the rule:
+  - simulation only (Newton): hook, teaching slide, simulation, recap, quiz — outline only.
+  - game only (fractions, grade 5): hook, teaching slide, puzzle game, recap, quiz — outline only.
+  - podcast + 3D + mind map (solar system, grade 6): full lesson generated and viewed. Cover, hook, podcast (12 turns, two speakers), teaching slide, 3D model, mind map (12 nodes), quiz (4 questions). No overflow at 375px, no script errors.
+- [x] Prompt fixes round 2 (`@openmaic/generation` 0.3.38): 18 contradictions removed (quiz always last incl. after explainers, palette exceptions for real-object and right/wrong colours, 3D layout without floating panels, mind map 12 nodes, speech counts per scene type, image ids, lesson length 5–7, fallback narration in Arabic/English). Not yet re-tested with a real generation run.
+
+Open after round 7:
+- Voice was off in every local run: the podcast's two voices and the cover narration are unheard. Images were off: the hook slide shows an empty image box locally.
+- Simulation and game were generated as full widgets only in the no-pick Newton run; with a single pick only their outlines were tested.
+- 3D scene on phones: two orbit labels are cut by the stage edge.
+- Library UI not checked in a browser: 4th pick refused with the hint, dimmed cards at 3, shape strip on phones, stored 4–5 picks clamp to 3.
+- Decision for the user: a mind-map-only lesson gets a second teaching slide to reach 5 scenes.
+- Possible outline stream parser bug: `extractNewOutlines` (`steps/outline.ts`) may mistake the palette array for the outline list with very small chunks.
+- Production notes: set `PARALLEL_SCENE_CONCURRENCY=1` if the provider rate-limits; cover audio arrives after the run completes.
+- Two abandoned test runs stay "generating" in the local database (harmless).
+- The worktree has uncommitted changes that are not from this work (`app/world3d.css`, `public/voxel/world3d/*`, `scripts/extract-world-assets.mjs`, modified 2026-12-03 23:48); left untouched.
+- Real paid/OpenRouter generation is still untested.

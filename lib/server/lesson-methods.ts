@@ -66,16 +66,16 @@ const PLANS: Record<LessonMethodId, LessonMethodPlan> = {
   game: {
     label: 'EDUCATIONAL GAME',
     outline:
-      'One scene that turns practice into a playable challenge built only from this lesson’s content. Place it after the concept it practises has been taught.',
+      'One scene that turns practice into a playable challenge built only from this lesson’s content. Place it after the concept it practises has been taught. Use gameType "puzzle" or "action" (or "strategy"/"card"), never "quiz": the lesson already ends with a quiz scene.',
     outlineShape:
-      '{"type":"interactive","widgetType":"game","widgetOutline":{"gameType":"quiz"|"puzzle"|"strategy"|"card"|"action","challenge":"...","playerControls":["..."]}}',
+      '{"type":"interactive","widgetType":"game","widgetOutline":{"gameType":"puzzle"|"action"|"strategy"|"card","challenge":"...","playerControls":["..."]}}',
     brief: [
       'A real game loop, not a styled quiz: 3 rounds or rooms of rising difficulty, a visible score, and a streak or lives counter.',
       'Every item comes from this lesson’s key points only; keep the items in ONE array at the top of the script so a teacher can edit them.',
       'After a wrong answer show the correct one with a one-sentence explanation before moving on; after a right answer celebrate briefly and add points.',
       'A visible timer or progress track, a final screen with the score and what to review, and a "play again" control that reshuffles.',
     ],
-    widgetOutline: (concept) => ({ gameType: 'quiz', concept, challenge: concept }),
+    widgetOutline: (concept) => ({ gameType: 'puzzle', concept, challenge: concept }),
   },
   model3d: {
     label: '3D MODEL',
@@ -115,7 +115,7 @@ const PLANS: Record<LessonMethodId, LessonMethodPlan> = {
     outlineShape:
       '{"type":"interactive","widgetType":"diagram","widgetOutline":{"diagramType":"mindmap","concept":"...","nodeCount":12}}',
     brief: [
-      'A mind map that grows from the central concept: 4-7 main branches, each with 2-3 short leaf nodes; node labels are 1-4 words.',
+      'A mind map that grows from the central concept: 3-4 main branches, each with up to 2 short leaf nodes, 12 nodes at most in total (root included); node labels are 1-4 words.',
       'Each node carries a one-sentence detail shown when the learner taps it; branches use distinct colours that stay consistent between a branch and its leaves.',
       'The map reveals branch by branch in teaching order, and the learner can step forward, step back, and show the whole map.',
     ],
@@ -251,7 +251,7 @@ export function lessonMethodsDirective(methods: readonly LessonMethodId[] | unde
           `- Plan no other method from the library (${others.join(', ')}): every other scene is a teaching slide or the quiz. A domain widget (such as a code lab) only when the subject cannot be taught without it.`,
         ]
       : []),
-    '- This overrides the template’s widget quota (its share of interactive scenes and its required simulation and game).',
+    '- This overrides the template’s widget quota (its share of interactive scenes and its required simulation and game) and every widget-type preference elsewhere (selection guides, teaching-style biases): the picked list is the only source of interactive scenes.',
     '- If a hard scene limit is smaller, keep every method scene and the closing quiz, and drop teaching slides first.',
   ].join('\n');
 }

@@ -94,7 +94,12 @@ export function moveExplainersToEnd(outlines: readonly SceneOutline[]): SceneOut
   }
   const rest = outlines.filter((outline) => outline.widgetType !== 'animation-explainer');
   const explainers = outlines.filter((outline) => outline.widgetType === 'animation-explainer');
-  return [...rest, ...explainers].map((outline, index) => ({ ...outline, order: index }));
+  // The closing quiz stays last: explainers go just before it.
+  const closingQuiz = rest.length > 0 && rest[rest.length - 1].type === 'quiz' ? rest.pop() : undefined;
+  return [...rest, ...explainers, ...(closingQuiz ? [closingQuiz] : [])].map((outline, index) => ({
+    ...outline,
+    order: index,
+  }));
 }
 
 /**
@@ -123,7 +128,7 @@ function rhythmWidgetOutline(
     case 'diagram':
       return { concept, diagramType: 'mindmap' };
     case 'game':
-      return { gameType: 'quiz', concept };
+      return { gameType: 'puzzle', concept };
     default:
       return { concept };
   }

@@ -27,7 +27,7 @@ function allSlides(count: number): SceneOutline[] {
 }
 
 describe('moveExplainersToEnd', () => {
-  it('moves the animation-explainer to the last scene, keeping the rest in order', () => {
+  it('moves the animation-explainer to the end but keeps the closing quiz last', () => {
     const outlines = [
       outlineOf('s1', 'interactive', { widgetType: 'animation-explainer' }),
       outlineOf('s2', 'slide'),
@@ -35,9 +35,10 @@ describe('moveExplainersToEnd', () => {
       outlineOf('s4', 'quiz'),
     ];
     const result = moveExplainersToEnd(outlines);
-    expect(result.map((o) => o.id)).toEqual(['s2', 's3', 's4', 's1']);
+    expect(result.map((o) => o.id)).toEqual(['s2', 's3', 's1', 's4']);
     expect(result.map((o) => o.order)).toEqual([0, 1, 2, 3]);
-    expect(result[3]!.widgetType).toBe('animation-explainer');
+    expect(result[2]!.widgetType).toBe('animation-explainer');
+    expect(result[3]!.type).toBe('quiz');
   });
 
   it('is a no-op without an explainer', () => {

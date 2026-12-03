@@ -66,9 +66,9 @@ describe('procedural-skill widget action selector contract', () => {
     // diagram: node ids from config
     expect(text).toContain('diagram');
     expect(text).toContain('revealOrder');
-    // visualization3d canonical controls
+    // visualization3d controls only when the inventory lists them; no hard-coded #info
     expect(text).toContain('#zoom-in-btn');
-    expect(text).toContain('#canvas-container');
+    expect(text).not.toContain('`#info`');
     // game
     expect(text).toContain('#start-btn');
     // conservative no-guess rule (covers code widgets with no stable selectors)
