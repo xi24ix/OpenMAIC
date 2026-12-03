@@ -73,7 +73,7 @@ How the work is run: the main session plans, supervises and judges; implementati
 
 ## Round 6 (2026-12-03) — UI/UX leftovers
 
-Committed on `merge/upstream-v1.5` as `84df2595b`. NOT merged to `main` yet (waits for the user's word).
+Merged to `main` on 2026-12-03 (`9e00711f1`); the user redeploys in Coolify.
 
 - [x] Prompt box tested on a real iOS Safari keyboard (iPhone 17e simulator, iOS 26.5). Found and fixed: Safari's floating form bar covered the bottom of the box; the toolbar and «أنشئ» now clear it.
 - [x] Guided tour on phones: compact copy when controls sit behind «المزيد» (`compactWhen` on tour steps).
