@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -32,6 +33,9 @@ export function PdfPagePicker({
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [error, setError] = useState(false);
+  // What opened the picker: its "select pages" button sits in the materials
+  // popover, which closes as the picker takes focus.
+  const opener = useRef<Element | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -70,13 +74,52 @@ export function PdfPagePicker({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] w-[min(92vw,58rem)] max-w-[min(92vw,58rem)] flex-col gap-4 overflow-hidden">
-        <DialogHeader>
-          <DialogTitle>{t('toolbar.pdfPagesTitle')}</DialogTitle>
-          <DialogDescription className="break-words">
-            {t('toolbar.pdfPagesDescription', { name })}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        showCloseButton={false}
+        onOpenAutoFocus={() => {
+          // (still the element focused before the picker opened)
+          opener.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          // Back to what opened it when that is still on screen; else to the
+          // prompt box's attach button (or «المزيد», where the box folds it).
+          const visible = (element: Element | null | undefined): element is HTMLElement =>
+            !!element && element.isConnected && element.getClientRects().length > 0;
+          const target = [
+            opener.current,
+            ...document.querySelectorAll('[data-tool="attach"] button'),
+            document.querySelector('[data-testid="composer-more"]'),
+          ].find(visible);
+          opener.current = null;
+          if (!target) return;
+          event.preventDefault();
+          target.focus();
+        }}
+        className="flex max-h-[88dvh] w-[min(92vw,58rem)] max-w-[min(92vw,58rem)] flex-col gap-4 overflow-hidden"
+      >
+        {/* The close button sits in the header's own row, at its end side, so
+            it never overlaps the title in either direction (the dialog's
+            built-in close is pinned to the physical right, where an Arabic
+            title starts). */}
+        <div className="flex items-start gap-3">
+          <DialogHeader className="min-w-0 flex-1 text-start">
+            <DialogTitle className="leading-snug">{t('toolbar.pdfPagesTitle')}</DialogTitle>
+            <DialogDescription className="break-words">
+              {t('toolbar.pdfPagesDescription', { name })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogClose asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="-me-2 -mt-1 shrink-0"
+              aria-label={t('common.close')}
+              data-testid="pdf-page-picker-close"
+            >
+              <X />
+            </Button>
+          </DialogClose>
+        </div>
 
         {pageCount === null && !error ? (
           <div className="flex flex-1 items-center justify-center gap-2 py-16 text-sm text-muted-foreground">

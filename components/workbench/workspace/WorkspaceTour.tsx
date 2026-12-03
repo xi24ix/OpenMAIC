@@ -87,6 +87,15 @@ function measure(target: TourStep['target'] | string): Rect | null {
   return null;
 }
 
+/** Whether a selector matches anything laid out on screen. */
+function shown(selector: string): boolean {
+  for (const element of document.querySelectorAll(selector)) {
+    const box = element.getBoundingClientRect();
+    if (box.width > 0 && box.height > 0) return true;
+  }
+  return false;
+}
+
 function sameRect(a: Rect | null, b: Rect | null): boolean {
   if (!a || !b) return a === b;
   return (
@@ -165,6 +174,8 @@ export function WorkspaceTour({
   const [leaving, setLeaving] = useState(false);
   /** Another modal dialog is open: the tour is hidden and holds nothing. */
   const [yielded, setYielded] = useState(false);
+  /** The step (by id) whose `compactWhen` matches: it says its compact copy. */
+  const [compactStep, setCompactStep] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<Element | null>(null);
@@ -218,6 +229,7 @@ export function WorkspaceTour({
     const tick = () => {
       const now = performance.now();
       setYielded(otherModalOpen());
+      setCompactStep(step.compactWhen && shown(step.compactWhen) ? step.id : null);
       if (step.target === null) {
         if (settled.current?.step !== step.id) {
           settled.current = { step: step.id, rect: null };
@@ -508,7 +520,7 @@ export function WorkspaceTour({
             </button>
           </div>
           <p id={bodyId} className="ws-tour-body">
-            {t(`${copy}.${step.id}.body`)}
+            {t(`${copy}.${step.id}.${compactStep === step.id ? 'bodyCompact' : 'body'}`)}
           </p>
           {step.lines ? (
             <ul className="ws-tour-lines">

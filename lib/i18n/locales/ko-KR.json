@@ -2866,7 +2866,8 @@
       },
       "curriculum": {
         "title": "Or pick from the curriculum",
-        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself."
+        "body": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself.",
+        "bodyCompact": "Choose the grade, subject, unit and lesson from the curriculum books, and the lesson is built on the textbook itself. More, beside it, holds the lesson options."
       },
       "options": {
         "title": "Tailor the lesson",
@@ -2874,7 +2875,8 @@
       },
       "methods": {
         "title": "How should it be taught?",
-        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one."
+        "body": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"See the methods\" previews every one.",
+        "bodyCompact": "Pick one or more methods: simulation, game, 3D model, podcast or mind map. Each becomes a scene of its own. \"Lesson methods\" lists them, with a preview of each."
       },
       "create": {
         "title": "Create the lesson",

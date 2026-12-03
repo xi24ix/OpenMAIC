@@ -674,6 +674,12 @@ async function main() {
   controls.enablePan = false; controls.rotateSpeed = 0.8;
   let fitDistance = 12;
   let horizontal = false;
+  // The view buttons float over the stage. Keep the model out of their band and
+  // keep every label at least TOOL_GAP px from them (phones put the row of
+  // buttons right over the top end of the helix, where the 5′/3′ tags sit).
+  const toolsEl = document.getElementById('tools');
+  const TOOL_GAP = 12;
+  let toolBox = null;   // tools' rect in stage pixels, grown by TOOL_GAP
 
   function layout() {
     const w = container.clientWidth, h = container.clientHeight;
@@ -683,10 +689,21 @@ async function main() {
     const wasHorizontal = horizontal;
     horizontal = camera.aspect > 1.15;
     orient.rotation.z = horizontal ? Math.PI / 2 : 0;
+    toolBox = null;
+    let bandTop = 0, bandSide = 0;
+    if (toolsEl && toolsEl.offsetWidth) {
+      const l = toolsEl.offsetLeft, t = toolsEl.offsetTop, tw = toolsEl.offsetWidth, th = toolsEl.offsetHeight;
+      toolBox = { l: l - TOOL_GAP, t: t - TOOL_GAP, r: l + tw + TOOL_GAP, b: t + th + TOOL_GAP };
+      // A row of buttons reserves a band at the top; a column reserves one at its side.
+      if (tw >= th) bandTop = Math.min(h * 0.3, toolBox.b); else bandSide = Math.min(w * 0.3, toolBox.r);
+    }
+    // Centre the model in what is left and shift the picture by half the band.
+    const aw = w - bandSide, ah = h - bandTop;
+    camera.setViewOffset(w, h, -bandSide / 2 * (toolsEl && toolsEl.offsetLeft < w / 2 ? 1 : -1), -bandTop / 2, w, h);
     const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const long = H / 2 + 0.9, short = R + 0.5;
     const halfH = horizontal ? short : long, halfW = horizontal ? long : short;
-    fitDistance = Math.max(halfH / vHalf, halfW / (vHalf * camera.aspect)) * 1.04 + R;
+    fitDistance = Math.max(halfH / (vHalf * ah / h), halfW / (vHalf * camera.aspect * aw / w)) * 1.04 + R;
     controls.minDistance = fitDistance * 0.35; controls.maxDistance = fitDistance * 1.8;
     camera.updateProjectionMatrix();
     if (wasHorizontal !== horizontal || !camera.userData.placed) resetView();
@@ -779,7 +796,18 @@ async function main() {
     const w = container.clientWidth, h = container.clientHeight;
     const x = (depth.x * 0.5 + 0.5) * w, y = (-depth.y * 0.5 + 0.5) * h;
     const tw = tag.offsetWidth, th = tag.offsetHeight;
-    const cx = Math.max(4, Math.min(w - tw - 4, x - tw / 2)), cy = Math.max(4, Math.min(h - th - 4, y - th / 2));
+    let cx = Math.max(4, Math.min(w - tw - 4, x - tw / 2)), cy = Math.max(4, Math.min(h - th - 4, y - th / 2));
+    const k = toolBox;
+    if (k && cx < k.r && cx + tw > k.l && cy < k.b && cy + th > k.t) {
+      // Over the buttons: take the shortest way out (below, or to either side) that stays on the stage.
+      const moves = [
+        { x: cx, y: k.b }, { x: k.r, y: cy }, { x: k.l - tw, y: cy }
+      ].filter((m) => m.x >= 4 && m.x + tw <= w - 4 && m.y + th <= h - 4);
+      if (moves.length) {
+        moves.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+        cx = moves[0].x; cy = moves[0].y;
+      }
+    }
     tag.style.transform = 'translate(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px)';
     tag.style.visibility = depth.z > 1 ? 'hidden' : 'visible';
   }

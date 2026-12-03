@@ -25,6 +25,10 @@
  * - `beside`: `start` lines the card's top up with a small target's, so the
  *   card never covers what sits above it (the Create button under the methods
  *   bar).
+ * - `compactWhen`: a selector; while it matches something on screen, the step
+ *   says `<id>.bodyCompact` instead of `.body`. The home's prompt box folds
+ *   some pickers behind «المزيد» when it is narrow (phones, a pane beside the
+ *   rail), and a step's copy must name the controls the viewer can see.
  */
 
 import type { LucideIcon } from 'lucide-react';
@@ -44,6 +48,7 @@ export interface TourStep {
   readonly action?: 'openGuide' | 'examples';
   readonly needsGuide?: boolean;
   readonly beside?: 'center' | 'start';
+  readonly compactWhen?: string;
 }
 
 // Alostad's home surface inside the shell (`components/home/alostad-shell-extensions.tsx`):
@@ -62,12 +67,20 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'prompt',
     view: 'home',
-    target: [[`${HOME} .w3-composer`], [`${HOME} .aurora-composer`]],
+    target: [[`${HOME} .w3-composer`]],
   },
   {
     id: 'curriculum',
     view: 'home',
-    target: [[`${HOME} [data-testid="curriculum-lesson-launcher"]`]],
+    // With the box folded, «المزيد» (where the lesson options went) is lit
+    // with the curriculum button; a hidden «المزيد» adds nothing to the light.
+    target: [
+      [
+        `${HOME} [data-testid="curriculum-lesson-launcher"]`,
+        `${HOME} [data-testid="composer-more"]`,
+      ],
+    ],
+    compactWhen: `${HOME} [data-testid="composer-more"]`,
   },
   {
     id: 'methods',
@@ -76,11 +89,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
       [`${HOME} [data-tour="lesson-methods-bar"]`],
       [`${HOME} [data-testid="lesson-methods-trigger"]`],
     ],
+    // No methods bar (phones, and the Aurora style): the methods token's
+    // «طرق الدرس» button is what is lit.
+    compactWhen: `${HOME} .w3-token--methods-trigger`,
   },
   {
     id: 'create',
     view: 'home',
-    target: [[`${HOME} .w3-cta`], [`${HOME} [data-testid="home-generate"]`]],
+    target: [[`${HOME} .w3-cta`]],
     beside: 'start',
   },
   {

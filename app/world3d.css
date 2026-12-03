@@ -557,7 +557,33 @@ html[dir='rtl'] .w3-badge {
 
 /* ---- the prompt box: one container — topic, tokens, one toolbar row ---- */
 .w3-composer {
+  /* The box's inks and fills (the voxel night glass; the Aurora skin at the
+     end of this file redefines them). */
+  --w3c-ink: #ece8ff;
+  --w3c-ink-strong: #fff;
+  --w3c-ink-soft: rgba(236, 232, 255, 0.72);
+  --w3c-hint: #e4e1fa;
+  --w3c-hint-lead: #b9b5dc;
+  --w3c-caret: #ffb08f;
+  --w3c-chip-bg: rgba(255, 255, 255, 0.075);
+  --w3c-chip-hover: rgba(255, 255, 255, 0.16);
+  --w3c-chip-line: rgba(180, 172, 250, 0.38);
+  --w3c-token-bg: rgba(255, 255, 255, 0.09);
+  --w3c-token-line: rgba(180, 172, 250, 0.36);
+  --w3c-token-hover: rgba(255, 255, 255, 0.13);
+  --w3c-token-meta: #ffcfbf;
+  --w3c-method-base: rgba(21, 19, 68, 0.6);
+  --w3c-warm-ink: #ffd9cc;
+  --w3c-warm-bg: rgba(251, 92, 60, 0.12);
+  --w3c-warm-line: rgba(255, 150, 115, 0.75);
+  --w3c-pill-ink: #ffc7b4;
+  --w3c-phone-ink: #e6e2ff;
+  --w3c-phone-hover: rgba(255, 255, 255, 0.1);
+  --w3c-focus: #fff;
+  --w3c-dot-ring: rgba(30, 28, 90, 0.95);
+  --w3c-scrollbar: rgba(200, 192, 255, 0.4);
   container-type: inline-size;
+  font-family: 'Cairo', system-ui, sans-serif;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -593,6 +619,19 @@ html[dir='rtl'] .w3-badge {
 .w3-composer[data-busy] {
   cursor: progress;
 }
+/* (the voxel hero's .w3-ui resets its buttons; the box carries the same reset
+   so it reads the same in the Aurora hero) */
+.w3-composer button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.w3-composer svg {
+  display: block;
+}
 .w3-spark {
   position: absolute;
   inset-inline-end: 26px;
@@ -627,15 +666,15 @@ html[dir='rtl'] .w3-badge {
   background: none;
   border: 0;
   outline: 0;
-  color: #fff;
-  caret-color: #ffb08f;
+  color: var(--w3c-ink-strong);
+  caret-color: var(--w3c-caret);
   font:
     600 19px/30.5px 'Cairo',
     sans-serif;
   text-align: start;
   padding: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(200, 192, 255, 0.4) transparent;
+  scrollbar-color: var(--w3c-scrollbar) transparent;
 }
 .w3-hints {
   position: absolute;
@@ -649,12 +688,12 @@ html[dir='rtl'] .w3-badge {
   margin: 0;
   font-size: 19px;
   line-height: 30.5px;
-  color: #e4e1fa;
+  color: var(--w3c-hint);
   font-weight: 500;
 }
 .w3-hints p:first-child {
   font-size: 17px;
-  color: #b9b5dc;
+  color: var(--w3c-hint-lead);
   font-weight: 500;
 }
 .w3-field.has-text .w3-hints {
@@ -696,9 +735,9 @@ html[dir='rtl'] .w3-tokens[data-scroll] .w3-token-list {
   max-width: 100%;
   height: 40px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1.3px solid rgba(180, 172, 250, 0.36);
-  color: #ece8ff;
+  background: var(--w3c-token-bg);
+  border: 1.3px solid var(--w3c-token-line);
+  color: var(--w3c-ink);
   font:
     700 14.5px/1 'Cairo',
     sans-serif;
@@ -716,7 +755,7 @@ html[dir='rtl'] .w3-tokens[data-scroll] .w3-token-list {
   white-space: nowrap;
 }
 button.w3-token-body:hover {
-  color: #fff;
+  color: var(--w3c-ink-strong);
 }
 .w3-token-icon {
   flex: none;
@@ -735,7 +774,7 @@ button.w3-token-body:hover {
 .w3-token-meta {
   flex: none;
   font-size: 12.5px;
-  color: #ffcfbf;
+  color: var(--w3c-token-meta);
 }
 .w3-token-remove {
   position: relative;
@@ -744,7 +783,7 @@ button.w3-token-body:hover {
   display: grid;
   place-items: center;
   border-radius: 0 12px 12px 0;
-  color: rgba(236, 232, 255, 0.72);
+  color: var(--w3c-ink-soft);
   transition:
     background 0.15s,
     color 0.15s;
@@ -764,8 +803,8 @@ html[dir='rtl'] .w3-token-remove {
   height: 15px;
 }
 .w3-token-remove:hover:not(:disabled) {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.13);
+  color: var(--w3c-ink-strong);
+  background: var(--w3c-token-hover);
 }
 .w3-token-remove:disabled {
   opacity: 0.45;
@@ -787,7 +826,7 @@ html[dir='rtl'] .w3-token-remove {
   }
 }
 .w3-token--method {
-  background: color-mix(in srgb, var(--method-accent) 20%, rgba(21, 19, 68, 0.6));
+  background: color-mix(in srgb, var(--method-accent) 20%, var(--w3c-method-base));
   border-color: color-mix(in srgb, var(--method-accent) 75%, transparent);
 }
 .w3-token--method .w3-token-icon {
@@ -804,7 +843,7 @@ html[dir='rtl'] .w3-token-remove {
   background: none;
   border: 0;
 }
-.w3-ui .w3-token--methods-trigger > button {
+.w3-stack .w3-token--methods-trigger > button {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -815,21 +854,21 @@ html[dir='rtl'] .w3-token-remove {
   font:
     700 14.5px/1 'Cairo',
     sans-serif;
-  color: #ffd9cc;
-  background: rgba(251, 92, 60, 0.12);
-  border: 1.3px dashed rgba(255, 150, 115, 0.75);
+  color: var(--w3c-warm-ink);
+  background: var(--w3c-warm-bg);
+  border: 1.3px dashed var(--w3c-warm-line);
   white-space: nowrap;
 }
-.w3-ui .w3-token--methods-trigger > button::after {
+.w3-stack .w3-token--methods-trigger > button::after {
   content: '';
   position: absolute;
   inset: -3px 0;
 }
-.w3-ui .w3-token--methods-trigger > button svg {
+.w3-stack .w3-token--methods-trigger > button svg {
   width: 16px;
   height: 16px;
 }
-.w3-ui .w3-token--methods-trigger > button > .lesson-methods-count {
+.w3-stack .w3-token--methods-trigger > button > .lesson-methods-count {
   background: #fb5c3c;
   color: #fff;
   font-size: 11.5px;
@@ -872,7 +911,7 @@ html[dir='rtl'] .w3-token-remove {
   gap: 8px;
 }
 /* the real picker triggers, restyled as the box's chips */
-.w3-ui .w3-tool button {
+.w3-stack .w3-tool button {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -888,9 +927,9 @@ html[dir='rtl'] .w3-token-remove {
   font-size: 15.5px;
   line-height: 1;
   white-space: nowrap;
-  color: #ece8ff;
-  background: rgba(255, 255, 255, 0.075);
-  border: 1.4px solid rgba(180, 172, 250, 0.38);
+  color: var(--w3c-ink);
+  background: var(--w3c-chip-bg);
+  border: 1.4px solid var(--w3c-chip-line);
   box-shadow: none;
   transition:
     background 0.2s,
@@ -902,47 +941,48 @@ html[dir='rtl'] .w3-token-remove {
 html.voxel-style .voxel-page .w3-composer .w3-tool button {
   color: #ece8ff;
 }
-.w3-ui .w3-tool button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
+.w3-stack .w3-tool button:hover:not(:disabled) {
+  background: var(--w3c-chip-hover);
   transform: translateY(-1px);
 }
-.w3-ui .w3-tool button:disabled {
+.w3-stack .w3-tool button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.w3-ui .w3-tool button svg {
+.w3-stack .w3-tool button svg {
   width: 19px;
   height: 19px;
   flex: none;
 }
-.w3-ui .w3-tool button:focus-visible,
-.w3-ui .w3-token button:focus-visible {
-  outline: 2.5px solid #fff;
+.w3-stack .w3-tool button:focus-visible,
+.w3-stack .w3-token button:focus-visible {
+  outline: 2.5px solid var(--w3c-focus);
   outline-offset: 2px;
 }
 /* round icon buttons: attach and the mic */
-.w3-ui .w3-tool--icon button[data-testid^='course-material'],
-.w3-ui .w3-tool--mic button {
+.w3-stack .w3-tool--icon button[data-testid^='course-material'],
+.w3-stack .w3-tool--mic button {
   width: 46px;
   padding: 0;
   border-radius: 50%;
 }
-.w3-ui .w3-tool--icon button[data-testid='course-material-pill'] {
-  color: #fff;
+.w3-stack .w3-tool--icon button[data-testid='course-material-pill'] {
+  color: var(--w3c-ink-strong);
   border-color: rgba(255, 160, 125, 0.75);
   background: rgba(251, 92, 60, 0.18);
 }
-.w3-ui .w3-tool--mic button[data-state='idle'] {
+.w3-stack .w3-tool--mic button[data-state='idle'] {
   background: none;
   border-color: transparent;
 }
-.w3-ui .w3-tool--mic button[data-state='active'] {
+.w3-stack .w3-tool--mic button[data-state='active'] {
   background: rgba(139, 92, 246, 0.9);
   border-color: rgba(200, 180, 255, 0.8);
 }
 /* the curriculum launcher: one of the box's chips here (the [data-testid]
-   rule beats voxel.css's orange launcher override) */
-html.voxel-style
+   rule beats voxel.css's orange launcher override and the launcher's own
+   full-width phone utilities, in both styles) */
+html:root
   .w3-composer
   .w3-tool[data-tool='curriculum']
   > button[data-testid='curriculum-lesson-launcher'] {
@@ -950,21 +990,21 @@ html.voxel-style
   height: 46px !important;
   min-height: 0 !important;
   margin: 0 !important;
-  background: rgba(255, 255, 255, 0.075) !important;
-  background-color: rgba(255, 255, 255, 0.075) !important;
-  border-color: rgba(180, 172, 250, 0.38) !important;
-  color: #ece8ff !important;
+  background: var(--w3c-chip-bg) !important;
+  background-color: var(--w3c-chip-bg) !important;
+  border-color: var(--w3c-chip-line) !important;
+  color: var(--w3c-ink) !important;
   text-shadow: none !important;
   box-shadow: none !important;
 }
-html.voxel-style
+html:root
   .w3-composer
   .w3-tool[data-tool='curriculum']
   > button[data-testid='curriculum-lesson-launcher']:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16) !important;
+  background: var(--w3c-chip-hover) !important;
 }
 /* a customized learner chip / picked skills read as "set" */
-.w3-ui .w3-tool[data-tool='skills'] button > span.rounded-full {
+.w3-stack .w3-tool[data-tool='skills'] button > span.rounded-full {
   background: #fb5c3c;
   color: #fff;
   font-size: 11.5px;
@@ -982,7 +1022,7 @@ html.voxel-style
   height: 8px;
   border-radius: 50%;
   background: #fb5c3c;
-  box-shadow: 0 0 0 2px rgba(30, 28, 90, 0.95);
+  box-shadow: 0 0 0 2px var(--w3c-dot-ring);
 }
 .w3-composer .trigger-label-short {
   display: none;
@@ -1001,6 +1041,14 @@ html.voxel-style
     display: flex;
   }
 }
+/* A wider box whose labels still do not fit on one row (measured by
+   components/home/home-composer.tsx) folds the same way. */
+.w3-composer[data-fold] .w3-tool--fold {
+  display: none;
+}
+.w3-composer[data-fold] .w3-tool--more {
+  display: flex;
+}
 /* Phones: quiet icon buttons with short labels under them, a compact Create.
    (The selectors carry .w3-composer so they outrank the chip rules above and
    the Create rules below.) */
@@ -1018,8 +1066,8 @@ html.voxel-style
   .w3-composer .w3-tool {
     flex: none;
   }
-  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button,
-  html.voxel-style
+  .w3-stack .w3-composer .w3-tool:not(.w3-tool--mic) button,
+  html:root
     .w3-composer
     .w3-tool[data-tool='curriculum']
     > button[data-testid='curriculum-lesson-launcher'] {
@@ -1034,17 +1082,17 @@ html.voxel-style
     background: none !important;
     font-size: 11.5px;
     font-weight: 700;
-    color: #e6e2ff !important;
+    color: var(--w3c-phone-ink) !important;
   }
-  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button:hover:not(:disabled),
-  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button:active:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1) !important;
+  .w3-stack .w3-composer .w3-tool:not(.w3-tool--mic) button:hover:not(:disabled),
+  .w3-stack .w3-composer .w3-tool:not(.w3-tool--mic) button:active:not(:disabled) {
+    background: var(--w3c-phone-hover) !important;
     transform: none;
   }
-  .w3-ui .w3-composer .w3-tool--icon button[data-testid='course-material-pill'] {
-    color: #ffc7b4 !important;
+  .w3-stack .w3-composer .w3-tool--icon button[data-testid='course-material-pill'] {
+    color: var(--w3c-pill-ink) !important;
   }
-  .w3-ui .w3-composer .w3-tool:not(.w3-tool--mic) button svg {
+  .w3-stack .w3-composer .w3-tool:not(.w3-tool--mic) button svg {
     width: 21px;
     height: 21px;
   }
@@ -1054,7 +1102,7 @@ html.voxel-style
   .w3-composer .trigger-label-short {
     display: inline;
   }
-  .w3-ui .w3-composer .w3-tool--mic button {
+  .w3-stack .w3-composer .w3-tool--mic button {
     width: 44px;
     height: 44px;
   }
@@ -1062,37 +1110,37 @@ html.voxel-style
     top: 4px;
     inset-inline-end: 10px;
   }
-  .w3-ui .w3-composer .w3-cta {
+  .w3-stack .w3-composer .w3-cta {
     height: 48px;
     padding: 0 12px 1px 10px;
     gap: 5px;
     font-size: 16px;
   }
-  .w3-ui .w3-composer .w3-cta svg {
+  .w3-stack .w3-composer .w3-cta svg {
     width: 20px;
     height: 20px;
   }
-  .w3-ui .w3-composer .w3-cta-long {
+  .w3-stack .w3-composer .w3-cta-long {
     display: none;
   }
-  .w3-ui .w3-composer .w3-cta-short {
+  .w3-stack .w3-composer .w3-cta-short {
     display: inline;
   }
 }
 /* The narrowest boxes (a 320px phone): Create is a round button, its name in
    its label. */
 @container (max-width: 276px) {
-  .w3-ui .w3-composer .w3-cta {
+  .w3-stack .w3-composer .w3-cta {
     width: 48px;
     padding: 0;
   }
-  .w3-ui .w3-composer .w3-cta-short {
+  .w3-stack .w3-composer .w3-cta-short {
     display: none;
   }
 }
 
 /* Create: the box's one primary action, at the end of its toolbar. */
-.w3-ui .w3-cta {
+.w3-stack .w3-cta {
   position: relative;
   flex: none;
   height: 56px;
@@ -1118,7 +1166,7 @@ html.voxel-style
   /* not the filter: the disabled hue-rotate would pass through green */
   transition: transform 0.2s;
 }
-.w3-ui .w3-cta::before {
+.w3-stack .w3-cta::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1129,20 +1177,20 @@ html.voxel-style
   transform: skewX(-20deg);
   animation: w3-shine 4.2s ease-in-out infinite;
 }
-.w3-ui .w3-cta span {
+.w3-stack .w3-cta span {
   position: relative;
 }
-.w3-ui .w3-cta-short {
+.w3-stack .w3-cta-short {
   display: none;
 }
-.w3-ui .w3-cta:hover {
+.w3-stack .w3-cta:hover {
   transform: translateY(-2px) scale(1.03);
 }
-.w3-ui .w3-cta:focus-visible {
-  outline: 2.5px solid #fff;
+.w3-stack .w3-cta:focus-visible {
+  outline: 2.5px solid var(--w3c-focus);
   outline-offset: 3px;
 }
-.w3-ui .w3-cta svg {
+.w3-stack .w3-cta svg {
   position: relative;
   width: 24px;
   height: 24px;
@@ -1153,20 +1201,20 @@ html.voxel-style
   stroke-linejoin: round;
   transition: transform 0.25s;
 }
-html[dir='rtl'] .w3-ui .w3-cta svg {
+html[dir='rtl'] .w3-stack .w3-cta svg {
   transform: scaleX(-1);
 }
-.w3-ui .w3-cta:hover svg {
+.w3-stack .w3-cta:hover svg {
   transform: translateX(4px);
 }
-html[dir='rtl'] .w3-ui .w3-cta:hover svg {
+html[dir='rtl'] .w3-stack .w3-cta:hover svg {
   transform: scaleX(-1) translateX(4px);
 }
-.w3-ui .w3-cta .w3-cta-spinner {
+.w3-stack .w3-cta .w3-cta-spinner {
   animation: w3-spin 1s linear infinite;
   transform: none;
 }
-.w3-ui .w3-cta[aria-disabled='true'] {
+.w3-stack .w3-cta[aria-disabled='true'] {
   /* The coral is turned to a muted night indigo (hue-rotate keeps the white
      label white): reads "not yet" without looking broken. */
   filter: hue-rotate(236deg) saturate(0.42) brightness(0.86);
@@ -1174,16 +1222,16 @@ html[dir='rtl'] .w3-ui .w3-cta:hover svg {
   cursor: not-allowed;
   animation: none;
 }
-.w3-ui .w3-cta[aria-disabled='true']::before {
+.w3-stack .w3-cta[aria-disabled='true']::before {
   display: none;
 }
-.w3-ui .w3-cta[aria-disabled='true']:hover {
+.w3-stack .w3-cta[aria-disabled='true']:hover {
   transform: none;
 }
-.w3-ui .w3-cta[aria-disabled='true']:hover svg {
+.w3-stack .w3-cta[aria-disabled='true']:hover svg {
   transform: none;
 }
-html[dir='rtl'] .w3-ui .w3-cta[aria-disabled='true']:hover svg {
+html[dir='rtl'] .w3-stack .w3-cta[aria-disabled='true']:hover svg {
   transform: scaleX(-1);
 }
 
@@ -1766,11 +1814,12 @@ html.voxel-style .voxel-page .aurora-brand {
 }
 
 /* Phones: pickers open as bottom sheets (the home's popovers; the library
-   and the curriculum are full dialogs already). */
+   and the curriculum are full dialogs already), in both styles. */
 @media (max-width: 767px) {
-  html.voxel-style:has(.w3-composer) [data-radix-popper-content-wrapper]:has(> [role='dialog']) {
+  html:root:has(.w3-composer) [data-radix-popper-content-wrapper]:has(> [role='dialog']) {
     top: auto !important;
-    bottom: 0 !important;
+    /* above the on-screen keyboard (--w3-kb, set by the composer) */
+    bottom: var(--w3-kb, 0px) !important;
     left: 0 !important;
     right: 0 !important;
     transform: none !important;
@@ -1778,15 +1827,21 @@ html.voxel-style .voxel-page .aurora-brand {
     min-width: 0 !important;
     width: 100% !important;
   }
-  html.voxel-style:has(.w3-composer)
+  html:root:has(.w3-composer)
     [data-radix-popper-content-wrapper]:has(> [role='dialog'])
     > [role='dialog'] {
     width: 100% !important;
     max-width: none !important;
-    max-height: min(78dvh, 620px) !important;
+    max-height: min(78dvh, 620px, calc(100dvh - var(--w3-kb, 0px) - 12px)) !important;
     overflow-y: auto;
     border-radius: 26px 26px 0 0 !important;
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  /* 16px and up: iOS does not zoom into a picker's search field */
+  html:root:has(.w3-composer)
+    [data-radix-popper-content-wrapper]:has(> [role='dialog'])
+    :is(input:not([type='checkbox']):not([type='radio']), textarea) {
+    font-size: 16px !important;
   }
 }
 
@@ -1804,7 +1859,7 @@ html.voxel-style .w3-sheet {
   padding: 10px 20px 12px;
   gap: 4px;
   text-align: start;
-  border-bottom: 1px solid rgba(170, 164, 240, 0.18);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
 }
 .w3-sheet-grip {
   align-self: center;
@@ -1812,7 +1867,7 @@ html.voxel-style .w3-sheet {
   height: 4px;
   margin-bottom: 8px;
   border-radius: 2px;
-  background: rgba(220, 214, 255, 0.35);
+  background: color-mix(in srgb, currentColor 32%, transparent);
 }
 .w3-sheet-title {
   font-size: 17px;
@@ -1822,7 +1877,7 @@ html.voxel-style .w3-sheet {
 .w3-sheet-desc {
   font-size: 14px;
   line-height: 1.6;
-  color: rgba(225, 220, 255, 0.75);
+  color: color-mix(in srgb, currentColor 75%, transparent);
 }
 .w3-sheet-close {
   position: absolute;
@@ -1833,10 +1888,10 @@ html.voxel-style .w3-sheet {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: rgba(236, 232, 255, 0.8);
+  color: color-mix(in srgb, currentColor 80%, transparent);
 }
 .w3-sheet-close:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .w3-sheet-close svg {
   width: 20px;
@@ -1861,11 +1916,11 @@ html.voxel-style .w3-sheet {
   color: inherit;
 }
 .w3-sheet-row:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, currentColor 7%, transparent);
 }
 .w3-sheet-row:focus-visible,
 .w3-sheet-close:focus-visible {
-  outline: 2.5px solid #fff;
+  outline: 2.5px solid currentColor;
   outline-offset: -2px;
 }
 .w3-sheet-icon {
@@ -1895,7 +1950,7 @@ html.voxel-style .w3-sheet {
 }
 .w3-sheet-value {
   font-size: 13.5px;
-  color: rgba(225, 220, 255, 0.72);
+  color: color-mix(in srgb, currentColor 72%, transparent);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1910,18 +1965,18 @@ html.voxel-style .w3-sheet {
 /* Motion: the box keeps still for anyone who asked for less (the world
    behind it is a separate decision, see the note at the end). */
 @media (prefers-reduced-motion: reduce) {
-  .w3-ui .w3-cta,
-  .w3-ui .w3-cta::before,
+  .w3-stack .w3-cta,
+  .w3-stack .w3-cta::before,
   .w3-spark,
   .w3-spin {
     animation: none !important;
   }
-  .w3-ui .w3-cta:hover,
-  .w3-ui .w3-tool button:hover:not(:disabled),
+  .w3-stack .w3-cta:hover,
+  .w3-stack .w3-tool button:hover:not(:disabled),
   .w3-ui .w3-method:hover:not(:disabled) {
     transform: none !important;
   }
-  .w3-ui .w3-composer.w3-rise,
+  .w3-stack .w3-composer.w3-rise,
   .w3-ui .w3-methods.w3-rise {
     animation-duration: 0.01s;
     animation-delay: 0s;
@@ -1967,3 +2022,118 @@ html.voxel-style [data-radix-popper-content-wrapper]:has(> [role='dialog']) > * 
    embedded preview browsers and OS-level "animations off" all report it,
    which froze the world into a dead painting (components/voxel/
    world-scene.tsx keeps the same decision for its JS motion). */
+
+/* A picker opened from «المزيد» whose trigger is folded away has no box to
+   hang from: it sits in the middle of the window (phones keep the bottom
+   sheet above). components/home/home-composer.tsx sets the mark while it is
+   open. */
+@media (min-width: 768px) {
+  html[data-composer-folded-picker] [data-radix-popper-content-wrapper]:has(> [role='dialog']) {
+    position: fixed !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    max-width: min(calc(100vw - 24px), 480px);
+  }
+}
+
+/* ====================== the Aurora skin of the prompt box ======================
+   The Aurora hero hosts the same composer (data-variant="aurora"): same
+   structure and sizes, the app's own light/dark panel instead of the night
+   glass. */
+.aurora-hero .aurora-stack {
+  width: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+}
+.w3-composer[data-variant='aurora'] {
+  --w3c-ink: var(--aurora-ink-soft);
+  --w3c-ink-strong: var(--aurora-ink);
+  --w3c-ink-soft: var(--aurora-ink-faint);
+  --w3c-hint: var(--aurora-ink-soft);
+  --w3c-hint-lead: var(--aurora-ink-faint);
+  --w3c-caret: var(--aurora-violet);
+  --w3c-chip-bg: color-mix(in oklab, var(--aurora-ink) 4%, transparent);
+  --w3c-chip-hover: var(--aurora-hover);
+  --w3c-chip-line: var(--aurora-line-strong);
+  --w3c-token-bg: color-mix(in oklab, var(--aurora-violet) 7%, transparent);
+  --w3c-token-line: color-mix(in oklab, var(--aurora-violet) 24%, transparent);
+  --w3c-token-hover: var(--aurora-hover);
+  --w3c-token-meta: var(--aurora-coral);
+  --w3c-method-base: var(--aurora-bg);
+  --w3c-warm-ink: var(--aurora-coral);
+  --w3c-warm-bg: color-mix(in oklab, var(--aurora-coral) 9%, transparent);
+  --w3c-warm-line: color-mix(in oklab, var(--aurora-coral) 60%, transparent);
+  --w3c-pill-ink: var(--aurora-coral);
+  --w3c-phone-ink: var(--aurora-ink-soft);
+  --w3c-phone-hover: var(--aurora-hover);
+  --w3c-focus: var(--aurora-violet);
+  --w3c-dot-ring: var(--aurora-bg);
+  --w3c-scrollbar: var(--aurora-line-strong);
+  border: 1px solid var(--aurora-line);
+  background: var(--aurora-panel);
+  box-shadow: var(--aurora-shadow);
+  backdrop-filter: blur(24px) saturate(1.25);
+  border-radius: 32px;
+}
+.w3-composer[data-variant='aurora']:focus-within {
+  border-color: color-mix(in oklab, var(--aurora-violet) 52%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--aurora-violet) 13%, transparent),
+    var(--aurora-shadow);
+}
+.w3-composer[data-variant='aurora']:has(#w3-prompt:focus-visible) {
+  outline-color: color-mix(in oklab, var(--aurora-violet) 60%, transparent);
+}
+.w3-composer[data-variant='aurora'] .w3-spark {
+  color: var(--aurora-violet);
+  filter: none;
+  opacity: 0.55;
+}
+.w3-composer[data-variant='aurora'] .w3-field textarea {
+  font-weight: 500;
+}
+.w3-composer[data-variant='aurora'] .w3-hints p {
+  font-weight: 400;
+}
+/* Aurora has no methods bar under the box: the methods ride the token row at
+   every width, the library's trigger first. */
+.w3-composer[data-variant='aurora'] .w3-tokens[data-empty] {
+  display: block;
+}
+.w3-composer[data-variant='aurora'] .w3-token--method,
+.w3-composer[data-variant='aurora'] .w3-token--methods-trigger {
+  display: inline-flex;
+}
+.w3-composer[data-variant='aurora'] .w3-tool--mic button[data-state='active'] {
+  color: #fff;
+}
+.w3-cta-hint[data-variant='aurora'] {
+  color: var(--aurora-ink-soft);
+  text-shadow: none;
+}
+.w3-error[data-variant='aurora'] {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  border-color: color-mix(in oklab, var(--destructive) 25%, transparent);
+  backdrop-filter: none;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .w3-composer[data-variant='aurora'] {
+    background: var(--aurora-panel);
+    border-radius: 28px;
+  }
+}
+/* the «المزيد» sheet: the app's dialog surface (it is portaled out of the
+   page, so it cannot read the Aurora tokens) */
+.w3-sheet[data-variant='aurora'] .w3-sheet-icon {
+  color: #e46455;
+  background: rgba(228, 100, 85, 0.1);
+}
+.dark .w3-sheet[data-variant='aurora'] .w3-sheet-icon {
+  color: #ff8172;
+  background: rgba(255, 129, 114, 0.12);
+}
+.w3-sheet[data-variant='aurora'] {
+  font-family: 'Cairo', system-ui, sans-serif;
+}

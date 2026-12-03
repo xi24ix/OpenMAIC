@@ -335,6 +335,52 @@
   @media (max-width: 340px) {
     .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+  /* Phone: the check bar is sticky at the bottom, so a multi-row shelf had its
+     lower rows hidden under it. One sideways-scrolling row (the next item peeks
+     in at the edge) is either wholly above the bar or wholly below the fold. */
+  @media (max-width: 759px) {
+    html { scroll-padding-bottom: 96px; }
+    .shelf {
+      display: flex; gap: 6px;
+      overflow-x: auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity; scroll-padding-inline: 2px;
+      margin-inline: -4px; padding: 2px 4px 6px;
+    }
+    .food { flex: 0 0 76px; min-height: 86px; scroll-snap-align: start; }
+    .food span { font-size: 14px; }
+    .shelf-head { margin-bottom: 6px; }
+  }
+  /* Short phone slot (a small iframe, a landscape phone): tighter box so the
+     shelf row reaches the screen sooner. */
+  @media (max-width: 759px) and (max-height: 720px) {
+    .lunchbox { margin-top: 18px; }
+    .lb-handle { top: -20px; height: 24px; width: 80px; margin-inline-start: -40px; border-width: 5px; }
+    .slot { min-height: 64px; }
+    .slot .plus { width: 20px; height: 20px; }
+    .slot .hint { font-size: 14px; }
+    .slot.filled svg.art { width: 28px; height: 28px; }
+  }
+  /* Very short slot (~520 px iframe): drop the shelf heading (the check bar's
+     first line already says to start from the shelf) and tighten everything so
+     the shelf row clears the bar without scrolling. */
+  @media (max-width: 759px) and (max-height: 600px) {
+    #app { gap: 8px; padding-top: 6px; }
+    #hud { padding: 4px 10px; }
+    #scenario { padding: 6px 10px; }
+    #scn-title { font-size: 16px; }
+    #scn-text { font-size: 15px; line-height: 1.4; }
+    #stage { gap: 8px; }
+    .lunchbox { padding: 8px; }
+    .slots { gap: 6px; }
+    .slot { min-height: 54px; padding: 4px; }
+    .slot.filled svg.art { display: none; }   /* the slot colour already shows the group */
+    .shelf-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #shelf-side { padding: 8px; }
+    .food { min-height: 74px; padding: 4px 2px; gap: 2px; }
+    .food svg { width: 34px; height: 34px; }
+    #foot { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    #feedback { font-size: 14px; min-height: 2.8em; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }

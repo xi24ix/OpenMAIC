@@ -47,8 +47,8 @@ beforeEach(() => {
   useSettingsStore.setState({ agentMode: 'auto', presetAgentChoice: [] });
   toastError.mockClear();
   toastSuccess.mockClear();
-  // The composer under test (`home-requirement` / `home-generate`) is the Aurora
-  // style's; the fork's default voxel style renders its own hero instead.
+  // The Aurora style hosts the same prompt box as the voxel hero
+  // (components/home/home-composer.tsx) without the WebGL world around it.
   localStorage.setItem('styleTheme', 'aurora');
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
@@ -100,9 +100,10 @@ it.each([false, true])(
       );
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const enter = document.querySelector<HTMLButtonElement>('[data-testid="home-generate"]')!;
+    // Create stays focusable while it is not lit (it says why instead).
+    const enter = document.querySelector<HTMLButtonElement>('[data-testid="home-create"]')!;
     expect(enter).not.toBeNull();
-    expect(enter.disabled).toBe(!configured);
+    expect(enter.getAttribute('aria-disabled')).toBe(String(!configured));
     const setup = [...document.querySelectorAll('button')].filter((button) =>
       button.textContent?.includes('toolbar.configureProvider'),
     );

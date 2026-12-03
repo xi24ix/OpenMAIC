@@ -5,7 +5,6 @@ import type { ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ArrowUp,
   Check,
   ChevronDown,
   ChevronRight,
@@ -25,7 +24,6 @@ import {
   Atom,
   X,
   Presentation,
-  Loader2,
   Pickaxe,
 } from 'lucide-react';
 import { useI18n } from '@/lib/hooks/use-i18n';
@@ -35,6 +33,7 @@ import { AlostadLogo } from '@/components/brand/alostad-logo';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { useStyleTheme } from '@/lib/hooks/use-style-theme';
 import { VoxelHero } from '@/components/home/voxel-hero';
+import { HomeComposer } from '@/components/home/home-composer';
 import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
 import {
   ALOSTAD_DEVELOPER_NAME,
@@ -58,10 +57,7 @@ import { cn } from '@/lib/utils';
 import { SettingsDialog } from '@/components/settings';
 import { GenerationToolbar } from '@/components/generation/generation-toolbar';
 import { SkillPicker, type GenerationSkill } from '@/components/generation/skill-picker';
-import {
-  LessonMethodChips,
-  LessonMethodsButton,
-} from '@/components/generation/lesson-methods-library';
+import { LessonMethodsButton } from '@/components/generation/lesson-methods-library';
 import { useLessonMethods } from '@/lib/lesson-methods/use-lesson-methods';
 import { CurriculumLessonPicker } from '@/components/curriculum/curriculum-lesson-picker';
 import {
@@ -295,7 +291,6 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -734,32 +729,9 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
     }
   };
 
-  // One toolbar element for both hero styles (only one hero is mounted).
+  // The prompt box (both styles) keeps the attach trigger one fixed shape and
+  // lists the attached materials as tokens of its own.
   const generationToolbar = (
-    <GenerationToolbar
-      courseMaterials={courseMaterials.materials}
-      onCourseMaterialsAdd={(files) => void addCourseMaterials(files)}
-      onCourseMaterialRemove={removeCourseMaterial}
-      onCourseMaterialRetry={(id) => {
-        if (!preparingGenerate) courseMaterials.retry(id);
-      }}
-      onCourseMaterialPages={(id, pages) => {
-        if (!preparingGenerate) courseMaterials.selectPages(id, pages);
-      }}
-      onPdfError={setMaterialNotice}
-      materialNotice={materialNotice}
-      onMaterialClose={clearMaterialNotice}
-      materialsLocked={preparingGenerate}
-      onSettingsOpen={(section) => {
-        setSettingsSection(section);
-        setSettingsOpen(true);
-      }}
-    />
-  );
-
-  // The voxel prompt box keeps the attach trigger one fixed shape and lists the
-  // attached materials as tokens of its own.
-  const voxelGenerationToolbar = (
     <GenerationToolbar
       courseMaterials={courseMaterials.materials}
       onCourseMaterialsAdd={(files) => void addCourseMaterials(files)}
@@ -806,6 +778,69 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       triggerLabel={triggerLabel}
     />
   );
+
+  // The prompt box's controls and state, the same for both hero styles
+  // (components/home/home-composer.tsx).
+  const composerProps = {
+    requirement: form.requirement,
+    onRequirementChange: (value: string) => updateForm('requirement', value),
+    onKeyDown: handleKeyDown,
+    canGenerate,
+    preparing: preparingGenerate,
+    onGenerate: () => void handleGenerate(),
+    error,
+    disabledReason: createDisabledReason,
+    toolbarSlot: generationToolbar,
+    learnerSlot: (
+      <LearnerOptionsButton
+        value={learner}
+        onChange={updateLearner}
+        disabled={preparingGenerate}
+        triggerLabel={t('home.chipControls')}
+      />
+    ),
+    skillsSlot: (
+      <SkillPicker
+        value={selectedSkills}
+        onChange={setSelectedSkills}
+        disabled={preparingGenerate}
+        triggerLabel={t('home.chipLessonHelp')}
+      />
+    ),
+    speechSlot: (
+      <SpeechButton
+        size="md"
+        onTranscription={(text) => {
+          setForm((prev) => {
+            const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
+            return { ...prev, requirement: next };
+          });
+        }}
+      />
+    ),
+    curriculumSlot: (
+      <CurriculumLessonPicker
+        disabled={preparingGenerate}
+        triggerLabel={t('home.chipUploadClass')}
+        triggerShortLabel={t('home.composer.curriculumShort')}
+        onGenerate={handleCurriculumGenerate}
+      />
+    ),
+    methods: lessonMethods.methods,
+    onToggleMethod: lessonMethods.toggle,
+    methodsTokenSlot: methodsLibraryButton(t('lessonMethods.trigger')),
+    methodsDisabled: preparingGenerate,
+    skills: selectedSkills.map((skill) => ({
+      id: skill.id,
+      label: skill.title ?? skill.name,
+    })),
+    onRemoveSkill: (id: string) =>
+      setSelectedSkills((current) => current.filter((entry) => entry.id !== id)),
+    materials: courseMaterials.materials,
+    onRemoveMaterial: removeCourseMaterial,
+    materialsLocked: preparingGenerate,
+    learnerSummary: learnerOptionsSummary(learner, t),
+  } satisfies Omit<ComponentProps<typeof HomeComposer>, 'variant'>;
 
   return (
     <div
@@ -1025,69 +1060,12 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       {/* ═══ Hero section ═══
           Voxel style: the world's own hero (components/home/voxel-hero.tsx) —
           the 3d-final-ver design in design pixels, with the composer controls
-          as the design's chips. Aurora keeps the original hero. */}
+          as the design's chips. Aurora keeps its own heading around the same
+          prompt box. */}
       {styleTheme === 'voxel' ? (
         <VoxelHero
-          requirement={form.requirement}
-          onRequirementChange={(value) => updateForm('requirement', value)}
-          onKeyDown={handleKeyDown}
-          canGenerate={canGenerate}
-          preparing={preparingGenerate}
-          onGenerate={() => void handleGenerate()}
-          error={error}
-          disabledReason={createDisabledReason}
-          toolbarSlot={voxelGenerationToolbar}
-          learnerSlot={
-            <LearnerOptionsButton
-              value={learner}
-              onChange={updateLearner}
-              disabled={preparingGenerate}
-              triggerLabel={t('home.chipControls')}
-            />
-          }
-          skillsSlot={
-            <SkillPicker
-              value={selectedSkills}
-              onChange={setSelectedSkills}
-              disabled={preparingGenerate}
-              triggerLabel={t('home.chipLessonHelp')}
-            />
-          }
-          speechSlot={
-            <SpeechButton
-              size="md"
-              onTranscription={(text) => {
-                setForm((prev) => {
-                  const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
-                  return { ...prev, requirement: next };
-                });
-              }}
-            />
-          }
-          curriculumSlot={
-            <CurriculumLessonPicker
-              disabled={preparingGenerate}
-              triggerLabel={t('home.chipUploadClass')}
-              triggerShortLabel={t('home.composer.curriculumShort')}
-              onGenerate={handleCurriculumGenerate}
-            />
-          }
-          methods={lessonMethods.methods}
-          onToggleMethod={lessonMethods.toggle}
+          {...composerProps}
           methodsLibrarySlot={methodsLibraryButton(t('lessonMethods.barOpen'))}
-          methodsTokenSlot={methodsLibraryButton(t('lessonMethods.trigger'))}
-          methodsDisabled={preparingGenerate}
-          skills={selectedSkills.map((skill) => ({
-            id: skill.id,
-            label: skill.title ?? skill.name,
-          }))}
-          onRemoveSkill={(id) =>
-            setSelectedSkills((current) => current.filter((entry) => entry.id !== id))
-          }
-          materials={courseMaterials.materials}
-          onRemoveMaterial={removeCourseMaterial}
-          materialsLocked={preparingGenerate}
-          learnerSummary={learnerOptionsSummary(learner, t)}
           onOpenChat={embedded ? onOpenChat : undefined}
         />
       ) : (
@@ -1104,130 +1082,16 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
 
         <h1 className="aurora-hero-title">{t('home.slogan')}</h1>
 
-        {/* ── Unified input area ── */}
+        {/* ── The prompt box: the same composer as the voxel hero, in the
+            Aurora skin (components/home/home-composer.tsx) ── */}
         <div
           className={cn(
-            'w-full flex justify-center',
+            'w3-stack aurora-stack w-full',
             heroEnter('fade-in zoom-in-97 duration-300 delay-350'),
           )}
         >
-          <div className="aurora-composer w-full max-w-[820px]">
-            {/* Textarea */}
-            <textarea
-              ref={textareaRef}
-              data-testid="home-requirement"
-              placeholder={t('upload.requirementPlaceholder')}
-              className="w-full resize-none border-0 bg-transparent px-4 pt-4 pb-2 text-[13px] leading-relaxed placeholder:text-muted-foreground/40 focus:outline-none min-h-[140px] max-h-[300px]"
-              value={form.requirement}
-              onChange={(e) => updateForm('requirement', e.target.value)}
-              onKeyDown={handleKeyDown}
-              rows={4}
-            />
-
-            {selectedSkills.length > 0 && (
-              <div className="flex flex-wrap gap-1 px-4 pb-2">
-                {selectedSkills.map((skill) => (
-                  <span
-                    key={skill.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/8 px-2 py-0.5 text-[10px] text-primary"
-                  >
-                    <Sparkles className="size-3" />
-                    {skill.title ?? skill.name}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedSkills((current) =>
-                          current.filter((entry) => entry.id !== skill.id),
-                        )
-                      }
-                      disabled={preparingGenerate}
-                      className="rounded-full p-0.5 hover:bg-primary/15 disabled:opacity-40"
-                      aria-label={t('toolbar.removeSkill', { name: skill.title ?? skill.name })}
-                    >
-                      <X className="size-2.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <LessonMethodChips
-              methods={lessonMethods.methods}
-              onRemove={lessonMethods.toggle}
-              className="px-4 pb-2"
-            />
-
-            {/* Toolbar row */}
-            <div className="aurora-composer-actions px-3 pb-3 flex flex-wrap items-end gap-2">
-              <div className="aurora-composer-tools-wrap flex-1 min-w-0">
-                {generationToolbar}
-              </div>
-
-              {methodsLibraryButton()}
-
-              <SkillPicker
-                value={selectedSkills}
-                onChange={setSelectedSkills}
-                disabled={preparingGenerate}
-              />
-
-              {/* Learner & teaching style: who the lesson serves, support
-                  needs, and which style leads (classic / interactive / game /
-                  animation). Folds the old interactive toggle into one
-                  control; the run input carries the picks to every step. */}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <LearnerOptionsButton
-                    value={learner}
-                    onChange={updateLearner}
-                    disabled={preparingGenerate}
-                  />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="text-xs">
-                  {t('composerLearner.trigger')}
-                </TooltipContent>
-              </Tooltip>
-
-              {/* Voice input */}
-              <SpeechButton
-                size="md"
-                onTranscription={(text) => {
-                  setForm((prev) => {
-                    const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
-                    return { ...prev, requirement: next };
-                  });
-                }}
-              />
-
-              {/* Send button */}
-              <button
-                data-testid="home-generate"
-                onClick={() => void handleGenerate()}
-                disabled={!canGenerate || preparingGenerate}
-                className={cn(
-                  'home-send shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
-                  canGenerate && !preparingGenerate
-                    ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
-                    : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
-                )}
-              >
-                <span className="text-xs font-medium">
-                  {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
-                </span>
-                {preparingGenerate ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <ArrowUp className="size-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
+          <HomeComposer variant="aurora" {...composerProps} />
         </div>
-
-        <CurriculumLessonPicker
-          disabled={preparingGenerate}
-          onGenerate={handleCurriculumGenerate}
-        />
 
         {showVocationalTestUi && (
           <motion.div
@@ -1277,19 +1141,6 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
           </motion.div>
         )}
 
-        {/* ── Error ── */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="home-error mt-3 w-full p-3 bg-destructive/10 border border-destructive/20 rounded-lg"
-            >
-              <p className="text-sm text-destructive">{error}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
       )}
 
