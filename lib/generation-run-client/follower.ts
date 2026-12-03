@@ -92,6 +92,8 @@ export function mergeSnapshotView(current: RunView | null, snapshot: RunSnapshot
     skippedScenes: current.skippedScenes,
     generatedAgents: next.generatedAgents ?? current.generatedAgents,
     streamingOutlines: next.outline ? next.streamingOutlines : current.streamingOutlines,
+    courseTitle: next.courseTitle ?? current.courseTitle,
+    outlineStarted: next.outlineStarted || current.outlineStarted,
     stepStartedSeq: current.stepStartedSeq,
     seq: Math.max(next.seq, current.seq),
   };

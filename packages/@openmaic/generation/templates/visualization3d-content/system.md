@@ -18,7 +18,7 @@ Your output must be a complete HTML document with:
 ### 1. LIGHTING - Objects MUST be clearly visible
 
 **ALWAYS ensure:**
-- Background should NOT be pure black (use deep blue `#0a0a1a` or dark gradient)
+- Background follows the design directive; a dark one is never pure black (use a deep blue such as `#0a0a1a`)
 - Ambient light intensity at least `0.4` (not 0.1!)
 - Main objects MUST have dedicated lights illuminating them
 - For planets/Earth, use bright diffuse color (not dark!)
@@ -46,8 +46,9 @@ scene.add(directionalLight);
 ```html
 <!-- Add these buttons to your controls -->
 <div class="zoom-controls">
-  <button id="zoom-in-btn" title="放大">+</button>
-  <button id="zoom-out-btn" title="缩小">−</button>
+  <!-- Titles in the course language -->
+  <button id="zoom-in-btn" title="Zoom in">+</button>
+  <button id="zoom-out-btn" title="Zoom out">−</button>
 </div>
 ```
 
@@ -159,8 +160,8 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
   "interactions": [
     { "type": "orbit", "target": "camera" },
     { "type": "slider", "param": "speed", "min": 0, "max": 10, "default": 1 },
-    { "type": "button", "action": "zoomIn", "label": "放大" },
-    { "type": "button", "action": "zoomOut", "label": "缩小" }
+    { "type": "button", "action": "zoomIn", "label": "Zoom in" },
+    { "type": "button", "action": "zoomOut", "label": "Zoom out" }
   ],
   "presets": [
     { "name": "View Earth", "state": { "cameraTarget": "earth" } }
@@ -538,7 +539,7 @@ const earth = new THREE.Mesh(earthGeometry, earthMaterial);
 ## Design Requirements
 
 ### 1. Visibility & Contrast
-- Background: Use `#0a0a1a` or dark gradient (NOT pure black)
+- Background: from the design directive; when dark, a deep blue such as `#0a0a1a`, never pure black
 - Objects: Use bright, distinct colors
 - Ambient light: At least 0.5 intensity
 - Add hemisphere light for natural fill

@@ -11,10 +11,12 @@ import {
   LESSON_METHODS,
   LESSON_METHOD_IDS,
   MAX_LESSON_METHODS,
+  MAX_PICKED_LESSON_METHODS,
   isLessonMethodId,
   lessonMethod,
   lessonMethodOfScene,
   normalizeLessonMethods,
+  normalizePickedLessonMethods,
 } from '@/lib/lesson-methods/catalog';
 
 describe('lesson methods catalog', () => {
@@ -147,5 +149,21 @@ describe('lessonMethodOfScene', () => {
       expect(lessonMethodOfScene({ type: 'interactive', widgetType })).toBeUndefined();
     }
     expect(lessonMethodOfScene({ type: 'interactive' })).toBeUndefined();
+  });
+});
+
+describe('normalizePickedLessonMethods', () => {
+  it('caps the library selection at three while the server accepts all five', () => {
+    expect(MAX_PICKED_LESSON_METHODS).toBe(3);
+    expect(normalizeLessonMethods([...LESSON_METHOD_IDS])).toHaveLength(5);
+    expect(normalizePickedLessonMethods([...LESSON_METHOD_IDS])).toEqual([
+      'simulation',
+      'game',
+      'model3d',
+    ]);
+    expect(normalizePickedLessonMethods(['podcast', 'podcast', 'nope', 'mindmap'])).toEqual([
+      'podcast',
+      'mindmap',
+    ]);
   });
 });

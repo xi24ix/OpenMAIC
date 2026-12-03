@@ -20,7 +20,7 @@ Generate a self-contained HTML diagram with connected nodes.
 
 1. **SVG-based** with embedded JSON config
 2. **First node visible** on load
-3. **High contrast**: White nodes on dark background, light edge labels
+3. **High contrast** within the design directive's palette and background: nodes stand out, edge labels readable
 4. **Edges connect to node edges** (account for node dimensions and arrow offset)
 5. **Mobile**: Sidebar/panel collapsible, doesn't block diagram
 6. **No jitter**: Never apply a CSS `transform` to an element that already carries an SVG `transform` attribute
@@ -179,7 +179,6 @@ window.addEventListener('message', function(event) {
       if (revealEl && !targetNodeId(target)) {
         revealEl.removeAttribute('hidden'); // Works for HTML and SVG elements
         revealEl.classList.remove('hidden');
-        revealEl.style.display = '';
         revealEl.style.opacity = '1';
       }
       break;

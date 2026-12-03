@@ -19,9 +19,18 @@
  *  4. otherwise a scene is added right after a teaching slide ("teach, then
  *     do"), within the run's scene ceiling;
  *  5. and when neither is possible, the pick still wins over the spacing.
+ *
+ * Then every pick is enforced EXACTLY ONCE: a further copy of a picked method,
+ * or a library method nobody picked, becomes a teaching slide again (domain
+ * widgets such as a code lab stay). The closing quiz goes last, the podcast
+ * right after the opening slide, the mind map right before the quiz, and a
+ * teaching slide that can move separates two method scenes left back to back.
+ * The scene count never grows past the ceiling here.
  */
 import {
   LESSON_METHODS,
+  isLessonMethodId,
+  lessonMethodOfScene,
   normalizeLessonMethods,
   type LessonMethodId,
 } from '@/lib/lesson-methods/catalog';
@@ -261,5 +270,87 @@ export function ensureMethodCoverage(
     insertAt(at, id, source);
   }
 
+  // 6. Exactly once: a further copy of a picked method, or a library method
+  //    nobody picked, goes back to being the teaching slide it was planned
+  //    from (its title, description and key points stay).
+  const kept = new Set(placed.values());
+  result.forEach((outline, index) => {
+    if (!kept.has(index) && !outline.widgetOutline?.startPhase && lessonMethodOfScene(outline)) {
+      result[index] = asTeachingSlide(outline);
+    }
+  });
+
+  // 7. The lesson's slots: the closing quiz last, the podcast right after the
+  //    opening slide, the mind map as the recap before the quiz.
+  placeInSlots(result);
+  // 8. Teach, then do: a teaching slide that can move goes between two
+  //    method scenes that ended up back to back.
+  separateMethodScenes(result);
+
   return result.map((outline, index) => ({ ...outline, order: index }));
+}
+
+/** A scene's picked method once coverage tagged it, or undefined. */
+function taggedMethod(outline: SceneOutline | undefined): LessonMethodId | undefined {
+  if (outline?.type !== 'interactive') return undefined;
+  const tag = outline.widgetOutline?.lessonMethod;
+  return isLessonMethodId(tag) ? tag : undefined;
+}
+
+/** A library-method scene as the plain teaching slide it was planned from. */
+function asTeachingSlide(outline: SceneOutline): SceneOutline {
+  const {
+    widgetType: _widgetType,
+    widgetOutline: _widgetOutline,
+    interactiveConfig: _interactiveConfig,
+    quizConfig: _quizConfig,
+    ...rest
+  } = outline;
+  return { ...rest, type: 'slide' };
+}
+
+function move(list: SceneOutline[], from: number, to: number): void {
+  if (from === to) return;
+  const [scene] = list.splice(from, 1);
+  list.splice(to, 0, scene!);
+}
+
+function placeInSlots(list: SceneOutline[]): void {
+  const lastQuiz = list.findLastIndex((outline) => outline.type === 'quiz');
+  if (lastQuiz >= 0) move(list, lastQuiz, list.length - 1);
+  const podcast = list.findIndex((outline) => taggedMethod(outline) === 'podcast');
+  if (podcast >= 0 && podcast !== 1 && list.length > 2) move(list, podcast, 1);
+  const mindmap = list.findIndex((outline) => taggedMethod(outline) === 'mindmap');
+  if (mindmap >= 0 && list.length > 2) {
+    // Before the closing quiz; without one, before the closing scene (the
+    // lesson-mix guarantee appends the quiz after it).
+    move(list, mindmap, list.length - 2);
+  }
+}
+
+function isTeachingSlide(outline: SceneOutline | undefined): boolean {
+  return outline?.type === 'slide' && !outline.widgetType && !outline.widgetOutline?.startPhase;
+}
+
+function separateMethodScenes(list: SceneOutline[]): void {
+  const isMethod = (index: number) => taggedMethod(list[index]) !== undefined;
+  for (let guard = 0; guard < list.length; guard += 1) {
+    const pair = list.findIndex((_, index) => isMethod(index) && isMethod(index + 1));
+    if (pair < 0) return;
+    // Any teaching slide but the opening and the closing one whose leaving
+    // joins no two method scenes, nearest to the pair first.
+    const candidates = list
+      .map((_, index) => index)
+      .filter(
+        (index) =>
+          index >= 1 &&
+          index <= list.length - 2 &&
+          isTeachingSlide(list[index]) &&
+          !(isMethod(index - 1) && isMethod(index + 1)),
+      )
+      .sort((a, b) => Math.abs(a - pair) - Math.abs(b - pair));
+    const from = candidates[0];
+    if (from === undefined) return;
+    move(list, from, from < pair ? pair : pair + 1);
+  }
 }

@@ -19,6 +19,11 @@ import {
   normalizeLessonMethods,
   type LessonMethodId,
 } from '@/lib/lesson-methods/catalog';
+import {
+  LESSON_METHOD_SLOTS,
+  lessonShapeFor,
+  type LessonShapeScene,
+} from '@/lib/lesson-methods/shape';
 import type { SceneOutline } from '@/lib/types/generation';
 
 type WidgetOutline = NonNullable<SceneOutline['widgetOutline']>;
@@ -93,7 +98,7 @@ const PLANS: Record<LessonMethodId, LessonMethodPlan> = {
   podcast: {
     label: 'PODCAST DIALOGUE',
     outline:
-      'One scene that is a short audio conversation between the teacher and a curious student about the lesson’s central idea, opening with an everyday question. Good as the hook near the start or as the recap before the quiz.',
+      'One scene that is a short audio conversation between the teacher and a curious student about the lesson’s central idea, opening with an everyday question. It is the hook: it comes right after the opening slide.',
     outlineShape:
       '{"type":"interactive","widgetType":"podcast","widgetOutline":{"concept":"...","hook":"the everyday question the conversation opens with"}}',
     brief: [
@@ -106,7 +111,7 @@ const PLANS: Record<LessonMethodId, LessonMethodPlan> = {
   mindmap: {
     label: 'MIND MAP',
     outline:
-      'One scene that maps the whole lesson: the central concept with its main branches and their details, revealed branch by branch. Best as the review scene before the closing quiz.',
+      'One scene that maps the whole lesson: the central concept with its main branches and their details, revealed branch by branch. It is the recap, right before the closing quiz.',
     outlineShape:
       '{"type":"interactive","widgetType":"diagram","widgetOutline":{"diagramType":"mindmap","concept":"...","nodeCount":12}}',
     brief: [
@@ -173,56 +178,87 @@ export function withMethodBrief(outline: SceneOutline): SceneOutline {
 }
 
 /**
+ * The heading the directive opens with. The outline step reads it off the
+ * requirement to know that methods were picked (the template then drops its
+ * own widget quota): the directive rides the requirement text, see
+ * `runRequirements`.
+ */
+export const LESSON_METHODS_DIRECTIVE_HEADING =
+  '## Lesson Methods (picked by the teacher from the methods library)';
+
+/** Whether a requirement carries the method directive. */
+export function hasLessonMethodsDirective(requirement: string | undefined): boolean {
+  return !!requirement?.includes(LESSON_METHODS_DIRECTIVE_HEADING);
+}
+
+/** One line of the planned lesson, as the directive lists it. */
+function shapeLine(scene: LessonShapeScene): string {
+  switch (scene.kind) {
+    case 'hook':
+      return scene.teaches
+        ? 'Hook slide: one question from the learner’s own world and the lesson’s goals, then the one idea the next scene needs.'
+        : 'Hook slide: one question from the learner’s own world and the lesson’s goals.';
+    case 'teach':
+      return 'Teaching slide: the one idea the next scene needs.';
+    case 'recap':
+      return 'Recap slide: gathers the whole lesson.';
+    case 'quiz':
+      return 'Closing quiz: 3-4 short questions, each with an explanation. Always the LAST scene.';
+    case 'method': {
+      const role = { hook: ' (the hook conversation)', recap: ' (the recap)', do: '' }[
+        LESSON_METHOD_SLOTS[scene.method]
+      ];
+      return `${PLANS[scene.method].label}${role}.`;
+    }
+  }
+}
+
+/**
  * The teacher's method picks as one directive block for the outline model:
- * which scenes to plan, in which JSON shape, and how to arrange them. Empty
- * when no method was picked (the engine then keeps its own mix).
+ * the scene each method becomes (and its JSON shape), and the whole lesson
+ * scene by scene ({@link lessonShapeFor}). Empty when no method was picked
+ * (the engine then keeps its own mix).
  */
 export function lessonMethodsDirective(methods: readonly LessonMethodId[] | undefined): string {
   const picked = normalizeLessonMethods(methods ?? []);
   if (picked.length === 0) return '';
-  const lines = picked.map((id, index) => {
-    const plan = PLANS[id];
-    return `${index + 1}. ${plan.label} — ${plan.outline}\n   Outline shape: ${plan.outlineShape}`;
-  });
+  const lines = picked.map(
+    (id) =>
+      `- ${PLANS[id].label} — ${PLANS[id].outline}\n  Outline shape: ${PLANS[id].outlineShape}`,
+  );
+  const shape = lessonShapeFor(picked);
   const others = LESSON_METHODS.filter((method) => !picked.includes(method.id)).map(
     (method) => PLANS[method.id].label,
   );
   return [
     '',
     '',
-    '## Lesson Methods (picked by the teacher from the methods library)',
+    LESSON_METHODS_DIRECTIVE_HEADING,
     '',
-    `The teacher chose ${picked.length === 1 ? 'this method' : `these ${picked.length} methods`}. Plan the lesson so that EACH one appears as exactly one scene of its own:`,
+    picked.length === 1
+      ? 'The teacher picked this method. It MUST appear EXACTLY ONCE, as one scene of its own:'
+      : `The teacher picked these ${picked.length} methods. Each one MUST appear EXACTLY ONCE, as one scene of its own:`,
     '',
     ...lines,
     '',
-    `Lesson size: plan at least ${picked.length * 2 + 2} scenes — an opening slide, then for each method a short teaching slide followed by that method's scene, then the closing quiz. This overrides any smaller scene count suggested elsewhere, unless a hard scene limit is given.`,
+    `Plan this lesson of ${shape.length} scenes, in this order:`,
+    ...shape.map((scene, index) => `${index + 1}. ${shapeLine(scene)}`),
     '',
-    'Arrangement rules:',
-    '- Each picked method is ONE scene; never plan the same method twice, and never fold two methods into one scene.',
-    '- Teach before the learner does: a short teaching slide introduces the idea a method scene then lets the learner explore, play, inspect, hear or map.',
-    '- Never place two method scenes back to back when a teaching slide can sit between them; spread them across the lesson.',
-    '- Give every method scene a different part of the lesson, so no two scenes repeat the same content.',
-    '- Keep the closing quiz; the remaining scenes are teaching slides.',
+    'Rules:',
+    '- Never plan a picked method twice, and never fold two methods into one scene.',
     ...(others.length > 0
       ? [
-          `- Do not plan scenes in methods the teacher did not pick (${others.join(', ')}), nor any other interactive widget type, unless the lesson cannot be taught without it.`,
+          `- Plan no other method from the library (${others.join(', ')}): every other scene is a teaching slide or the quiz. A domain widget (such as a code lab) only when the subject cannot be taught without it.`,
         ]
       : []),
+    '- This overrides the template’s widget quota (its share of interactive scenes and its required simulation and game).',
+    '- If a hard scene limit is smaller, keep every method scene and the closing quiz, and drop teaching slides first.',
   ].join('\n');
 }
 
 /** The widget type a method's scene is generated as. */
-/**
- * The scenes a lesson needs to give every picked method its own scene with a
- * teaching slide before it: an opening slide, a slide + scene per method, and
- * the closing quiz. Callers that cap a run's scenes (the curriculum flow)
- * raise their cap to this.
- */
-export function scenesForMethods(count: number): number {
-  return count > 0 ? count * 2 + 2 : 0;
-}
-
 export function methodWidgetType(id: LessonMethodId): NonNullable<SceneOutline['widgetType']> {
   return lessonMethod(id).widgetType;
 }
+
+export { scenesForMethods } from '@/lib/lesson-methods/shape';

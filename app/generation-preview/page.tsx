@@ -42,6 +42,29 @@ import { StepVisualizer } from '@/components/generation/step-visualizers';
 
 const log = createLogger('GenerationPreview');
 
+/** m:ss (h:mm:ss past an hour), for the wait screen's elapsed time. */
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${minutes}:${seconds}`;
+}
+
+/** The time since `since` (ISO), ticking every second; null without one. */
+function useElapsed(since: string | null | undefined): string | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!since) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [since]);
+  const start = since ? Date.parse(since) : NaN;
+  return Number.isFinite(start) ? formatElapsed(now - start) : null;
+}
+
 /** The learner opened the outline review of this run (kept across a reload of the page). */
 function reviewIntentKey(runId: string): string {
   return `generationRunReviewIntent:${runId}`;
@@ -110,6 +133,7 @@ function GenerationPreviewContent() {
     : 0;
 
   const outlines = view ? visibleOutlines(view) : [];
+  const elapsed = useElapsed(view?.createdAt);
   const isOutlineStreaming =
     !!view && (view.state === 'preparing' || view.state === 'outlining') && !view.outline;
   // The run confirms its own outline at its deadline unless the learner holds it.
@@ -329,6 +353,29 @@ function GenerationPreviewContent() {
 
   const activeStep =
     steps.length > 0 ? steps[Math.min(currentStepIndex, steps.length - 1)] : ALL_STEPS[0];
+  // What the run is doing, said as it is: before the outline model writes
+  // anything the outline step is still preparing (the request's brief, the
+  // wait for the model's first words); once the outline is confirmed the
+  // classroom is being opened on the lesson's cover.
+  const preparingOutline =
+    activeStep.id === 'outline' &&
+    view.state === 'outlining' &&
+    !view.outline &&
+    !view.outlineStarted &&
+    !view.outlineRetrying;
+  const openingClassroom =
+    view.state === 'generating' && !!view.outline && !view.stageId && !paused;
+  const stepTitle = preparingOutline
+    ? t('generation.preparingBrief')
+    : openingClassroom
+      ? t('generation.openingClassroom')
+      : t(activeStep.title);
+  const stepDescription = preparingOutline
+    ? t('generation.preparingBriefDesc')
+    : openingClassroom
+      ? t('generation.openingClassroomDesc')
+      : t(activeStep.description);
+  const courseTitle = view.courseTitle ?? view.outline?.courseTitle ?? null;
 
   if (isReviewingOutlines) {
     const outlineStepIndex = Math.max(
@@ -436,6 +483,20 @@ function GenerationPreviewContent() {
       </motion.div>
 
       <div className="z-10 w-full max-w-lg space-y-8 flex flex-col items-center">
+        <AnimatePresence>
+          {courseTitle && !error && (
+            <motion.h1
+              key="course-title"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-2xl md:text-3xl font-bold tracking-tight text-balance px-2"
+              dir="auto"
+              data-testid="course-title"
+            >
+              {courseTitle}
+            </motion.h1>
+          )}
+        </AnimatePresence>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -500,21 +561,52 @@ function GenerationPreviewContent() {
               <div className="space-y-3 max-w-sm mx-auto">
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={error ? 'error' : activeStep.id}
+                    key={
+                      error
+                        ? 'error'
+                        : `${activeStep.id}:${preparingOutline ? 'prep' : openingClassroom ? 'open' : 'run'}`
+                    }
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-2"
                   >
                     <h2 className="text-2xl font-bold tracking-tight">
-                      {error ? t('generation.generationFailed') : t(activeStep.title)}
+                      {error ? t('generation.generationFailed') : stepTitle}
                     </h2>
                     <p className="text-muted-foreground text-base">
-                      {error ? error : statusMessage || t(activeStep.description)}
+                      {error ? error : statusMessage || stepDescription}
                     </p>
                   </motion.div>
                 </AnimatePresence>
               </div>
+
+              {/* The lesson plan as it streams: numbered titles, newest last */}
+              {!error && outlines.length > 0 && (
+                <div className="w-full max-w-sm mx-auto text-start" data-testid="outline-so-far">
+                  <p className="text-xs font-medium text-muted-foreground mb-2">
+                    {t('generation.outlineSoFar')}
+                  </p>
+                  <ol className="max-h-44 overflow-y-auto space-y-1.5 pe-1">
+                    <AnimatePresence initial={false}>
+                      {outlines.map((item, index) => (
+                        <motion.li
+                          key={item.id ?? index}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="flex items-start gap-2 text-sm leading-snug"
+                          dir="auto"
+                        >
+                          <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-[11px] font-semibold text-blue-600 dark:text-blue-300 tabular-nums">
+                            {index + 1}
+                          </span>
+                          <span className="text-foreground/90">{item.title}</span>
+                        </motion.li>
+                      ))}
+                    </AnimatePresence>
+                  </ol>
+                </div>
+              )}
             </div>
           </Card>
         </motion.div>
@@ -552,6 +644,14 @@ function GenerationPreviewContent() {
               >
                 <Sparkles className="size-3 animate-pulse" />
                 {t('generation.aiWorking')}
+                {elapsed && (
+                  <span
+                    className="normal-case tracking-normal tabular-nums text-muted-foreground/70"
+                    data-testid="generation-elapsed"
+                  >
+                    · {t('generation.elapsed', { time: elapsed })}
+                  </span>
+                )}
               </motion.div>
             ) : null}
           </AnimatePresence>

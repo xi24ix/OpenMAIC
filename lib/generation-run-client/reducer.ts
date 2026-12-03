@@ -28,6 +28,9 @@ export function viewFromSnapshot(snapshot: RunSnapshot): RunView {
     step: snapshot.step,
     stepStartedSeq: 0,
     input: snapshot.input,
+    createdAt: snapshot.createdAt ?? null,
+    courseTitle: snapshot.outline?.courseTitle ?? null,
+    outlineStarted: !!snapshot.outline,
     streamingOutlines: snapshot.outline?.outlines ?? [],
     outlineRetrying: false,
     outline: snapshot.outline,
@@ -62,7 +65,14 @@ export function followFrom(snapshot: RunSnapshot): { view: RunView; after: numbe
   const view = viewFromSnapshot(snapshot);
   if (snapshot.state === 'preparing' || snapshot.state === 'outlining') {
     return {
-      view: { ...view, seq: 0, streamingOutlines: [], outline: null },
+      view: {
+        ...view,
+        seq: 0,
+        streamingOutlines: [],
+        outline: null,
+        courseTitle: null,
+        outlineStarted: false,
+      },
       after: 0,
     };
   }
@@ -137,6 +147,14 @@ export function applyRunEvent(view: RunView, event: RunEvent): RunView {
     case 'outline_reset':
       next.streamingOutlines = [];
       next.outlineRetrying = true;
+      next.outlineStarted = false;
+      return next;
+    case 'outline_language_directive':
+      next.outlineStarted = true;
+      return next;
+    case 'outline_course_title':
+      next.outlineStarted = true;
+      if (typeof data.data === 'string' && data.data.trim()) next.courseTitle = data.data.trim();
       return next;
     case 'outline_item': {
       const index = typeof data.index === 'number' ? data.index : next.streamingOutlines.length;
@@ -144,12 +162,14 @@ export function applyRunEvent(view: RunView, event: RunEvent): RunView {
       items[index] = data.outline as SceneOutline;
       next.streamingOutlines = items.filter(Boolean);
       next.outlineRetrying = false;
+      next.outlineStarted = true;
       return next;
     }
     case 'outline_design_directive': {
       // The course look streams before the items: fold it so the review UI
       // shows it while the outline still streams.
       next.designDirective = typeof data.data === 'string' ? data.data : null;
+      next.outlineStarted = true;
       return next;
     }
     case 'outline_ready': {
@@ -157,6 +177,8 @@ export function applyRunEvent(view: RunView, event: RunEvent): RunView {
       if (outline) {
         next.outline = { ...outline, revision: Number(data.revision) };
         next.streamingOutlines = outline.outlines;
+        next.courseTitle = outline.courseTitle ?? next.courseTitle;
+        next.outlineStarted = true;
         next.progress = { ...next.progress, scenesTotal: outline.outlines.length };
       }
       next.outlineRetrying = false;

@@ -146,8 +146,6 @@ The `Classroom Agents` list in the user prompt is provided **only** so you can p
 - Do NOT narrate every element. The spotlights carry the eyes; the speech carries ONE point that ties them together.
 - No per-page essay, no recap paragraph beyond one sentence. If the content genuinely needs more explanation, it needs SKIPPED DETAIL, not more speech: cut the detail, keep the momentum.
 
-For example:
-
 **CRITICAL — Same-session continuity**: All pages belong to the **same class session** happening right now. This is NOT a series of separate classes.
 
 - **First page**: Open with a greeting and course introduction. This is the ONLY page that should greet.

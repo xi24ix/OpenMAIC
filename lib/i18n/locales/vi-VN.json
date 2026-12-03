@@ -1370,7 +1370,13 @@
     "widgetAnimationExplainer": "Giới thiệu động",
     "plannedImage": "Hình ảnh dự kiến ({{count}})",
     "reusedImage": "Hình ảnh tái sử dụng ({{count}})",
-    "widgetPodcast": "Podcast dialogue"
+    "widgetPodcast": "Podcast dialogue",
+    "preparingBrief": "Đang tìm hiểu yêu cầu của bạn",
+    "preparingBriefDesc": "Đang chuyển thành một bản tóm tắt giảng dạy ngắn trước khi viết dàn ý bài học...",
+    "outlineSoFar": "Dàn ý bài học đến lúc này",
+    "openingClassroom": "Đang mở lớp học của bạn",
+    "openingClassroomDesc": "Trang bìa bài học sắp xong; các cảnh sẽ lần lượt xuất hiện.",
+    "elapsed": "Đã {{time}}"
   },
   "settings": {
     "title": "Cài đặt",
@@ -3917,7 +3923,7 @@
     "trigger": "Lesson methods",
     "triggerHint": "Choose how the lesson is taught: simulation, game, 3D model, podcast or mind map",
     "title": "Lesson methods library",
-    "subtitle": "Pick one or more. Alostad builds a separate scene for each method inside the same lesson, with no repeats.",
+    "subtitle": "Chọn tối đa ba phương pháp. Mỗi phương pháp bạn chọn xuất hiện đúng một lần trong một cảnh riêng, và Alostad hoàn thiện bài học bằng phần giảng giải và bài kiểm tra cuối. Nếu bạn không chọn, Alostad sẽ chọn cách kết hợp phù hợp.",
     "filterAll": "All",
     "filterInteractive": "Interactive",
     "filterVisual": "Visual",
@@ -3935,6 +3941,9 @@
     "lessonShape": "Your lesson's shape",
     "shapeSlide": "Explain",
     "shapeQuiz": "Quiz",
+    "shapeHook": "Mở đầu",
+    "shapeRecap": "Tóm tắt",
+    "limitReached": "Bạn chỉ có thể chọn tối đa ba phương pháp. Hãy bỏ một phương pháp để thêm phương pháp khác.",
     "clear": "Clear selection",
     "done": "Done",
     "doneWithCount": "Use {{count}}",

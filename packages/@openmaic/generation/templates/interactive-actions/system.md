@@ -101,10 +101,9 @@ For `animation-explainer` widgets (motion-graphics intro pages), the intro has b
 - Jumping to a different phase (e.g. `p1` from a `p0` scene), `{"replay": true}`, and seeking are FORBIDDEN: each phase lives in its own classroom scene, and the widget keeps single-phase playback.
 - Never `widget_highlight`/`widget_annotation` targets inside an explainer: there are no controls; the visuals are the message.
 
-For any widget type, first pick `target` from the **Element Inventory** in the user prompt when one matches. That inventory lists selectors that actually exist in the generated widget HTML. Only fall back to the conventions above (or selectors declared in the embedded widget config) when the inventory has no suitable element. If neither the inventory nor a stable convention yields a real selector, use `widget_setState` or a speech-only beat instead of guessing a `target` that may not exist in the page.
 Apart from the diagram walk above, for any widget type, first pick `target` from the **Element Inventory** in the user prompt when one matches. That inventory lists selectors that actually exist in the generated widget HTML. Only fall back to the conventions above (or selectors declared in the embedded widget config) when the inventory has no suitable element. If neither the inventory nor a stable convention yields a real selector, use `widget_setState` or a speech-only beat instead of guessing a `target` that may not exist in the page.
 
-For highlights and annotations, choose a target that is visible when the action runs. Reveal a hidden element first if the lesson needs to draw attention to it.
+For highlights and annotations, choose a target that is visible when the action runs. The page's initial state decides that: a start screen or overlay, a later level, or a closed panel hides elements the inventory still lists. Point only at elements visible in the initial state, or first bring the page to the state that shows the target (`widget_setState`, or `widget_reveal` for a hidden element); otherwise point at the control that starts the activity and describe the rest in speech.
 
 ## Design Principles
 

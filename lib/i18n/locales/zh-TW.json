@@ -1370,7 +1370,13 @@
     "widgetAnimationExplainer": "開場動畫",
     "plannedImage": "計劃生成圖片 ({{count}})",
     "reusedImage": "重複使用圖片 ({{count}})",
-    "widgetPodcast": "Podcast dialogue"
+    "widgetPodcast": "Podcast dialogue",
+    "preparingBrief": "正在理解你的需求",
+    "preparingBriefDesc": "先把需求整理成簡短的教學要點，再撰寫課程大綱...",
+    "outlineSoFar": "目前的課程大綱",
+    "openingClassroom": "正在開啟課堂",
+    "openingClassroomDesc": "課程封面馬上就好，各個場景會依序生成。",
+    "elapsed": "已用時 {{time}}"
   },
   "settings": {
     "title": "設定",
@@ -3917,7 +3923,7 @@
     "trigger": "Lesson methods",
     "triggerHint": "Choose how the lesson is taught: simulation, game, 3D model, podcast or mind map",
     "title": "Lesson methods library",
-    "subtitle": "Pick one or more. Alostad builds a separate scene for each method inside the same lesson, with no repeats.",
+    "subtitle": "最多選擇三種方法。每種選定的方法都會在獨立場景中出現一次，Alostad 會以講解和結尾測驗補全課程。若不選擇，Alostad 會自動搭配合適的組合。",
     "filterAll": "All",
     "filterInteractive": "Interactive",
     "filterVisual": "Visual",
@@ -3935,6 +3941,9 @@
     "lessonShape": "Your lesson's shape",
     "shapeSlide": "Explain",
     "shapeQuiz": "Quiz",
+    "shapeHook": "導入",
+    "shapeRecap": "總結",
+    "limitReached": "最多可選擇三種方法。請先移除一種再新增其他方法。",
     "clear": "Clear selection",
     "done": "Done",
     "doneWithCount": "Use {{count}}",

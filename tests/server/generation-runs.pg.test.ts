@@ -37,6 +37,7 @@ import { validateAppScene, validateAppStage } from '@/lib/document-store/validat
 import { createOwnerBoundDocumentStore } from '@/lib/persistence/owner-bound-document-store';
 import { getServerPersistenceProvider } from '@/lib/persistence/server-provider';
 import { stopAgentEventNotifyBus } from '@/lib/server/agent-runtime/event-notify-bus';
+import { COVER_SPEECH_PREFIX } from '@/lib/server/generation/run/cover';
 import { appendRunScene } from '@/lib/server/generation/run/document';
 import { executeGenerationRun } from '@/lib/server/generation/run/engine';
 import { runClaimedGenerationRun, startGenerationRunner } from '@/lib/server/generation/run/runner';
@@ -110,6 +111,11 @@ const GENERATED_AGENTS = [
     priority: 5,
   },
 ];
+
+/** The course's scenes without its cover (the outline's scenes, as the fakes write them). */
+function lessonScenes<T extends { id: string }>(document: { scenes: T[] }): T[] {
+  return document.scenes.filter((scene) => scene.id.startsWith('scene-'));
+}
 
 function slideScene(stageId: string, outline: SceneOutline): Scene {
   return {
@@ -616,41 +622,47 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       );
     }
 
-    it('waits holding no worker, and the run confirms it itself at its deadline', async () => {
+    /**
+     * A countdown run left waiting for its deadline, as runs from before a
+     * countdown outline confirmed itself at once were (the row as that commit
+     * left it).
+     */
+    async function waitingForDeadline() {
+      const { services } = fakeServices({ research: async () => null });
+      const run = await start(runInput({ outlineReview: 'wait' }));
+      expect(await drive(run.id, services)).toBe('waiting');
+      await pool.query(
+        `UPDATE generation_runs
+            SET input = jsonb_set(input, '{outlineReview}', '"countdown"'),
+                outline_auto_confirm_at = now() + interval '2500 milliseconds'
+          WHERE id = $1`,
+        [run.id],
+      );
+      return { run, services };
+    }
+
+    it('goes on at once in the outline commit when nobody held it, keeping its worker', async () => {
       const { services } = fakeServices({ research: async () => null });
       const run = await start(runInput({ outlineReview: 'countdown' }));
-      expect(await drive(run.id, services)).toBe('waiting');
-      const waiting = (await readGenerationRun(run.id, OWNER))!;
-      expect(waiting).toMatchObject({
-        state: 'awaiting_outline_confirmation',
-        leaseWorkerId: null,
-      });
-      const deadline = Date.parse(waiting.outlineAutoConfirmAt!);
-      expect(deadline - Date.parse(waiting.updatedAt)).toBeGreaterThan(2000);
-      expect(deadline - Date.parse(waiting.updatedAt)).toBeLessThanOrEqual(2600);
+      // One execution: no release for a deadline, no second claim.
+      expect(await drive(run.id, services)).toBe('completed');
       const events = await readGenerationRunEvents(run.id, 0);
-      expect(events.at(-1)).toMatchObject({
-        type: 'outline_review',
-        data: { outlineReview: 'countdown', autoConfirmAt: waiting.outlineAutoConfirmAt },
-      });
-
-      // Not before its deadline.
-      expect(await confirmDueGenerationRunOutlines()).toBe(0);
-      await new Promise((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now()) + 50));
-      expect(await confirmDueGenerationRunOutlines()).toBe(1);
-      const confirmed = (await readGenerationRun(run.id, OWNER))!;
-      expect(confirmed.state).toBe('generating');
-      expect(confirmed.outlineAutoConfirmAt).toBeUndefined();
-      expect((await readGenerationRunEvents(run.id, waiting.seq)).map((e) => e.type)).toEqual([
+      const types = events.map((event) => event.type);
+      expect(types).not.toContain('outline_review');
+      const ready = types.indexOf('outline_ready');
+      expect(types.slice(ready, ready + 3)).toEqual([
+        'outline_ready',
         'outline_confirmed',
         'state',
       ]);
-      expect((await readGenerationRunEvents(run.id, waiting.seq))[0]!.data).toEqual({
-        revision: 1,
-        edited: false,
-        automatic: true,
-      });
-      expect(await drive(run.id, services)).toBe('completed');
+      expect(events[ready + 1]!.data).toEqual({ revision: 1, edited: false, automatic: true });
+      expect(events[ready + 2]!.data).toEqual({ state: 'generating', step: null });
+      expect(
+        events.some(
+          (event) => event.type === 'state' && event.data.state === 'awaiting_outline_confirmation',
+        ),
+      ).toBe(false);
+      expect((await readGenerationRun(run.id, OWNER))!.outlineAutoConfirmAt).toBeUndefined();
     });
 
     it('waits for the owner when held while the outline streams', async () => {
@@ -669,10 +681,13 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       };
       expect(await drive(run.id, held)).toBe('waiting');
       const waiting = (await readGenerationRun(run.id, OWNER))!;
+      expect(waiting.state).toBe('awaiting_outline_confirmation');
+      expect(waiting.leaseWorkerId).toBeNull();
       expect(waiting.input.outlineReview).toBe('wait');
       expect(waiting.outlineAutoConfirmAt).toBeUndefined();
       const types = (await readGenerationRunEvents(run.id, 0)).map((event) => event.type);
       expect(types.filter((type) => type === 'outline_review')).toHaveLength(1);
+      expect(types).not.toContain('outline_confirmed');
       // No deadline: no runner confirms it.
       expect(await confirmDueGenerationRunOutlines()).toBe(0);
       // A repeated hold answers what the first one did.
@@ -691,10 +706,25 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       });
     });
 
-    it('waits for the owner when held during the countdown', async () => {
-      const { services } = fakeServices({ research: async () => null });
-      const run = await start(runInput({ outlineReview: 'countdown' }));
-      expect(await drive(run.id, services)).toBe('waiting');
+    it('a run left waiting for its deadline is confirmed at it by the run itself', async () => {
+      const { run, services } = await waitingForDeadline();
+      const waiting = (await readGenerationRun(run.id, OWNER))!;
+      // Not before its deadline.
+      expect(await confirmDueGenerationRunOutlines()).toBe(0);
+      await due(run.id);
+      expect(await confirmDueGenerationRunOutlines()).toBe(1);
+      const confirmed = (await readGenerationRun(run.id, OWNER))!;
+      expect(confirmed.state).toBe('generating');
+      expect(confirmed.outlineAutoConfirmAt).toBeUndefined();
+      expect((await readGenerationRunEvents(run.id, waiting.seq)).map((e) => e.type)).toEqual([
+        'outline_confirmed',
+        'state',
+      ]);
+      expect(await drive(run.id, services)).toBe('completed');
+    });
+
+    it('a run left waiting for its deadline waits for the owner once held', async () => {
+      const { run } = await waitingForDeadline();
       const result = await holdGenerationRunOutline(run.id, OWNER, { commandId: 'hold' });
       expect(result).toMatchObject({ state: 'awaiting_outline_confirmation' });
       const held = (await readGenerationRun(run.id, OWNER))!;
@@ -704,7 +734,7 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
         type: 'outline_review',
         data: { outlineReview: 'wait', autoConfirmAt: null },
       });
-      await new Promise((resolve) => setTimeout(resolve, 2600));
+      // No deadline is left for a runner to confirm it at.
       expect(await confirmDueGenerationRunOutlines()).toBe(0);
       expect((await readGenerationRun(run.id, OWNER))!.state).toBe('awaiting_outline_confirmation');
       // Another tab's hold answers as the run is.
@@ -716,13 +746,6 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
     it('refuses a hold once the outline was confirmed, and for a run that confirms at once', async () => {
       const { services } = fakeServices({ research: async () => null });
       const run = await start(runInput({ outlineReview: 'countdown' }));
-      expect(await drive(run.id, services)).toBe('waiting');
-      await due(run.id);
-      expect(await confirmDueGenerationRunOutlines()).toBe(1);
-      await expect(
-        holdGenerationRunOutline(run.id, OWNER, { commandId: 'late' }),
-      ).rejects.toBeInstanceOf(RunCommandConflictError);
-      // Nor after it completed.
       expect(await drive(run.id, services)).toBe('completed');
       await expect(
         holdGenerationRunOutline(run.id, OWNER, { commandId: 'later' }),
@@ -738,10 +761,7 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
     });
 
     it('is confirmed by another process once the one that set it is gone', async () => {
-      const { services } = fakeServices({ research: async () => null });
-      const run = await start(runInput({ outlineReview: 'countdown' }));
-      // The worker that generated the outline stops with it (a restart).
-      expect(await drive(run.id, services, 'worker-gone')).toBe('waiting');
+      const { run, services } = await waitingForDeadline();
       const runner = startGenerationRunner({
         services,
         workerId: 'runner-after-restart',
@@ -973,6 +993,52 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       events.filter((event) => event.type === 'step_retry' && event.data.step === step),
     ).toHaveLength(0);
     expect(events.at(-1)).toMatchObject({ type: 'state', data: { state: 'paused', step } });
+  });
+
+  it('opens the course on a cover before the first scene; a paused, retried run keeps one cover', async () => {
+    let fail = true;
+    const { services } = fakeServices({ research: async () => null });
+    const failing: RunStepServices = {
+      ...services,
+      sceneActions: async (owner, input, ctx) => {
+        if (fail && input.outline.id === 'o2') throw new Error('provider exploded');
+        return services.sceneActions(owner, input, ctx);
+      },
+    };
+    const run = await start(runInput({ outlineReview: 'auto' }));
+    expect(await drive(run.id, failing)).toBe('paused');
+    const events = await readGenerationRunEvents(run.id, 0);
+    const created = events.findIndex((event) => event.type === 'course_created');
+    const firstContent = events.findIndex(
+      (event) => event.type === 'step_started' && event.data.step === 'scene:0:content',
+    );
+    // The course exists (the classroom opens) before any scene is generated.
+    expect(created).toBeGreaterThan(-1);
+    expect(created).toBeLessThan(firstContent);
+    expect(events.filter((event) => event.type === 'course_created')).toHaveLength(1);
+    const paused = (await readGenerationRun(run.id, OWNER))!;
+    // The cover is not one of the outline's scenes.
+    expect(paused.progress.scenesCompleted).toBe(1);
+    expect(paused.progress.scenesTotal).toBe(paused.outline!.outlines.length);
+
+    fail = false;
+    await retryGenerationRun(run.id, OWNER, { commandId: 'retry-cover' });
+    expect(await drive(run.id, services)).toBe('completed');
+    const done = (await readGenerationRun(run.id, OWNER))!;
+    const document = (await documentStore(OWNER).loadDocument(done.stageId!))!;
+    const covers = document.scenes.filter((scene) => !scene.id.startsWith('scene-'));
+    expect(covers).toHaveLength(1);
+    const [cover, ...rest] = document.scenes;
+    expect(cover).toBe(covers[0]);
+    expect(cover!.type).toBe('slide');
+    expect(rest.map((scene) => scene.id)).toEqual(
+      done.outline!.outlines.map((outline) => `scene-${outline.id}`),
+    );
+    expect(rest.every((scene) => scene.order > cover!.order)).toBe(true);
+    expect(done.progress.scenesCompleted).toBe(done.outline!.outlines.length);
+    expect(
+      (await readGenerationRunEvents(run.id, 0)).filter((event) => event.type === 'course_created'),
+    ).toHaveLength(1);
   });
 
   it('pauses at a step that fails after its retries, and Retry re-runs only that step', async () => {
@@ -1615,7 +1681,12 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       const { services } = fakeServices({ research: async () => null, narrateClip });
       const run = await start(runInput({ outlineReview: 'auto' }));
       expect(await drive(run.id, services)).toBe('paused');
-      expect(narrateClip).toHaveBeenCalledTimes(attempts);
+      // The cover's own line is voiced alongside, and never pauses the run.
+      expect(
+        narrateClip.mock.calls.filter(
+          ([, input]) => !String(input.audioId).includes(COVER_SPEECH_PREFIX),
+        ),
+      ).toHaveLength(attempts);
       const stored = (await readGenerationRun(run.id, OWNER))!;
       expect(stored.error?.errorCode).toBe(errorCode);
       expect(stored.progress.scenesCompleted).toBe(0);
@@ -1625,6 +1696,7 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
   it('releases the clips of a narration attempt that failed', async () => {
     const base = fakeServices({ research: async () => null });
     let clips = 0;
+    const sceneClips: string[] = [];
     const { services, calls } = fakeServices({
       research: async () => null,
       sceneActions: async (owner, input, ctx) => {
@@ -1636,14 +1708,21 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
         return result;
       },
       narrateClip: async (owner, input, ctx) => {
+        // The cover's line is voiced alongside the scenes: not this attempt's.
+        if (input.audioId.includes(COVER_SPEECH_PREFIX)) {
+          return base.services.narrateClip(owner, input, ctx);
+        }
         clips += 1;
         if (clips === 2) throw Object.assign(new Error('voice refused'), { httpStatus: 400 });
-        return base.services.narrateClip(owner, input, ctx);
+        const clip = await base.services.narrateClip(owner, input, ctx);
+        if (clip) sceneClips.push(clip);
+        return clip;
       },
     });
     const run = await start(runInput({ outlineReview: 'auto' }));
     expect(await drive(run.id, services)).toBe('paused');
-    expect(calls.releasedClips).toHaveLength(1);
+    expect(sceneClips).toHaveLength(1);
+    expect(calls.releasedClips).toContain(sceneClips[0]);
     const entries = await pool.query('SELECT 1 FROM asset_entries WHERE id = ANY($1)', [
       calls.releasedClips,
     ]);
@@ -2508,7 +2587,7 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
         generateImage: async () => {
           if (failImage) throw new Error('provider down');
           // The author deletes the image while it regenerates.
-          const current = (await documentStore(OWNER).loadDocument(stageId))!.scenes[0]!;
+          const current = lessonScenes((await documentStore(OWNER).loadDocument(stageId))!)[0]!;
           const canvas = (current.content as { canvas: { elements: Array<{ type: string }> } })
             .canvas;
           canvas.elements = canvas.elements.filter((element) => element.type !== 'image');
@@ -2851,7 +2930,7 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       expect(stored.stageId).toBe(material.stageId);
       const document = (await documentStore(OWNER).loadDocument(stored.stageId!))!;
       expect(
-        elementsOf(document.scenes[0]).find((element) => element.id === 'el-material')!.src,
+        elementsOf(lessonScenes(document)[0]).find((element) => element.id === 'el-material')!.src,
       ).toBe(assetId);
       expect(await committedAt(assetId)).not.toBeNull();
       // No image bytes travel in the checkpoints.
@@ -2994,7 +3073,8 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
         const stored = (await readGenerationRun(run.id, OWNER))!;
         const document = (await documentStore(OWNER).loadDocument(stored.stageId!))!;
         expect(
-          elementsOf(document.scenes[0]).find((element) => element.id === 'el-material')!.src,
+          elementsOf(lessonScenes(document)[0]).find((element) => element.id === 'el-material')!
+            .src,
         ).toBe(assetId);
 
         // The run retains its source; cleanup also keeps it and the course image.
@@ -3263,9 +3343,9 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       });
       const stageId = (await readGenerationRun(run.id, OWNER))!.stageId!;
       const document = (await documentStore(OWNER).loadDocument(stageId))!;
-      expect(elementsOf(document.scenes[0]).find((element) => element.type === 'image')!.src).toBe(
-        'gen_img_1',
-      );
+      expect(
+        elementsOf(lessonScenes(document)[0]).find((element) => element.type === 'image')!.src,
+      ).toBe('gen_img_1');
     });
 
     it('releases what a run held when its course is deleted', async () => {

@@ -22,8 +22,12 @@
  *   directive, the agents), narration of the speech actions when the tts slot
  *   narrates on the server, with the teacher's voice options and the same
  *   fallback when a voice clone is missing;
- * - the course document is created with the first scene, later scenes are
- *   appended as they complete, and `generationComplete` is set at the end;
+ * - the course document is created with a cover scene built from the
+ *   confirmed outline (no model call: `./cover.ts`) right after the agents
+ *   step, so the classroom opens on it; every scene is appended as it
+ *   completes, and `generationComplete` is set at the end (a run that
+ *   created its course with its first scene before the cover existed goes
+ *   on that way);
  * - with a parallel scene concurrency above 1, the content of the scenes
  *   after the first is generated ahead (bounded) and consumed in order; a
  *   scene whose content fails is skipped and the run pauses at it once the
@@ -85,6 +89,7 @@ import {
 import type { GeneratedAgentConfig, Scene, Stage } from '@/lib/types/stage';
 import { lazyBoundedMap } from '@/lib/utils/concurrency';
 
+import { buildCoverScene, coverOrder } from './cover';
 import {
   appendRunScene,
   completeRunCourse,
@@ -145,6 +150,7 @@ import type { RunMaterialImage, RunStepServices } from './services';
 import {
   commitGenerationRun,
   commitGenerationRunIn,
+  confirmedNowCommit,
   currentOwnerOf,
   fenceGenerationRunWriteIn,
   hasMediaWorkIn,
@@ -284,6 +290,16 @@ interface AgentsOutput {
 }
 interface NarrationOutput {
   scene: Scene;
+}
+/**
+ * The cover step's checkpoint: whether it created the course with the cover
+ * (a run whose course already existed gets none), the cover as the course
+ * holds it, and whether its narration line was voiced since.
+ */
+interface CoverOutput {
+  created: boolean;
+  scene?: Scene;
+  narrated?: boolean;
 }
 
 /** How one execution of a run ended. */
@@ -437,14 +453,24 @@ async function executeClaimedRun(
   const steps = await readGenerationRunSteps(run.id);
   const output = <T>(stepId: string) => steps.get(stepId) as T | undefined;
   const commit = async (change: StepCommit) => {
-    if (change.patch?.releaseLease) options.onLeaseReleased?.();
+    // An outline that may confirm itself keeps the lease when it does: the
+    // lease is given up only once the commit says the run waits.
+    const mayConfirmNow = change.patch?.confirmCountdownNow === true;
+    if (change.patch?.releaseLease && !mayConfirmNow) options.onLeaseReleased?.();
     const committed = await commitGenerationRun(lease, change);
+    let reported = change;
+    if (mayConfirmNow) {
+      if (committed.state === 'generating') reported = confirmedNowCommit(change);
+      else options.onLeaseReleased?.();
+    }
     if (change.step) steps.set(change.step.id, change.step.output);
     for (const checkpoint of change.steps ?? []) steps.set(checkpoint.id, checkpoint.output);
     // Only a commit that changes the row moves the engine's view of it: the
     // content generated ahead and the retry events commit concurrently.
     if (change.patch) run = committed;
-    if (change.events?.length) reportCommittedRunEvents(committed, change.events, currentOwnerOf);
+    if (reported.events?.length) {
+      reportCommittedRunEvents(committed, reported.events, currentOwnerOf);
+    }
   };
   const stepContext: StepContext = { log, signal };
   const retryOptions = (
@@ -772,6 +798,17 @@ async function executeClaimedRun(
         });
       }
 
+      case 'cover': {
+        // A course that already exists (a run from before the cover, resumed
+        // after its first scene) gets no cover.
+        if (run.stageId || steps.has(sceneStepId(0, 'narration'))) {
+          return done({ created: false } satisfies CoverOutput);
+        }
+        await createCover(stepId);
+        // Committed with the course's creation.
+        return {};
+      }
+
       case 'content': {
         const pending = ahead.prewarm?.get(step.sceneIndex);
         if (pending) {
@@ -1017,7 +1054,12 @@ async function executeClaimedRun(
         outline: confirmed,
         outlineRevision: 1,
         scenesTotal: result.outlines.length,
-        ...(automatic ? {} : { releaseLease: true, outlineAutoConfirm: true }),
+        // A `countdown` run nobody held while the outline streamed goes on
+        // at once (in this commit), keeping its worker: the learner reviews
+        // by holding the outline while it streams; `wait` runs wait.
+        ...(automatic
+          ? {}
+          : { releaseLease: true, outlineAutoConfirm: true, confirmCountdownNow: true }),
       },
       events: [
         { type: 'step_completed', data: { step: stepId } },
@@ -1148,6 +1190,33 @@ async function executeClaimedRun(
       await appendScene(sceneIndex, stepId, scene);
       return;
     }
+    // On a failure the clips of this attempt are released by `voiceScene`.
+    const { allocated, unvoiced } = await voiceScene(scene, target, stepId, sceneIndex, signal);
+    try {
+      if (unvoiced > 0) {
+        log.warn(`run ${run.id}: ${stepId} left ${unvoiced} speech clip(s) unvoiced`);
+      }
+      await appendScene(sceneIndex, stepId, scene, unvoiced);
+    } catch (error) {
+      // Nothing of this attempt committed: its clips are released (an entry
+      // the scene's write did commit is not touched by the release).
+      await services.releaseAssets(owner, allocated, stepContext);
+      throw error;
+    }
+  };
+
+  /**
+   * Voice the speech actions of `scene` in place (each gets its clip's asset
+   * id). Answers the clips allocated and how many lines stayed silent; on a
+   * failure the clips allocated so far are released and the error rethrown.
+   */
+  const voiceScene = async (
+    scene: Scene,
+    target: NonNullable<Awaited<ReturnType<RunStepServices['narrationTarget']>>>,
+    stepId: string,
+    sceneIndex: number,
+    voiceSignal: AbortSignal,
+  ): Promise<{ allocated: string[]; unvoiced: number }> => {
     scene.actions = splitLongSpeechActions(scene.actions || [], target.providerId);
     const speechActions = scene.actions.filter(
       (action): action is SpeechAction => action.type === 'speech' && !!action.text,
@@ -1191,7 +1260,7 @@ async function executeClaimedRun(
       try {
         return await withRouteRetry(
           () =>
-            withDeadline(stepId, STEP_DEADLINES_MS.narrationClip, signal, (callSignal) =>
+            withDeadline(stepId, STEP_DEADLINES_MS.narrationClip, voiceSignal, (callSignal) =>
               services.narrateClip(
                 owner,
                 {
@@ -1207,7 +1276,7 @@ async function executeClaimedRun(
                 { log, signal: callSignal },
               ),
             ),
-          retryOptions(stepId, sceneIndex, 400),
+          retryOptions(stepId, sceneIndex, 400, voiceSignal),
         );
       } catch (error) {
         // The bound voice's clone is gone: one retry with a different voice.
@@ -1266,16 +1335,115 @@ async function executeClaimedRun(
       } else {
         for (const action of speechActions) await narrateOne(action);
       }
-      if (unvoiced > 0) {
-        log.warn(`run ${run.id}: ${stepId} left ${unvoiced} speech clip(s) unvoiced`);
-      }
-      await appendScene(sceneIndex, stepId, scene, unvoiced);
+      return { allocated, unvoiced };
     } catch (error) {
-      // Nothing of this attempt committed: its clips are released (an entry
-      // the scene's write did commit is not touched by the release).
       await services.releaseAssets(owner, allocated, stepContext);
       throw error;
     }
+  };
+
+  // ── The cover ──
+  const coverOutput = () => output<CoverOutput>('cover');
+  const coverCreated = () => coverOutput()?.created === true;
+
+  /**
+   * Create the course with its cover scene, with the cover step's checkpoint
+   * in the create's transaction (fenced by the lease, owner-scoped as every
+   * course write): the course exists from here on, and the classroom opens.
+   */
+  const createCover = async (stepId: string): Promise<void> => {
+    const { stage } = agents();
+    const { outlines, languageDirective, designDirective, courseTitle } = outline();
+    const scene = buildCoverScene({
+      stageId: stage.id,
+      courseTitle: courseTitle || stage.name,
+      outlines,
+      requirement: input.requirement,
+      languageDirective,
+      designDirective,
+      order: coverOrder(outlines),
+    });
+    assertValidScene(scene, stepId);
+    const change: StepCommit = {
+      step: { id: stepId, output: { created: true, scene } satisfies CoverOutput },
+      patch: { stageId: stage.id },
+      events: [
+        { type: 'step_completed', data: { step: stepId } },
+        { type: 'course_created', data: { stageId: stage.id } },
+      ],
+    };
+    await exclusive(async () => {
+      let committed: StoredRun | undefined;
+      await createRunCourse({
+        ownerId: owner,
+        lease,
+        stage,
+        outlines,
+        firstScene: scene,
+        inTransaction: async (tx) => {
+          committed = await commitGenerationRunIn(tx, lease, change);
+        },
+      });
+      run = committed!;
+      steps.set(stepId, change.step!.output);
+      reportCommittedRunEvents(run, change.events ?? [], currentOwnerOf);
+    });
+  };
+
+  /**
+   * The cover's narration line, voiced alongside the scenes when the tts
+   * slot narrates on the server: the cover never waits for it (until then it
+   * plays at reading pace). A failure leaves the line silent; it is not a
+   * step, so it never pauses the run. Stopped before the run pauses.
+   */
+  const coverVoice: { running: Promise<void> | null; started: boolean; abort: AbortController } = {
+    running: null,
+    started: false,
+    abort: new AbortController(),
+  };
+  const startCoverNarration = () => {
+    if (coverVoice.started) return;
+    coverVoice.started = true;
+    const cover = coverOutput();
+    if (!cover?.created || !cover.scene || cover.narrated) return;
+    const voiceSignal = AbortSignal.any([signal, coverVoice.abort.signal]);
+    coverVoice.running = (async () => {
+      const target = await services.narrationTarget(owner);
+      if (!target || voiceSignal.aborted) return;
+      const scene = structuredClone(cover.scene!) as Scene;
+      const { allocated, unvoiced } = await voiceScene(scene, target, 'cover', 0, voiceSignal);
+      if (unvoiced > 0 && allocated.length === 0) return;
+      try {
+        await exclusive(async () => {
+          if (voiceSignal.aborted) throw new Error('The cover narration was stopped');
+          const voiced: CoverOutput = { created: true, scene, narrated: true };
+          await appendRunScene({
+            ownerId: owner,
+            lease,
+            stageId: agents().stage.id,
+            scene,
+            inTransaction: async (tx) => {
+              await commitGenerationRunIn(tx, lease, { step: { id: 'cover', output: voiced } });
+            },
+          });
+          steps.set('cover', voiced);
+        });
+      } catch (error) {
+        await services.releaseAssets(owner, allocated, stepContext);
+        throw error;
+      }
+    })()
+      .catch((error) => {
+        if (isAbortError(error) || voiceSignal.aborted) return;
+        log.warn(`run ${run.id}: the cover's narration failed; it plays unvoiced`, error);
+      })
+      .finally(() => {
+        coverVoice.running = null;
+      });
+  };
+  const stopCoverNarration = async () => {
+    coverVoice.abort.abort();
+    if (coverVoice.running) await coverVoice.running;
   };
 
   /**
@@ -1336,6 +1504,9 @@ async function executeClaimedRun(
     unvoiced: number,
   ): Promise<void> => {
     const { stage } = agents();
+    // The course is created by the cover; a run from before the cover
+    // creates it with its first scene.
+    const creates = sceneIndex === 0 && !coverCreated();
     const change: StepCommit = {
       step: { id: stepId, output: { scene } satisfies NarrationOutput },
       steps: media.steps,
@@ -1343,14 +1514,12 @@ async function executeClaimedRun(
         // The scenes in the course: every narrated scene, this one included.
         scenesCompleted:
           [...steps.keys()].filter((id) => id !== stepId && id.endsWith(':narration')).length + 1,
-        ...(sceneIndex === 0 ? { stageId: stage.id } : {}),
+        ...(creates ? { stageId: stage.id } : {}),
         ...(unvoiced > 0 ? { narrationUnvoiced: unvoiced } : {}),
       },
       events: [
         { type: 'step_completed', data: { step: stepId } },
-        ...(sceneIndex === 0
-          ? [{ type: 'course_created' as const, data: { stageId: stage.id } }]
-          : []),
+        ...(creates ? [{ type: 'course_created' as const, data: { stageId: stage.id } }] : []),
         { type: 'scene_ready', data: { index: sceneIndex, sceneId: scene.id, order: scene.order } },
         ...(media.events ?? []),
       ],
@@ -1362,7 +1531,7 @@ async function executeClaimedRun(
     const inTransaction = async (tx: Queryable) => {
       committed = await commitGenerationRunIn(tx, lease, change);
     };
-    if (sceneIndex === 0) {
+    if (creates) {
       await createRunCourse({
         ownerId: owner,
         lease,
@@ -1397,7 +1566,7 @@ async function executeClaimedRun(
   const mediaItems = (): RunMediaItem[] => (run.outline ? mediaItemsOf(run.outline.outlines) : []);
   const mediaCheckpoint = (elementId: string) =>
     steps.get(mediaStepId(elementId)) as GenerationRunMediaCheckpoint | undefined;
-  const courseExists = () => steps.has(sceneStepId(0, 'narration'));
+  const courseExists = () => coverCreated() || steps.has(sceneStepId(0, 'narration'));
   const hasMediaWork = () =>
     mediaItems().some((item) => isMediaWork(mediaCheckpoint(item.request.elementId)));
 
@@ -1833,6 +2002,7 @@ async function executeClaimedRun(
     // Content generated ahead stops before the run pauses, and so does the
     // media pass (a paused run is claimed again for the media it has left).
     prewarmAbort.abort();
+    await stopCoverNarration();
     await stopLane();
     await commit({
       patch: {
@@ -1960,7 +2130,10 @@ async function executeClaimedRun(
         return 'ended';
       }
       // The media pass runs alongside the scenes once the course exists.
-      if (run.state === 'generating' && courseExists()) await ensureMediaLane();
+      if (run.state === 'generating' && courseExists()) {
+        await ensureMediaLane();
+        startCoverNarration();
+      }
       if (advance.kind === 'complete') {
         const [failedIndex, failure] =
           [...skippedScenes.entries()].sort(([a], [b]) => a - b)[0] ?? [];
@@ -1970,6 +2143,8 @@ async function executeClaimedRun(
           await pause(sceneStepId(failedIndex, 'content'), message, code);
           return 'paused';
         }
+        // The cover's narration lands before the course is complete.
+        if (coverVoice.running) await coverVoice.running;
         // Every media item has an answer before the course is complete.
         await settleMedia();
         try {
@@ -1981,9 +2156,10 @@ async function executeClaimedRun(
         return 'completed';
       }
       const { step, state } = advance;
-      // The scenes after the first are generated ahead once the course
-      // exists, as the classroom does when it takes over from the preview.
-      if (!ahead.prewarm && step.kind === 'content' && step.sceneIndex >= 1) {
+      // The scenes are generated ahead once the course exists (from the
+      // first one, when the cover created it), as the classroom does when it
+      // takes over from the preview.
+      if (!ahead.prewarm && step.kind === 'content' && (step.sceneIndex >= 1 || coverCreated())) {
         startContentPrewarm(step.sceneIndex);
       }
       const restarted = run.step === step.id;
@@ -2047,7 +2223,9 @@ async function executeClaimedRun(
   } finally {
     prewarmAbort.abort();
     lane.abort.abort();
+    coverVoice.abort.abort();
     if (ahead.prewarm) await Promise.allSettled(ahead.prewarm.values());
     if (lane.running) await lane.running;
+    if (coverVoice.running) await coverVoice.running;
   }
 }

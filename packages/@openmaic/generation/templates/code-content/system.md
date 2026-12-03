@@ -250,7 +250,6 @@ window.addEventListener('message', function(event) {
       if (revealEl) {
         revealEl.removeAttribute('hidden'); // Works for HTML and SVG elements
         revealEl.classList.remove('hidden');
-        revealEl.style.display = '';
         revealEl.style.opacity = '1';
       }
       break;

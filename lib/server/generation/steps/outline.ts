@@ -53,6 +53,7 @@ import {
   lessonStandardOutlineDirective,
   lessonStandardSceneTarget,
 } from '@/lib/server/lesson-standard';
+import { hasLessonMethodsDirective } from '@/lib/server/lesson-methods';
 
 import {
   StepAbortedError,
@@ -622,6 +623,9 @@ async function prepareOutline(
       sceneCountTarget,
       teacherContext,
       userProfile: userProfileText,
+      // Picked lesson methods decide the interactive scenes: the template's
+      // widget quota gives way to the directive the requirement carries.
+      lessonMethodsPicked: hasLessonMethodsDirective(requirements.requirement),
     });
   }
 
@@ -1032,8 +1036,13 @@ export async function generateOutlines(
 
 /** The longest free-prompt requirement the enrichment still bothers with: a longer one already carries structure. */
 const ENRICHMENT_MAX_REQUIREMENT_CHARS = 800;
-/** The one-shot enrichment call's deadline; the raw requirement is the fallback, so failing is free. */
-const ENRICHMENT_TIMEOUT_MS = 20_000;
+/**
+ * The one-shot enrichment call's deadline; the raw requirement is the
+ * fallback, so failing is free. It sits on the critical path before the
+ * outline, so it is kept short, and it holds: the call has no model fallback
+ * that could run past it.
+ */
+export const ENRICHMENT_TIMEOUT_MS = 8_000;
 const ENRICHMENT_SYSTEM = `You turn a short lesson request into a compact teaching brief for a lesson-outline planner. Answer with 4 short labeled lines, nothing else:
 OBJECTIVE: what the learner will be able to do after the lesson (one sentence)
 TOPICS: 3-5 sub-topics to cover, comma-separated, in teaching order
@@ -1050,9 +1059,11 @@ Write in the same language as the request. Never invent facts, curriculum standa
  * is the fallback, so the step can never become worse at generating because
  * of this call. One attempt, no retries: the outline's own retry budget is
  * what protects the run, and doubling it here would double the outline's
- * worst case for a nice-to-have.
+ * worst case for a nice-to-have. No model fallback either: a fallback round
+ * would start after the deadline aborted the primary (with a fresh signal),
+ * so the cap would not hold and the call would run twice.
  */
-async function enrichRequirement(
+export async function enrichRequirement(
   requirement: string,
   model: StepLanguageModel,
   ctx: OwnerStepContext & WorkspaceStepContext,
@@ -1075,6 +1086,9 @@ async function enrichRequirement(
         temperature: 0.4,
       },
       'outline-requirement-enrichment',
+      undefined,
+      undefined,
+      { enabled: false },
     );
     const text = (result.text ?? '').trim();
     if (!text || text.length > 2_000 || /^(OBJECTIVE|TOPICS)/i.test(text) === false) {

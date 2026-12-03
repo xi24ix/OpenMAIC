@@ -118,10 +118,26 @@ describe('widget contract', () => {
       expect(brief).toContain('immediate, specific feedback');
       expect(brief).toContain("'Cairo'");
       expect(brief).toContain('dir="rtl"');
-      expect(brief).toContain('Western digits');
-      expect(brief).toContain('No brand');
-      expect(brief).toContain('palette');
+      expect(brief).toContain('written in the teaching language');
     }
+  });
+
+  it('keeps the controls and the main visual both visible, stacking on small frames', () => {
+    const brief = lessonStandardWidgetBrief('simulation').join('\n');
+    for (const frame of ['375×520', '375×667', '700×500']) expect(brief).toContain(frame);
+    expect(brief).toContain('fully visible and never overlap');
+    expect(brief).toContain('stack them in one column and let the page scroll vertically');
+    expect(brief).toContain('never cap the controls with a viewport-height max-height');
+    expect(brief).toContain('Never float controls over the visual');
+  });
+
+  it('leaves the palette and copy rules to the design directive the same prompt carries', () => {
+    const brief = lessonStandardWidgetBrief('game').join('\n');
+    expect(brief).not.toContain('Western digits');
+    const design = withLessonStandardDesign(undefined);
+    expect(design).toContain('Western digits');
+    expect(design).toContain('No brand');
+    expect(design).toContain('Keep the palette and background mode above');
   });
 
   it('leaves the fixed motion outro scaled: palette only', () => {
@@ -168,13 +184,27 @@ describe('widget contract', () => {
   });
 });
 
+describe('numbers and formulas', () => {
+  it('keeps digits and notation on screen and says them in words aloud, at every stage', () => {
+    for (const onScreen of [lessonStandardOutlineDirective(), withLessonStandardDesign(undefined)]) {
+      expect(onScreen).toContain('On-screen text uses Western digits');
+      expect(onScreen).toContain('formulas keep their standard notation');
+      expect(onScreen).toContain('Spoken narration instead says every number, unit and formula in words');
+    }
+    const narration = withLessonStandardNarration('Keep F = m × a as written; use digits.');
+    expect(narration).toContain('whatever the directive above says about them');
+    expect(narration).not.toContain('say numbers as words');
+  });
+});
+
 describe('narration', () => {
   it('appends the spoken-style rules to the course language directive', () => {
     const narration = withLessonStandardNarration('Teach in Arabic.');
     expect(narration.startsWith('Teach in Arabic.')).toBe(true);
     expect(narration).toContain('Modern Standard Arabic');
     expect(narration).toContain('one or two sentences');
-    expect(narration).toContain('Spell symbols, formulas and units as they are spoken');
+    expect(narration).toContain('Digits and formula notation are for on-screen text only');
+    expect(narration).toContain('Speech says every number, unit, symbol and formula in words');
     expect(narration).toContain('tell the learner exactly what to do on screen');
     expect(withLessonStandardNarration(undefined)).toMatch(/^Narration standard:/);
   });

@@ -213,28 +213,22 @@ export function ensureLessonMix(
   }
 
   if (!hasQuiz) {
-    // Under the budget: insert a quiz derived from the latest convertible
-    // teaching scene before the closing scene. At the budget: convert the
-    // penultimate scene when it is a convertible slide, else the latest
-    // convertible one.
+    // The closing quiz is the lesson's LAST scene. Under the budget: append a
+    // quiz derived from the latest convertible teaching scene. At the budget:
+    // that teaching scene itself becomes the quiz and moves to the end.
+    let sourceIndex = -1;
+    for (let i = result.length - 1; i >= 1; i -= 1) {
+      if (isConvertible(result[i]!)) {
+        sourceIndex = i;
+        break;
+      }
+    }
     if (maxScenes === undefined || result.length < maxScenes) {
-      let source = result[result.length - 2] ?? result[result.length - 1];
-      for (let i = result.length - 2; i >= 1; i -= 1) {
-        if (isConvertible(result[i]!)) {
-          source = result[i]!;
-          break;
-        }
-      }
-      if (source) {
-        result.splice(result.length - 1, 0, asQuiz(source));
-      }
-    } else {
-      for (let i = result.length - 2; i >= 1; i -= 1) {
-        if (isConvertible(result[i]!)) {
-          result[i] = asQuiz(result[i]!);
-          break;
-        }
-      }
+      const source = result[sourceIndex] ?? result[result.length - 1];
+      if (source) result.push(asQuiz(source));
+    } else if (sourceIndex >= 0) {
+      const [source] = result.splice(sourceIndex, 1);
+      result.push(asQuiz(source!));
     }
   }
 

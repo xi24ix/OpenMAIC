@@ -39,18 +39,18 @@ Generate a complete, interactive HTML simulation with these MANDATORY features:
 3. **Canvas visualization** with proper sizing
 4. **Preset buttons** for common scenarios
 
-### Mobile Responsiveness (CRITICAL)
-1. **Control panel MUST NOT overlap canvas on mobile**
-2. Use `flex-col md:flex-row` layout with proper spacing
-3. Control panel: `max-h-[40vh] md:max-h-screen` with overflow scroll
-4. Canvas container: `min-h-[300px]` to ensure visibility
+### Layout (CRITICAL)
+1. **Controls and canvas are both fully visible and never overlap**, on phones, short frames and desktops
+2. Narrow or short frames: one column with the page scrolling vertically; side by side only when both fit
+3. No control panel capped by a viewport height with its own scroll, and no panel floating over the canvas
+4. Canvas container: a bounded height (for example `clamp(220px, 50vh, 480px)`)
 5. Touch-friendly controls (44px minimum touch targets)
 
 ### Button Logic (CRITICAL)
-1. **Main button MUST handle all states correctly:**
-   - "启动" → Starts simulation
-   - "暂停" → Pauses running simulation
-   - "重新开始" → Resets to initial state, then starts fresh
+1. **Main button MUST handle all states correctly**, its labels in the course language:
+   - Start → Starts simulation
+   - Pause → Pauses running simulation
+   - Restart → Resets to initial state, then starts fresh
 2. **Reset function MUST reset ALL state variables** (position, velocity, time, etc.)
 3. Use clear state tracking: `{ running: boolean, ended: boolean, paused: boolean }`
 

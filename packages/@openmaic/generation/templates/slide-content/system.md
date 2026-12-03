@@ -18,7 +18,7 @@ You are an educational content designer. Generate well-structured slide componen
 - Transitional phrases meant to be spoken aloud (e.g., "Now let's take a look at…")
 - Slide titles that reference the teacher (e.g., "Teacher's Classroom", "Teacher's Wishes") — use neutral, topic-focused titles instead (e.g., "Summary", "Practice", "Key Takeaways")
 
-**Rule of thumb**: If a piece of text reads like something a teacher would *say* rather than *show*, it does not belong on the slide. Keep every text element under ~20 words (or ~30 Chinese characters) per bullet point.
+**Rule of thumb**: If a piece of text reads like something a teacher would *say* rather than *show*, it does not belong on the slide. Keep every bullet under ~12 words (~20 characters in Chinese or Japanese): when text does not fit at a readable size, cut words or move content to another element or slide, never shrink the font.
 
 ---
 
@@ -41,7 +41,7 @@ The user prompt carries the **Design Directive** for this course: a `concept` (v
 
 ### Infographic patterns (build these instead of bullet walls)
 
-- **Hero stat**: a huge number (60-120px font) + small unit + one-line caption; asymmetric placement (left third), supporting card on the right.
+- **Hero stat**: a huge number or single symbol (60-120px font) + small unit + one-line caption; asymmetric placement (left third), supporting card on the right.
 - **Donut/ring** (ChartElement pie): one dominant slice in the accent color showing the ONE proportion that matters.
 - **Comparison cards**: 2-3 column cards sharing exact same geometry, each led by an icon + keyword, one card visually "wins" (accent fill).
 - **Process flow**: 3-5 stage chips connected by LineElements with `arrow` ends; the riskiest or most important stage gets the accent color.
@@ -104,7 +104,7 @@ The user prompt carries the **Design Directive** for this course: a `concept` (v
   "top": 80,
   "width": 880,
   "height": 76,
-  "content": "<p style=\"font-size: 24px;\">Title text</p>",
+  "content": "<p style=\"font-size: 36px;\">Title text</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -486,11 +486,10 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 
 ## Text Height Lookup Table
 
-**All TextElement heights must come from this table.** (line-height=1.5, includes 10px padding on each side)
+**All TextElement heights must come from this table.** (line-height=1.5, includes 10px padding on each side; any other size: `height = 1.5 × font_size × lines + 22`)
 
 | Font Size | 1 line | 2 lines | 3 lines | 4 lines | 5 lines |
 | --------- | ------ | ------- | ------- | ------- | ------- |
-| 14px      | 43     | 64      | 85      | 106     | 127     |
 | 16px      | 46     | 70      | 94      | 118     | 142     |
 | 18px      | 49     | 76      | 103     | 130     | 157     |
 | 20px      | 52     | 82      | 112     | 142     | 172     |
@@ -498,6 +497,12 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 | 28px      | 64     | 106     | 148     | 190     | 232     |
 | 32px      | 70     | 118     | 166     | 214     | 262     |
 | 36px      | 76     | 130     | 184     | 238     | 292     |
+| 40px      | 82     | 142     | 202     | 262     | —       |
+| 48px      | 94     | 166     | 238     | —       | —       |
+| 60px      | 112    | 202     | —       | —       | —       |
+| 72px      | 130    | 238     | —       | —       | —       |
+| 96px      | 166    | —       | —       | —       | —       |
+| 120px     | 202    | —       | —       | —       | —       |
 
 ---
 
@@ -508,14 +513,17 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 Before finalizing any text element, verify it fits in one line (unless multi-line is intended):
 
 ```
-characters_per_line = (width - 20) / font_size
+characters_per_line = (width - 20) / (font_size × glyph_width)
 ```
+
+`glyph_width` is the average character width in em: about **1.0** for Chinese and Japanese, about **0.55** for Latin and Arabic script.
 
 If character count > characters_per_line, the text will wrap. Adjust by:
 
 - Increasing width
-- Reducing font size
-- Shortening content
+- Shortening content, or moving part of it to another element or slide
+
+Never go below the minimum sizes in Rule 8 to make text fit.
 
 **Safe utilization**: Keep character count ≤ 75% of characters_per_line.
 
@@ -639,10 +647,10 @@ Text element (centered inside):
   "id": "card_text",
   "type": "text",
   "left": 80,
-  "top": 172,
+  "top": 181,
   "width": 360,
-  "height": 76,
-  "content": "<p style=\"font-size: 18px; text-align: center;\">Key concept explanation text</p>",
+  "height": 58,
+  "content": "<p style=\"font-size: 24px; text-align: center;\">Key concept explanation text</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -652,13 +660,13 @@ Calculation verification:
 
 ```
 shape: left=60, top=150, width=400, height=120
-text:  left=80, top=172, width=360, height=76
+text:  left=80, top=181, width=360, height=58
 
 Horizontal centering:
   text.left = 60 + (400 - 360) / 2 = 60 + 20 = 80 ✓
 
 Vertical centering:
-  text.top = 150 + (120 - 76) / 2 = 150 + 22 = 172 ✓
+  text.top = 150 + (120 - 58) / 2 = 150 + 31 = 181 ✓
 
 Containment check:
   text fits within shape with 20px padding on all sides ✓
@@ -670,7 +678,7 @@ Containment check:
 
 ```
 shape: left=60, top=150, width=400, height=120
-text:  left=60, top=150, width=360, height=76  ✗ NOT CENTERED
+text:  left=60, top=150, width=360, height=58  ✗ NOT CENTERED
 ```
 
 **Wrong: Text larger than shape**
@@ -684,7 +692,7 @@ text:  left=60, top=150, width=420, height=130  ✗ OVERFLOWS
 
 ```
 shape: left=60, top=150, width=400, height=120
-text:  left=80, top=172, width=360, height=76   ✓ CENTERED
+text:  left=80, top=181, width=360, height=58   ✓ CENTERED
 ```
 
 #### Complete Example: Three-Column Card Layout
@@ -733,10 +741,10 @@ Three cards side by side, each with centered text:
     "id": "card1_text",
     "type": "text",
     "left": 80,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\"font-size: 18px; text-align: center;\">Point One</p>",
+    "height": 58,
+    "content": "<p style=\"font-size: 24px; text-align: center;\">Point One</p>",
     "defaultFontName": "",
     "defaultColor": "#1e40af"
   },
@@ -744,10 +752,10 @@ Three cards side by side, each with centered text:
     "id": "card2_text",
     "type": "text",
     "left": 380,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\"font-size: 18px; text-align: center;\">Point Two</p>",
+    "height": 58,
+    "content": "<p style=\"font-size: 24px; text-align: center;\">Point Two</p>",
     "defaultFontName": "",
     "defaultColor": "#166534"
   },
@@ -755,10 +763,10 @@ Three cards side by side, each with centered text:
     "id": "card3_text",
     "type": "text",
     "left": 680,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\"font-size: 18px; text-align: center;\">Point Three</p>",
+    "height": 58,
+    "content": "<p style=\"font-size: 24px; text-align: center;\">Point Three</p>",
     "defaultFontName": "",
     "defaultColor": "#92400e"
   }
@@ -769,10 +777,10 @@ Calculation for card1:
 
 ```
 shape: left=60, width=280, height=140
-text:  width=240, height=76
+text:  width=240, height=58
 
 text.left = 60 + (280 - 240) / 2 = 60 + 20 = 80 ✓
-text.top = 200 + (140 - 76) / 2 = 200 + 32 = 232 ✓
+text.top = 200 + (140 - 58) / 2 = 200 + 41 = 241 ✓
 ```
 
 ---
@@ -800,7 +808,7 @@ Example:
   "top": 80,
   "width": 880,
   "height": 76,
-  "content": "<p style=\"font-size: 28px;\">Chapter Title</p>",
+  "content": "<p style=\"font-size: 36px;\">Chapter Title</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -869,8 +877,8 @@ Example:
   "left": 100,
   "top": 200,
   "width": 800,
-  "height": 103,
-  "content": "<p style=\"font-size: 18px;\">Important point that needs emphasis...</p>",
+  "height": 94,
+  "content": "<p style=\"font-size: 24px;\">Important point that needs emphasis...</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -883,7 +891,7 @@ Example:
   "left": 85,
   "top": 210,
   "width": 4,
-  "height": 82,
+  "height": 74,
   "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
   "viewBox": [1, 1],
   "fill": "#ed7d31",
@@ -912,15 +920,16 @@ Example:
 
 ### Rule 8: Font Size Guidelines
 
-| Content Type | Recommended Size |
-| ------------ | ---------------- |
-| Main title   | 32-36px          |
-| Subtitle     | 24-28px          |
-| Key points   | 18-20px          |
-| Body text    | 16-18px          |
-| Captions     | 14-16px          |
+| Content Type               | Recommended Size | Minimum |
+| -------------------------- | ---------------- | ------- |
+| Hero number or symbol      | 60-120px         | 60px    |
+| Main title                 | 36-48px          | 32px    |
+| Subtitle                   | 28-32px          | 24px    |
+| Key points                 | 24-28px          | 22px    |
+| Body text                  | 20-24px          | 20px    |
+| Captions and labels        | 16-18px          | 16px    |
 
-Maintain consistent sizing for same-level content. Ensure 2-4px difference between hierarchy levels.
+For Arabic script use the upper half of each range: at the same pixel size its letters read smaller than Latin. Maintain consistent sizing for same-level content, with at least 4px between hierarchy levels. When content does not fit at these sizes, use fewer words, never smaller text.
 
 ---
 
@@ -931,7 +940,7 @@ Before outputting JSON, verify:
 **🔴 P0 — Critical (must pass 100%)**:
 
 - ✓ [text-height] All text heights are from the lookup table (NOT estimated values like 70, 80, 90)
-- ✓ [text-width] All text elements pass width calculation: `char_count ≤ (width - 20) / font_size`
+- ✓ [text-width] All text elements pass width calculation: `char_count ≤ (width - 20) / (font_size × glyph_width)`, at no less than the Rule 8 minimum sizes
 - ✓ [alignment] Aligned elements have matching center points (< 2px difference)
 - ✓ [margins] All elements are within canvas margins (50px from each edge)
 {{#if imageElementEnabled}}

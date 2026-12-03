@@ -10,6 +10,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { validateAppScene, validateAppStage } from '@/lib/document-store/validators';
+import { COVER_SPEECH_PREFIX } from '@/lib/server/generation/run/cover';
 import { createOwnerBoundDocumentStore } from '@/lib/persistence/owner-bound-document-store';
 import { getServerPersistenceProvider } from '@/lib/persistence/server-provider';
 import { stopAgentEventNotifyBus } from '@/lib/server/agent-runtime/event-notify-bus';
@@ -441,10 +442,11 @@ describe.skipIf(!contractUrl)('the headless classroom API on PostgreSQL', () => 
         providerId: 'openai-tts',
         modelId: 'gpt-4o-mini-tts',
       }),
-      // The first clip is refused by the asset store; the other is stored.
+      // The first clip of a scene is refused by the asset store; the others
+      // (the cover's line, voiced alongside, included) are stored.
       narrateClip: async (ownerId, input) => {
-        clips += 1;
-        if (clips === 1) return null;
+        if (!input.audioId.includes(COVER_SPEECH_PREFIX)) clips += 1;
+        if (clips === 1 && !input.audioId.includes(COVER_SPEECH_PREFIX)) return null;
         const stored = await storeGeneratedAsset({
           ownerId,
           stageId: input.stageId,

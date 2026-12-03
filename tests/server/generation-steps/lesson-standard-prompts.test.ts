@@ -67,6 +67,41 @@ describe('lesson standard in the assembled prompts', () => {
     expect(all).toContain('ONE clear task');
     expect(all).toContain('#f7fafc, #1f2a44, #2f80ed');
     expect(all).toContain('never switch to a dark theme the directive did not choose');
+    // The page contract: controls and visual both visible on small frames.
+    expect(all).toContain('375×520');
+    expect(all).toContain('fully visible and never overlap');
+    // Labels follow the lesson language; no utility framework is required.
+    expect(all).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(all).not.toContain('md:flex-row');
+    expect(all).not.toContain('max-h-[40vh]');
+    expect(all).toContain('in the course language');
+    // The REVEAL_ELEMENT sample follows the hidden-attribute rule.
+    expect(all).not.toContain("style.display = ''");
+  });
+
+  it('gives the game writer labels in the course language', async () => {
+    mocks.callLLM.mockResolvedValue({
+      text: '<!DOCTYPE html><html lang="ar" dir="rtl"><head></head><body><button>ابدأ</button></body></html>',
+    });
+    await generateSceneContent(
+      {
+        outline: {
+          ...simulation,
+          id: 'game',
+          widgetType: 'game',
+          widgetOutline: { gameType: 'puzzle' },
+        },
+        languageDirective: 'Teach in Arabic.',
+        designDirective: DIRECTIVE,
+        model: fakeModel(),
+      },
+      ctx,
+    );
+    const all = prompts()
+      .map(({ system, user }) => `${system}\n${user}`)
+      .join('\n');
+    expect(all).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(all).toContain('label in the course language');
   });
 
   it('gives the slide writer the shared palette and the theme rules', async () => {
@@ -93,6 +128,7 @@ describe('lesson standard in the assembled prompts', () => {
     expect(user).toContain('#f7fafc, #1f2a44, #2f80ed');
     expect(user).toContain('Lesson standard (every scene of this lesson)');
     expect(user).toContain('Western digits');
+    expect(user).toContain('Spoken narration instead says every number, unit and formula in words');
     // A slide prompt never carries the widget page contract.
     expect(user).not.toContain(GENUI_RESPONSIVE_META_TAG);
   });
@@ -118,5 +154,8 @@ describe('lesson standard in the assembled prompts', () => {
     expect(all).toContain('Teach in Arabic.');
     expect(all).toContain('Narration standard:');
     expect(all).toContain('Modern Standard Arabic');
+    // On-screen digits and notation; spoken numbers and formulas in words.
+    expect(all).toContain('Digits and formula notation are for on-screen text only');
+    expect(all).toContain('unless the language directive asks for numbers in words');
   });
 });

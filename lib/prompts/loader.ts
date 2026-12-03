@@ -122,9 +122,14 @@ export function interpolateVariables(template: string, variables: Record<string,
 }
 
 function applyPromptVariableDefaults(
-  _promptId: PromptId,
+  promptId: PromptId,
   variables: Record<string, unknown>,
 ): Record<string, unknown> {
+  // The interactive outline's widget quota is on unless the caller says
+  // otherwise; a run with lesson methods turns it off (the methods decide).
+  if (promptId === 'interactive-outlines' && variables.widgetQuota === undefined) {
+    return { ...variables, widgetQuota: !variables.lessonMethodsPicked };
+  }
   return variables;
 }
 

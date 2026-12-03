@@ -241,6 +241,38 @@ export interface RunPatch {
    * clears the deadline.
    */
   outlineAutoConfirm?: boolean;
+  /**
+   * With `outlineAutoConfirm` (the outline's own commit): a run that is still
+   * a `countdown` one at this commit (no `hold-outline` turned it into a
+   * `wait` one while the outline streamed) is confirmed in this same commit
+   * and goes on generating, keeping its lease, instead of releasing the run
+   * for the countdown's deadline. A held run waits as the patch says.
+   */
+  confirmCountdownNow?: boolean;
+}
+
+/**
+ * The commit an outline that confirms itself makes instead of waiting: the
+ * run goes on generating and keeps its lease; the events say the outline was
+ * confirmed by the run (see {@link RunPatch.confirmCountdownNow}).
+ */
+export function confirmedNowCommit(commit: StepCommit): StepCommit {
+  const patch = { ...(commit.patch ?? {}) };
+  delete patch.confirmCountdownNow;
+  delete patch.outlineAutoConfirm;
+  delete patch.releaseLease;
+  patch.state = 'generating';
+  patch.step = null;
+  const revision = patch.outlineRevision ?? 1;
+  return {
+    ...commit,
+    patch,
+    events: [
+      ...(commit.events ?? []).filter((event) => event.type !== 'state'),
+      { type: 'outline_confirmed', data: { revision, edited: false, automatic: true } },
+      { type: 'state', data: { state: 'generating', step: null } },
+    ],
+  };
 }
 
 export interface StepCommit {
@@ -1077,6 +1109,17 @@ export async function commitGenerationRunIn(
   commit: StepCommit,
 ): Promise<StoredRun> {
   const before = await lockLeased(tx, lease);
+  if (commit.patch?.confirmCountdownNow) {
+    // Decided on the locked row: a hold that landed while the outline
+    // streamed is what the row says now.
+    if (before.input?.outlineReview === 'countdown') {
+      commit = confirmedNowCommit(commit);
+    } else {
+      const patch = { ...commit.patch };
+      delete patch.confirmCountdownNow;
+      commit = { ...commit, patch };
+    }
+  }
   const checkpoints = [...(commit.step ? [commit.step] : []), ...(commit.steps ?? [])];
   for (const checkpoint of checkpoints) {
     await upsertStep(tx, lease.runId, checkpoint);
@@ -1430,9 +1473,7 @@ export async function confirmGenerationRunOutline(
       const edited = command.outlines !== undefined;
       // Edited outlines re-enter the scene-count cap only: the browser edits
       // the outline as it was, so an edit keeps every scene the owner saw.
-      const outlines = edited
-        ? command.outlines!.slice(0, run.input.maxScenes ?? 100)
-        : undefined;
+      const outlines = edited ? command.outlines!.slice(0, run.input.maxScenes ?? 100) : undefined;
       const outline: GenerationRunOutline = edited
         ? { ...run.outline, outlines: outlines! }
         : run.outline;

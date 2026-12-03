@@ -2,10 +2,12 @@
  * The run's state machine, as pure functions over what is checkpointed.
  *
  * A run's steps follow the browser's classic order: material analysis (when
- * materials are given) → research → outline → [confirmation] → agents → for
- * each scene in outline order: content → actions → narration (which appends
- * the narrated scene to the course in the same commit, so its clips are never
- * held by a checkpoint alone). The step list is fixed by the input and the
+ * materials are given) → research → outline → [confirmation] → agents →
+ * cover (the course is created with a cover scene built from the outline, so
+ * the classroom opens on it while the real scenes generate) → for each scene
+ * in outline order: content → actions → narration (which appends the narrated
+ * scene to the course in the same commit, so its clips are never held by a
+ * checkpoint alone). The step list is fixed by the input and the
  * confirmed outline; a step whose capability does not resolve (no web search,
  * no server TTS) still runs and checkpoints that it did nothing, so the plan
  * never depends on configuration read at another moment.
@@ -24,6 +26,7 @@ export type RunStep =
   | { id: 'research'; kind: 'research' }
   | { id: 'outline'; kind: 'outline' }
   | { id: 'agents'; kind: 'agents' }
+  | { id: 'cover'; kind: 'cover' }
   | { id: string; kind: SceneStepKind; sceneIndex: number };
 
 export const SCENE_STEP_KINDS: readonly SceneStepKind[] = ['content', 'actions', 'narration'];
@@ -34,7 +37,13 @@ export function sceneStepId(sceneIndex: number, kind: SceneStepKind): string {
 
 /** The step a step id names, or null for an id no plan produces. */
 export function parseStepId(id: string): RunStep | null {
-  if (id === 'material-analysis' || id === 'research' || id === 'outline' || id === 'agents') {
+  if (
+    id === 'material-analysis' ||
+    id === 'research' ||
+    id === 'outline' ||
+    id === 'agents' ||
+    id === 'cover'
+  ) {
     return { id, kind: id } as RunStep;
   }
   const match = /^scene:(\d+):(content|actions|narration)$/.exec(id);
@@ -55,9 +64,16 @@ export function preparationSteps(
   ];
 }
 
-/** The steps after the outline is confirmed, for an outline of `sceneCount` scenes. */
+/**
+ * The steps after the outline is confirmed, for an outline of `sceneCount`
+ * scenes. The cover is not one of the outline's scenes: it is not counted in
+ * `sceneCount`, and the scene indices stay the outline's.
+ */
 export function generationSteps(sceneCount: number): RunStep[] {
-  const steps: RunStep[] = [{ id: 'agents', kind: 'agents' }];
+  const steps: RunStep[] = [
+    { id: 'agents', kind: 'agents' },
+    { id: 'cover', kind: 'cover' },
+  ];
   for (let sceneIndex = 0; sceneIndex < sceneCount; sceneIndex += 1) {
     for (const kind of SCENE_STEP_KINDS) {
       steps.push({ id: sceneStepId(sceneIndex, kind), kind, sceneIndex });

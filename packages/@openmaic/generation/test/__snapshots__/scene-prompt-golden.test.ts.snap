@@ -94,7 +94,6 @@ window.addEventListener('message', function(event) {
       if (revealEl) {
         revealEl.removeAttribute('hidden'); // Works for HTML and SVG elements
         revealEl.classList.remove('hidden');
-        revealEl.style.display = '';
         revealEl.style.opacity = '1';
       }
       break;
@@ -116,46 +115,48 @@ To make highlight/annotation work, use consistent IDs for controls:
 
 ## CRITICAL Design Requirements
 
-### 1. Mobile Layout - NO OVERLAP
-- **Control panel MUST NOT overlap with canvas on mobile**
-- Use one of these mobile-safe layouts:
-  - **Stacked layout**: Control panel on top, canvas below (with proper spacing)
-  - **Bottom sheet**: Control panel slides up from bottom on mobile
-  - **Side drawer**: Collapsible panel that doesn't block canvas
-- Test viewport widths: 320px, 375px, 414px, 768px
-- Give the canvas stage a bounded height so it stays visible on mobile
-- Control panel should be collapsible on mobile if large
+### 1. Layout - NO OVERLAP
+- **Controls and canvas are both fully visible and never overlap**, at every frame size from 320px wide, short frames included (375×520, 375×667, a 700×500 classroom frame)
+- Narrow or short frame: one column, controls in the page flow, and the page scrolls vertically. Side by side only when the frame is wide and tall enough for both
+- Never float the controls over the canvas (absolute, fixed, bottom sheet, drawer), and never cap them with a viewport-height \`max-height\` and an inner scroll: a slider cut off inside a small scroll box is a hidden control
+- Give the canvas stage a bounded height so it stays visible
 
-Example mobile-safe layout:
+Example layout (plain CSS):
 \`\`\`html
 <style>
   [hidden]:not([hidden="until-found"]) { display: none !important; }
+  #layout { display: flex; flex-direction: column; gap: 12px; }
+  #controls { display: flex; flex-direction: column; gap: 12px; }
   /* The stage's size never depends on the canvas, which sits out of flow inside it:
      a bounded height when stacked, the full row height side by side. */
-  #stage { position: relative; flex: 1 1 auto; min-width: 0; height: clamp(260px, 60vh, 640px); }
-  @media (min-width: 768px) { #stage { height: auto; align-self: stretch; } }
+  #stage { position: relative; min-width: 0; height: clamp(220px, 50vh, 480px); }
+  @media (min-width: 760px) and (min-height: 560px) {
+    #layout { flex-direction: row; min-height: 100vh; }
+    #controls { flex: 0 0 300px; }
+    #stage { flex: 1 1 auto; height: auto; align-self: stretch; }
+  }
   #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #canvas-error { position: absolute; inset: 0; display: grid; place-items: center; }
 </style>
-<body class="flex flex-col min-h-screen md:flex-row">
-  <!-- Mobile: Full-width, collapsible control panel -->
-  <div id="controls" class="w-full md:w-80 shrink-0 overflow-auto max-h-[40vh] md:max-h-screen">
-    <!-- Sliders for the lesson's variables -->
-    <button id="start-btn" onclick="handleMainButton()"></button>
-    <button id="reset-btn" onclick="resetSimulation()"><!-- Reset label, in the course language --></button>
-    <!-- Readouts: one element per quantity the lesson tracks, id="{variable_name}-display" -->
-    <button onclick="toggleControls()" class="md:hidden"><!-- Hide label, in the course language --></button>
-  </div>
-  <div id="stage">
-    <canvas id="canvas"></canvas>
-    <div id="canvas-error" hidden><!-- Error message, in the course language --></div>
+<body>
+  <div id="layout">
+    <div id="controls">
+      <!-- Sliders for the lesson's variables -->
+      <button id="start-btn" onclick="handleMainButton()"></button>
+      <button id="reset-btn" onclick="resetSimulation()"><!-- Reset label, in the course language --></button>
+      <!-- Readouts: one element per quantity the lesson tracks, id="{variable_name}-display" -->
+    </div>
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div id="canvas-error" hidden><!-- Error message, in the course language --></div>
+    </div>
   </div>
 </body>
 \`\`\`
 
 ### 2. Reset Button - MUST WORK CORRECTLY
 - **Reset button MUST return simulation to initial state**
-- Common bug: Button changes text to "重新开始" but clicking it doesn't reset
+- Common bug: Button changes text to its restart label but clicking it doesn't reset
 - Common bug: Reset restores the state but the readouts keep showing the previous run
 - Solution: Use a separate reset function that rebuilds the state, then calls the same \`render()\` as startup and every update
 
@@ -246,11 +247,11 @@ function onSimulationEnd() {
 
 ### 3. Button State Management
 - Use clear state variables: \`running\`, \`paused\`, \`ended\`
-- Button text should reflect what will happen when clicked:
-  - "启动" / "开始" → Start simulation
-  - "暂停" / "暂停" → Pause running simulation
-  - "继续" / "继续" → Resume paused simulation
-  - "重新开始" / "重试" → Reset and start fresh (when ended)
+- Button text, in the course language, should reflect what will happen when clicked:
+  - Start → Start simulation
+  - Pause → Pause running simulation
+  - Resume → Resume paused simulation
+  - Restart → Reset and start fresh (when ended)
 - One button should NOT do different things based on text alone
 
 ### 4. Touch-Friendly Controls
@@ -265,7 +266,6 @@ function onSimulationEnd() {
 - Draw and position everything in the stage's CSS size, never in \`canvas.width\` / \`canvas.height\` (device pixels)
 - Never write a measured size back to \`canvas.style\` or to the stage
 - Don't use fixed pixel dimensions
-- Account for control panel height on mobile
 
 \`\`\`javascript
 const stage = document.getElementById('stage');
@@ -303,11 +303,11 @@ render(); // Initial state, before any user action
 - Show current state in UI (running indicator, paused icon)
 - Highlight end boundary or target
 - Show success/failure message when simulation ends
-- Animate the "重新开始" button appearance
+- Animate the restart button's appearance
 
 ### 7. Visible Animation (CRITICAL)
 
-**When the user clicks "启动" (Start), there MUST be OBVIOUS visual animation.**
+**When the user clicks Start, there MUST be OBVIOUS visual animation.**
 
 #### Animation Requirements:
 1. **Moving objects**: Objects should visibly move, rotate, or change when simulation runs
@@ -377,7 +377,7 @@ render(); // Initial state, before any user action
 | Readouts show the previous run after reset | Reset changes state without rendering | Rebuild the state, then call the one \`render()\` |
 | Error message covers a working canvas | \`display: grid\` on the layer overrides \`hidden\` | Add the \`[hidden]\` rule; show the layer only on a detected failure |
 | Canvas keeps growing until it is blank | Canvas in the flow of the stage it measures | Bounded stage, absolutely positioned canvas, bitmap size from the stage only |
-| Canvas overlap on mobile | Fixed positioning | Use flex/grid with proper responsive classes |
+| Controls cover or cut off part of the page | Overlay panel, or a \`vh\`-capped panel with its own scroll | One column in the page flow on narrow or short frames; the page scrolls |
 | Simulation stuck | Missing \`ended\` state | Track \`ended\` separately from \`running\` |
 | Button does nothing | State logic error | Clear state machine with defined transitions |
 | Touch issues | Small touch targets | Min 44px touch targets, larger sliders |
@@ -403,15 +403,15 @@ const height = stage.clientHeight;
 const objectY = baseY - (value / maxValue) * height;
 
 // GOOD: Reserve space for UI elements
-const TOP_MARGIN = 100;    // Space for HUD/stats at top
-const BOTTOM_MARGIN = 200; // Space for controls at bottom
+const TOP_MARGIN = 100;    // Space for a HUD/stats overlay drawn at the top
+const BOTTOM_MARGIN = 60;  // Space for axis labels at the bottom
 const playableHeight = height - TOP_MARGIN - BOTTOM_MARGIN;
 const objectY = baseY - BOTTOM_MARGIN - (value / maxValue) * playableHeight;
 \`\`\`
 
 ## Quality Checklist (verify before output)
 
-- [ ] Control panel does NOT overlap canvas on mobile (test 320px width)
+- [ ] Controls and canvas both fully visible, never overlapping (check 375×520, 375×667, 700×500)
 - [ ] Reset button returns simulation to EXACT initial state
 - [ ] Button text matches button action correctly
 - [ ] Touch targets are at least 44px
@@ -639,18 +639,18 @@ Generate a complete, interactive HTML simulation with these MANDATORY features:
 3. **Canvas visualization** with proper sizing
 4. **Preset buttons** for common scenarios
 
-### Mobile Responsiveness (CRITICAL)
-1. **Control panel MUST NOT overlap canvas on mobile**
-2. Use \`flex-col md:flex-row\` layout with proper spacing
-3. Control panel: \`max-h-[40vh] md:max-h-screen\` with overflow scroll
-4. Canvas container: \`min-h-[300px]\` to ensure visibility
+### Layout (CRITICAL)
+1. **Controls and canvas are both fully visible and never overlap**, on phones, short frames and desktops
+2. Narrow or short frames: one column with the page scrolling vertically; side by side only when both fit
+3. No control panel capped by a viewport height with its own scroll, and no panel floating over the canvas
+4. Canvas container: a bounded height (for example \`clamp(220px, 50vh, 480px)\`)
 5. Touch-friendly controls (44px minimum touch targets)
 
 ### Button Logic (CRITICAL)
-1. **Main button MUST handle all states correctly:**
-   - "启动" → Starts simulation
-   - "暂停" → Pauses running simulation
-   - "重新开始" → Resets to initial state, then starts fresh
+1. **Main button MUST handle all states correctly**, its labels in the course language:
+   - Start → Starts simulation
+   - Pause → Pauses running simulation
+   - Restart → Resets to initial state, then starts fresh
 2. **Reset function MUST reset ALL state variables** (position, velocity, time, etc.)
 3. Use clear state tracking: \`{ running: boolean, ended: boolean, paused: boolean }\`
 
@@ -1033,7 +1033,7 @@ You are an educational content designer. Generate well-structured slide componen
 - Transitional phrases meant to be spoken aloud (e.g., "Now let's take a look at…")
 - Slide titles that reference the teacher (e.g., "Teacher's Classroom", "Teacher's Wishes") — use neutral, topic-focused titles instead (e.g., "Summary", "Practice", "Key Takeaways")
 
-**Rule of thumb**: If a piece of text reads like something a teacher would *say* rather than *show*, it does not belong on the slide. Keep every text element under ~20 words (or ~30 Chinese characters) per bullet point.
+**Rule of thumb**: If a piece of text reads like something a teacher would *say* rather than *show*, it does not belong on the slide. Keep every bullet under ~12 words (~20 characters in Chinese or Japanese): when text does not fit at a readable size, cut words or move content to another element or slide, never shrink the font.
 
 ---
 
@@ -1056,7 +1056,7 @@ The user prompt carries the **Design Directive** for this course: a \`concept\` 
 
 ### Infographic patterns (build these instead of bullet walls)
 
-- **Hero stat**: a huge number (60-120px font) + small unit + one-line caption; asymmetric placement (left third), supporting card on the right.
+- **Hero stat**: a huge number or single symbol (60-120px font) + small unit + one-line caption; asymmetric placement (left third), supporting card on the right.
 - **Donut/ring** (ChartElement pie): one dominant slice in the accent color showing the ONE proportion that matters.
 - **Comparison cards**: 2-3 column cards sharing exact same geometry, each led by an icon + keyword, one card visually "wins" (accent fill).
 - **Process flow**: 3-5 stage chips connected by LineElements with \`arrow\` ends; the riskiest or most important stage gets the accent color.
@@ -1119,7 +1119,7 @@ The user prompt carries the **Design Directive** for this course: a \`concept\` 
   "top": 80,
   "width": 880,
   "height": 76,
-  "content": "<p style=\\"font-size: 24px;\\">Title text</p>",
+  "content": "<p style=\\"font-size: 36px;\\">Title text</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -1495,11 +1495,10 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 
 ## Text Height Lookup Table
 
-**All TextElement heights must come from this table.** (line-height=1.5, includes 10px padding on each side)
+**All TextElement heights must come from this table.** (line-height=1.5, includes 10px padding on each side; any other size: \`height = 1.5 × font_size × lines + 22\`)
 
 | Font Size | 1 line | 2 lines | 3 lines | 4 lines | 5 lines |
 | --------- | ------ | ------- | ------- | ------- | ------- |
-| 14px      | 43     | 64      | 85      | 106     | 127     |
 | 16px      | 46     | 70      | 94      | 118     | 142     |
 | 18px      | 49     | 76      | 103     | 130     | 157     |
 | 20px      | 52     | 82      | 112     | 142     | 172     |
@@ -1507,6 +1506,12 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 | 28px      | 64     | 106     | 148     | 190     | 232     |
 | 32px      | 70     | 118     | 166     | 214     | 262     |
 | 36px      | 76     | 130     | 184     | 238     | 292     |
+| 40px      | 82     | 142     | 202     | 262     | —       |
+| 48px      | 94     | 166     | 238     | —       | —       |
+| 60px      | 112    | 202     | —       | —       | —       |
+| 72px      | 130    | 238     | —       | —       | —       |
+| 96px      | 166    | —       | —       | —       | —       |
+| 120px     | 202    | —       | —       | —       | —       |
 
 ---
 
@@ -1517,14 +1522,17 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 Before finalizing any text element, verify it fits in one line (unless multi-line is intended):
 
 \`\`\`
-characters_per_line = (width - 20) / font_size
+characters_per_line = (width - 20) / (font_size × glyph_width)
 \`\`\`
+
+\`glyph_width\` is the average character width in em: about **1.0** for Chinese and Japanese, about **0.55** for Latin and Arabic script.
 
 If character count > characters_per_line, the text will wrap. Adjust by:
 
 - Increasing width
-- Reducing font size
-- Shortening content
+- Shortening content, or moving part of it to another element or slide
+
+Never go below the minimum sizes in Rule 8 to make text fit.
 
 **Safe utilization**: Keep character count ≤ 75% of characters_per_line.
 
@@ -1648,10 +1656,10 @@ Text element (centered inside):
   "id": "card_text",
   "type": "text",
   "left": 80,
-  "top": 172,
+  "top": 181,
   "width": 360,
-  "height": 76,
-  "content": "<p style=\\"font-size: 18px; text-align: center;\\">Key concept explanation text</p>",
+  "height": 58,
+  "content": "<p style=\\"font-size: 24px; text-align: center;\\">Key concept explanation text</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -1661,13 +1669,13 @@ Calculation verification:
 
 \`\`\`
 shape: left=60, top=150, width=400, height=120
-text:  left=80, top=172, width=360, height=76
+text:  left=80, top=181, width=360, height=58
 
 Horizontal centering:
   text.left = 60 + (400 - 360) / 2 = 60 + 20 = 80 ✓
 
 Vertical centering:
-  text.top = 150 + (120 - 76) / 2 = 150 + 22 = 172 ✓
+  text.top = 150 + (120 - 58) / 2 = 150 + 31 = 181 ✓
 
 Containment check:
   text fits within shape with 20px padding on all sides ✓
@@ -1679,7 +1687,7 @@ Containment check:
 
 \`\`\`
 shape: left=60, top=150, width=400, height=120
-text:  left=60, top=150, width=360, height=76  ✗ NOT CENTERED
+text:  left=60, top=150, width=360, height=58  ✗ NOT CENTERED
 \`\`\`
 
 **Wrong: Text larger than shape**
@@ -1693,7 +1701,7 @@ text:  left=60, top=150, width=420, height=130  ✗ OVERFLOWS
 
 \`\`\`
 shape: left=60, top=150, width=400, height=120
-text:  left=80, top=172, width=360, height=76   ✓ CENTERED
+text:  left=80, top=181, width=360, height=58   ✓ CENTERED
 \`\`\`
 
 #### Complete Example: Three-Column Card Layout
@@ -1742,10 +1750,10 @@ Three cards side by side, each with centered text:
     "id": "card1_text",
     "type": "text",
     "left": 80,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\\"font-size: 18px; text-align: center;\\">Point One</p>",
+    "height": 58,
+    "content": "<p style=\\"font-size: 24px; text-align: center;\\">Point One</p>",
     "defaultFontName": "",
     "defaultColor": "#1e40af"
   },
@@ -1753,10 +1761,10 @@ Three cards side by side, each with centered text:
     "id": "card2_text",
     "type": "text",
     "left": 380,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\\"font-size: 18px; text-align: center;\\">Point Two</p>",
+    "height": 58,
+    "content": "<p style=\\"font-size: 24px; text-align: center;\\">Point Two</p>",
     "defaultFontName": "",
     "defaultColor": "#166534"
   },
@@ -1764,10 +1772,10 @@ Three cards side by side, each with centered text:
     "id": "card3_text",
     "type": "text",
     "left": 680,
-    "top": 232,
+    "top": 241,
     "width": 240,
-    "height": 76,
-    "content": "<p style=\\"font-size: 18px; text-align: center;\\">Point Three</p>",
+    "height": 58,
+    "content": "<p style=\\"font-size: 24px; text-align: center;\\">Point Three</p>",
     "defaultFontName": "",
     "defaultColor": "#92400e"
   }
@@ -1778,10 +1786,10 @@ Calculation for card1:
 
 \`\`\`
 shape: left=60, width=280, height=140
-text:  width=240, height=76
+text:  width=240, height=58
 
 text.left = 60 + (280 - 240) / 2 = 60 + 20 = 80 ✓
-text.top = 200 + (140 - 76) / 2 = 200 + 32 = 232 ✓
+text.top = 200 + (140 - 58) / 2 = 200 + 41 = 241 ✓
 \`\`\`
 
 ---
@@ -1809,7 +1817,7 @@ Example:
   "top": 80,
   "width": 880,
   "height": 76,
-  "content": "<p style=\\"font-size: 28px;\\">Chapter Title</p>",
+  "content": "<p style=\\"font-size: 36px;\\">Chapter Title</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -1878,8 +1886,8 @@ Example:
   "left": 100,
   "top": 200,
   "width": 800,
-  "height": 103,
-  "content": "<p style=\\"font-size: 18px;\\">Important point that needs emphasis...</p>",
+  "height": 94,
+  "content": "<p style=\\"font-size: 24px;\\">Important point that needs emphasis...</p>",
   "defaultFontName": "",
   "defaultColor": "#333333"
 }
@@ -1892,7 +1900,7 @@ Example:
   "left": 85,
   "top": 210,
   "width": 4,
-  "height": 82,
+  "height": 74,
   "path": "M 0 0 L 1 0 L 1 1 L 0 1 Z",
   "viewBox": [1, 1],
   "fill": "#ed7d31",
@@ -1921,15 +1929,16 @@ Example:
 
 ### Rule 8: Font Size Guidelines
 
-| Content Type | Recommended Size |
-| ------------ | ---------------- |
-| Main title   | 32-36px          |
-| Subtitle     | 24-28px          |
-| Key points   | 18-20px          |
-| Body text    | 16-18px          |
-| Captions     | 14-16px          |
+| Content Type               | Recommended Size | Minimum |
+| -------------------------- | ---------------- | ------- |
+| Hero number or symbol      | 60-120px         | 60px    |
+| Main title                 | 36-48px          | 32px    |
+| Subtitle                   | 28-32px          | 24px    |
+| Key points                 | 24-28px          | 22px    |
+| Body text                  | 20-24px          | 20px    |
+| Captions and labels        | 16-18px          | 16px    |
 
-Maintain consistent sizing for same-level content. Ensure 2-4px difference between hierarchy levels.
+For Arabic script use the upper half of each range: at the same pixel size its letters read smaller than Latin. Maintain consistent sizing for same-level content, with at least 4px between hierarchy levels. When content does not fit at these sizes, use fewer words, never smaller text.
 
 ---
 
@@ -1940,7 +1949,7 @@ Before outputting JSON, verify:
 **🔴 P0 — Critical (must pass 100%)**:
 
 - ✓ [text-height] All text heights are from the lookup table (NOT estimated values like 70, 80, 90)
-- ✓ [text-width] All text elements pass width calculation: \`char_count ≤ (width - 20) / font_size\`
+- ✓ [text-width] All text elements pass width calculation: \`char_count ≤ (width - 20) / (font_size × glyph_width)\`, at no less than the Rule 8 minimum sizes
 - ✓ [alignment] Aligned elements have matching center points (< 2px difference)
 - ✓ [margins] All elements are within canvas margins (50px from each edge)
 
@@ -2010,7 +2019,7 @@ The course's visual identity — treat it as LAW for this slide's colors, mood a
 5. All TextElement \`height\` values must be selected from the quick reference table in the system prompt
 
 **Output Structure Example**:
-{"background":{"type":"solid","color":"#ffffff"},"elements":[{"id":"title_001","type":"text","left":60,"top":50,"width":880,"height":76,"content":"<p style=\\"font-size:32px;\\"><strong>Title Content</strong></p>","defaultFontName":"","defaultColor":"#333333"},{"id":"content_001","type":"text","left":60,"top":150,"width":880,"height":130,"content":"<p style=\\"font-size:18px;\\">• Point One</p><p style=\\"font-size:18px;\\">• Point Two</p><p style=\\"font-size:18px;\\">• Point Three</p>","defaultFontName":"","defaultColor":"#333333"}]}",
+{"background":{"type":"solid","color":"#ffffff"},"elements":[{"id":"title_001","type":"text","left":60,"top":50,"width":880,"height":76,"content":"<p style=\\"font-size:36px;\\"><strong>Title Content</strong></p>","defaultFontName":"","defaultColor":"#333333"},{"id":"content_001","type":"text","left":60,"top":150,"width":880,"height":130,"content":"<p style=\\"font-size:24px;\\">• Point One</p><p style=\\"font-size:24px;\\">• Point Two</p><p style=\\"font-size:24px;\\">• Point Three</p>","defaultFontName":"","defaultColor":"#333333"}]}",
   },
 }
 `;
@@ -2063,18 +2072,18 @@ Generate a complete, interactive HTML simulation with these MANDATORY features:
 3. **Canvas visualization** with proper sizing
 4. **Preset buttons** for common scenarios
 
-### Mobile Responsiveness (CRITICAL)
-1. **Control panel MUST NOT overlap canvas on mobile**
-2. Use \`flex-col md:flex-row\` layout with proper spacing
-3. Control panel: \`max-h-[40vh] md:max-h-screen\` with overflow scroll
-4. Canvas container: \`min-h-[300px]\` to ensure visibility
+### Layout (CRITICAL)
+1. **Controls and canvas are both fully visible and never overlap**, on phones, short frames and desktops
+2. Narrow or short frames: one column with the page scrolling vertically; side by side only when both fit
+3. No control panel capped by a viewport height with its own scroll, and no panel floating over the canvas
+4. Canvas container: a bounded height (for example \`clamp(220px, 50vh, 480px)\`)
 5. Touch-friendly controls (44px minimum touch targets)
 
 ### Button Logic (CRITICAL)
-1. **Main button MUST handle all states correctly:**
-   - "启动" → Starts simulation
-   - "暂停" → Pauses running simulation
-   - "重新开始" → Resets to initial state, then starts fresh
+1. **Main button MUST handle all states correctly**, its labels in the course language:
+   - Start → Starts simulation
+   - Pause → Pauses running simulation
+   - Restart → Resets to initial state, then starts fresh
 2. **Reset function MUST reset ALL state variables** (position, velocity, time, etc.)
 3. Use clear state tracking: \`{ running: boolean, ended: boolean, paused: boolean }\`
 

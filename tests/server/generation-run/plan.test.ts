@@ -44,9 +44,10 @@ describe('generation run plan', () => {
     ]);
   });
 
-  it('generates agents, then content → actions → narration (with the append) scene by scene', () => {
+  it('generates agents, the cover, then content → actions → narration (with the append) scene by scene', () => {
     expect(generationSteps(2).map((step) => step.id)).toEqual([
       'agents',
+      'cover',
       'scene:0:content',
       'scene:0:actions',
       'scene:0:narration',
@@ -84,7 +85,7 @@ describe('generation run plan', () => {
   });
 
   it('resumes a generating run after its last checkpoint, and completes after the last append', () => {
-    const completed = new Set(['research', 'outline', 'agents', 'scene:0:content']);
+    const completed = new Set(['research', 'outline', 'agents', 'cover', 'scene:0:content']);
     expect(
       advanceRun({ state: 'generating', runInput: noMaterials, completed, sceneCount: 2 }),
     ).toMatchObject({ kind: 'step', step: { id: 'scene:0:actions', sceneIndex: 0 } });
@@ -99,6 +100,7 @@ describe('generation run plan', () => {
       'research',
       'outline',
       'agents',
+      'cover',
       'scene:0:content',
       'scene:0:actions',
       'scene:0:narration',
@@ -107,6 +109,16 @@ describe('generation run plan', () => {
     expect(
       advanceRun({ state: 'generating', runInput: noMaterials, completed, sceneCount: 3 }),
     ).toMatchObject({ step: { id: 'scene:1:content' } });
+  });
+
+  it('runs the cover of a run checkpointed before the cover existed, before its next scene step', () => {
+    // The cover step itself records that such a run's course already exists.
+    const completed = new Set(['research', 'outline', 'agents', 'scene:0:content']);
+    expect(
+      advanceRun({ state: 'generating', runInput: noMaterials, completed, sceneCount: 2 }),
+    ).toMatchObject({ kind: 'step', step: { id: 'cover', kind: 'cover' }, state: 'generating' });
+    expect(parseStepId('cover')).toEqual({ id: 'cover', kind: 'cover' });
+    expect(stateForRetry('cover')).toBe('generating');
   });
 
   it('holds no step in the waiting and terminal states', () => {

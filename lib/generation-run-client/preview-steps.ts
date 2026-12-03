@@ -2,7 +2,7 @@
  * Which of the generation preview's steps a run is at. The preview shows the
  * classic steps (web search, outline, roles, page content, teaching actions);
  * the run reports its own step ids (`material-analysis`, `research`,
- * `outline`, `agents`, `scene:<n>:content|actions|narration`).
+ * `outline`, `agents`, `cover`, `scene:<n>:content|actions|narration`).
  *
  * The material analysis is not a preview step: materials are extracted since
  * their upload, and the run's step only reads (or waits for) that extraction.
@@ -39,6 +39,8 @@ function stepOfRun(view: Pick<RunView, 'state' | 'step'>): PreviewStepId {
   if (step === 'material-analysis' || step === 'research') return 'web-search';
   if (step === 'outline') return 'outline';
   if (step === 'agents') return 'agent-generation';
+  // The cover is laid out from the outline: the classroom opens right after.
+  if (step === 'cover') return 'slide-content';
   const scene = step ? /^scene:\d+:(content|actions|narration)$/.exec(step) : null;
   if (scene) return scene[1] === 'content' ? 'slide-content' : 'actions';
   // Between steps: where the run goes next.

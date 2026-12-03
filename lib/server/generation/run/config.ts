@@ -4,6 +4,22 @@
  * process); the limits are the runs' own.
  */
 import { agentRuntimeConfig } from '@/lib/server/agent-runtime/config';
+import { getParallelSceneConcurrency } from '@/lib/server/provider-config';
+
+/** How many scenes (and narration clips) a run generates at once when the deployment does not say. */
+export const DEFAULT_RUN_SCENE_CONCURRENCY = 3;
+
+/**
+ * How many scenes a run generates ahead at once, and how many narration clips
+ * of a scene it voices at once. `PARALLEL_SCENE_CONCURRENCY` decides when set
+ * (0 or 1: one at a time, for keys with a tight concurrency quota); unset, a
+ * run works on {@link DEFAULT_RUN_SCENE_CONCURRENCY} at once. The browser's
+ * own generation loop keeps reading the variable as it always did.
+ */
+export function runSceneConcurrency(): number {
+  if (!process.env.PARALLEL_SCENE_CONCURRENCY?.trim()) return DEFAULT_RUN_SCENE_CONCURRENCY;
+  return getParallelSceneConcurrency();
+}
 
 function positiveIntegerFromEnv(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();

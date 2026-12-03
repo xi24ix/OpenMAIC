@@ -50,7 +50,7 @@ const THEME_RULES: readonly string[] = [
 
 /** Visible-copy rules shared by slides and widget pages. */
 const COPY_RULES: readonly string[] = [
-  'Numbers use Western digits (0-9); unit names are written in the teaching language (3 أمبير, 12 فولت). Standard symbols (V, A, Ω) may appear inside formulas, wrapped in dir="ltr" on right-to-left pages.',
+  'On-screen text uses Western digits (0-9) with unit names in the teaching language (3 أمبير, 12 فولت), and formulas keep their standard notation (V = I × R), wrapped in dir="ltr" on right-to-left pages. Spoken narration instead says every number, unit and formula in words.',
   'No brand, product or company names in visible copy; describe the thing instead ("a phone charger", not a brand).',
 ];
 
@@ -58,7 +58,7 @@ const COPY_RULES: readonly string[] = [
 const NARRATION_RULES: readonly string[] = [
   'Every speech line is short: one or two sentences, written to be heard, in a warm classroom tone that addresses the learners directly.',
   'For an Arabic course use Modern Standard Arabic with a classroom voice (فكّروا، لاحظوا، جرّبوا) — never colloquial dialect and never stiff textbook prose.',
-  'Spell symbols, formulas and units as they are spoken (say «فرق الجهد يساوي التيار مضروبًا في المقاومة», never read out "V = I × R"); say numbers as words.',
+  'Digits and formula notation are for on-screen text only, whatever the directive above says about them. Speech says every number, unit, symbol and formula in words in the teaching language: «اثنا عشر فولت», «فرق الجهد يساوي التيار مضروبًا في المقاومة» — never "12 V" or "V = I × R".',
   'On an interactive scene, tell the learner exactly what to do on screen (what to move, tap or try) and what to watch for; give the challenge in one sentence.',
   'On a quiz, invite the learner to answer and say that each answer comes with a short explanation.',
 ];
@@ -155,9 +155,13 @@ const OPERATED_WIDGETS = new Set<string>([
 ]);
 
 /** The responsive contract, the first requirement of every operated page. */
-export const LESSON_STANDARD_RESPONSIVE_REQUIREMENT = `Responsive page: put ${GENUI_RESPONSIVE_META_TAG} in <head> next to <meta name="viewport" content="width=device-width, initial-scale=1">. The classroom then gives the page its real slot size, from a ${GENUI_RESPONSIVE_MIN_WIDTH}px phone to a ${LESSON_STANDARD_MAX_WIDTH}px desktop, instead of scaling a fixed 1280×720 canvas — so the layout must work at every width: fluid widths, flex or grid that wraps, one column below about 600px, no fixed page width or height, no horizontal scrolling (the page may scroll vertically). Size canvas, SVG and 3D surfaces from their container.`;
+export const LESSON_STANDARD_RESPONSIVE_REQUIREMENT = `Responsive page: put ${GENUI_RESPONSIVE_META_TAG} in <head> next to <meta name="viewport" content="width=device-width, initial-scale=1">. The classroom then gives the page its real slot size, from a ${GENUI_RESPONSIVE_MIN_WIDTH}px phone to a ${LESSON_STANDARD_MAX_WIDTH}px desktop, instead of scaling a fixed 1280×720 canvas — so the layout must work at every size: fluid widths, flex or grid that wraps, no fixed page width or height, no horizontal scrolling. Size canvas, SVG and 3D surfaces from their container. The controls and the main visual are both fully visible and never overlap — check 375×520, 375×667 and a 700×500 classroom frame: below about 760px wide or 560px tall, stack them in one column and let the page scroll vertically; side by side only when both fit. Never float controls over the visual (absolute, fixed or overlay panels) and never cap the controls with a viewport-height max-height and an inner scroll; give the visual a bounded height instead (for example clamp(220px, 50vh, 480px)).`;
 
-/** The widget contract of the lesson standard for one widget type. */
+/**
+ * The widget contract of the lesson standard for one widget type. Operated
+ * pages do not repeat the palette and copy rules: the same prompt carries
+ * them in the design directive ({@link withLessonStandardDesign}).
+ */
 export function lessonStandardWidgetBrief(widgetType: string | undefined): string[] {
   const palette =
     'Use the course design directive’s palette and background mode, the same as the lesson’s slides; do not switch to a dark theme the directive did not choose.';
@@ -168,8 +172,7 @@ export function lessonStandardWidgetBrief(widgetType: string | undefined): strin
     'ONE clear task: open with a one-line challenge that says what to do and what success looks like; every learner action gets immediate, specific feedback, and reaching the goal shows a clear success state. Controls serve that task; never a passive animation the learner only watches.',
     'Self-contained: one HTML file with its styles and scripts inline (only the libraries the prompt allows). For a right-to-left (Arabic) course: lang="ar" dir="rtl" on <html>, the font stack \'Cairo\', \'Tajawal\', \'Noto Kufi Arabic\', system-ui, sans-serif, logical CSS properties (margin-inline, padding-inline, inset-inline), mirrored directional controls, and every number, unit, formula and Latin term wrapped in an element with dir="ltr".',
     'Never animate Arabic text letter by letter and never apply letter-spacing to it: letters must stay joined. Animate whole words or lines.',
-    palette,
-    ...COPY_RULES,
+    'Every visible label, button and message is written in the teaching language.',
   ];
 }
 

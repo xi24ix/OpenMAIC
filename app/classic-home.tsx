@@ -59,6 +59,7 @@ import { GenerationToolbar } from '@/components/generation/generation-toolbar';
 import { SkillPicker, type GenerationSkill } from '@/components/generation/skill-picker';
 import { LessonMethodsButton } from '@/components/generation/lesson-methods-library';
 import { useLessonMethods } from '@/lib/lesson-methods/use-lesson-methods';
+import { scenesForMethods } from '@/lib/lesson-methods/shape';
 import { CurriculumLessonPicker } from '@/components/curriculum/curriculum-lesson-picker';
 import {
   LearnerOptionsButton,
@@ -712,9 +713,13 @@ function HomePage({ embedded = false, onOpenChat }: HomePageProps) {
       const started = await handleGenerate({
         requirement: prepared.requirement,
         skillIds: prepared.skillIds,
-        // Each picked method needs a teaching slide before its scene, so a
-        // lesson with many methods gets a higher ceiling than the usual 8.
-        maxScenes: testRun ? 3 : Math.max(8, lessonMethods.methods.length * 2 + 2),
+        // Every picked method keeps its scene: a test run grows past its 3
+        // scenes to an opening slide, one scene per pick and the quiz; a full
+        // lesson's ceiling grows to the picks' lesson shape when that is
+        // longer than the usual 8.
+        maxScenes: testRun
+          ? Math.max(3, lessonMethods.methods.length + 2)
+          : Math.max(8, scenesForMethods(lessonMethods.methods)),
         sourceVisuals: prepared.visuals,
         interactive: true,
         requirementPrepared: true,

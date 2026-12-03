@@ -27,6 +27,7 @@ import { generateImageStep } from '@/lib/server/generation/steps/image';
 import { generateVideoStep, type VideoProviderTask } from '@/lib/server/generation/steps/video';
 import { decodeDataUrl, fetchProviderResultUrl } from '@/lib/server/provider-result-fetch';
 import type { PdfImage, SceneOutline } from '@/lib/types/generation';
+import { runSceneConcurrency } from './config';
 import { STEP_DEADLINES_MS } from './deadline';
 import { rewritePromptLikeTitles } from './outline-titles';
 
@@ -85,7 +86,6 @@ import {
   SlotUnassignedError,
 } from '@/lib/server/model-config/runtime';
 import { LLM_STAGES, type LlmStage } from '@/lib/server/model-routes';
-import { getParallelSceneConcurrency } from '@/lib/server/provider-config';
 import { resolveModel, type ResolvedModel } from '@/lib/server/resolve-model';
 import { storeGeneratedAsset } from '@/lib/server/store-generated-asset';
 import { DEFAULT_WEB_SEARCH_PROVIDER_ID } from '@/lib/web-search/constants';
@@ -725,7 +725,7 @@ export const defaultRunStepServices: RunStepServices = {
     return { video, ...(poster ? { poster } : {}) };
   },
 
-  parallelSceneConcurrency: getParallelSceneConcurrency,
+  parallelSceneConcurrency: runSceneConcurrency,
   sleep,
 };
 

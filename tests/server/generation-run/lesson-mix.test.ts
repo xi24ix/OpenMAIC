@@ -78,22 +78,38 @@ describe('ensureLessonMix', () => {
     expect(result.filter((o) => o.type === 'quiz')).toHaveLength(1);
   });
 
-  it('inserts a quiz before the closing scene when the scene budget allows it', () => {
+  it('appends the quiz as the last scene when the scene budget allows it', () => {
     const result = ensureLessonMix(allSlides(6), 8);
-    expect(result).toHaveLength(7); // one interactive converted + one quiz inserted
+    expect(result).toHaveLength(7); // one interactive converted + one quiz appended
     const types = result.map((o) => o.type);
     expect(types[0]).toBe('slide');
-    expect(types[types.length - 1]).toBe('slide');
-    // The quiz rides right before the closing summary.
-    expect(types[types.length - 2]).toBe('quiz');
+    // The closing quiz is the lesson's last scene, after the closing summary.
+    expect(types[types.length - 1]).toBe('quiz');
+    expect(types[types.length - 2]).toBe('slide');
+    expect(result.at(-1)!.id).toBe('s6-check');
+  });
+
+  it('appends the missing quiz last without a budget too', () => {
+    const original = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'slide'),
+      outlineOf('s3', 'interactive'),
+      outlineOf('s4', 'interactive', { widgetType: 'diagram' }),
+    ];
+    const result = ensureLessonMix(original);
+    expect(result).toHaveLength(5);
+    expect(result.at(-1)!.type).toBe('quiz');
+    expect(result.slice(0, 4).map((o) => o.id)).toEqual(['s1', 's2', 's3', 's4']);
   });
 
   it('converts instead of inserting when the run is already at its scene budget', () => {
     const result = ensureLessonMix(allSlides(6), 6);
     expect(result).toHaveLength(6);
-    // The interactive goes to teaching middle, the quiz takes the penultimate slide.
+    // The interactive goes to teaching middle; the latest slide becomes the
+    // quiz, which closes the lesson.
     expect(result[1]!.type).toBe('interactive');
-    expect(result[4]!.type).toBe('quiz');
+    expect(result[5]!.type).toBe('quiz');
+    expect(result.filter((o) => o.type === 'quiz')).toHaveLength(1);
   });
 
   it('skips the explosion phases and the cover: the intro stays whole', () => {
@@ -116,7 +132,7 @@ describe('ensureLessonMix', () => {
   it('mixes a three-scene outline: the quiz inserts, keeping every scene under the budget', () => {
     const original = allSlides(3);
     const result = ensureLessonMix(original, 8);
-    expect(result.map((o) => o.type)).toEqual(['slide', 'interactive', 'quiz', 'slide']);
+    expect(result.map((o) => o.type)).toEqual(['slide', 'interactive', 'slide', 'quiz']);
   });
 
   it('leaves a two-scene outline alone', () => {

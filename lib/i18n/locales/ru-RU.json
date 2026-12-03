@@ -1370,7 +1370,13 @@
     "widgetAnimationExplainer": "Моушн-интро",
     "plannedImage": "Запланированное изображение ({{count}})",
     "reusedImage": "Повторно используемое изображение ({{count}})",
-    "widgetPodcast": "Podcast dialogue"
+    "widgetPodcast": "Podcast dialogue",
+    "preparingBrief": "Разбираемся в запросе",
+    "preparingBriefDesc": "Превращаем его в короткую учебную записку перед составлением плана урока...",
+    "outlineSoFar": "План урока на данный момент",
+    "openingClassroom": "Открываем ваш класс",
+    "openingClassroomDesc": "Обложка урока почти готова; сцены будут появляться по одной.",
+    "elapsed": "Прошло {{time}}"
   },
   "settings": {
     "title": "Настройки",
@@ -3917,7 +3923,7 @@
     "trigger": "Lesson methods",
     "triggerHint": "Choose how the lesson is taught: simulation, game, 3D model, podcast or mind map",
     "title": "Lesson methods library",
-    "subtitle": "Pick one or more. Alostad builds a separate scene for each method inside the same lesson, with no repeats.",
+    "subtitle": "Выберите до трёх методов. Каждый выбранный метод появится один раз, в отдельной сцене, а Alostad дополнит урок объяснениями и итоговым тестом. Если ничего не выбрать, Alostad подберёт подходящее сочетание.",
     "filterAll": "All",
     "filterInteractive": "Interactive",
     "filterVisual": "Visual",
@@ -3935,6 +3941,9 @@
     "lessonShape": "Your lesson's shape",
     "shapeSlide": "Explain",
     "shapeQuiz": "Quiz",
+    "shapeHook": "Вступление",
+    "shapeRecap": "Итоги",
+    "limitReached": "Можно выбрать не более трёх методов. Уберите один, чтобы добавить другой.",
     "clear": "Clear selection",
     "done": "Done",
     "doneWithCount": "Use {{count}}",

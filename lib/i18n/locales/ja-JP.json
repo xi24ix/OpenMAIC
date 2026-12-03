@@ -1370,7 +1370,13 @@
     "widgetAnimationExplainer": "モーション導入",
     "plannedImage": "生成予定の画像 ({{count}})",
     "reusedImage": "再利用する画像 ({{count}})",
-    "widgetPodcast": "Podcast dialogue"
+    "widgetPodcast": "Podcast dialogue",
+    "preparingBrief": "リクエストを読み解いています",
+    "preparingBriefDesc": "レッスン計画を書く前に、短い指導メモにまとめています...",
+    "outlineSoFar": "ここまでのレッスン計画",
+    "openingClassroom": "教室を開いています",
+    "openingClassroomDesc": "表紙はまもなく準備できます。各シーンは順に追加されます。",
+    "elapsed": "経過 {{time}}"
   },
   "settings": {
     "title": "設定",
@@ -3917,7 +3923,7 @@
     "trigger": "Lesson methods",
     "triggerHint": "Choose how the lesson is taught: simulation, game, 3D model, podcast or mind map",
     "title": "Lesson methods library",
-    "subtitle": "Pick one or more. Alostad builds a separate scene for each method inside the same lesson, with no repeats.",
+    "subtitle": "最大3つまで選べます。選んだ方法はそれぞれ独立したシーンとして1回ずつ登場し、Alostad が説明と最後のクイズでレッスンを仕上げます。選ばない場合は Alostad が最適な組み合わせを選びます。",
     "filterAll": "All",
     "filterInteractive": "Interactive",
     "filterVisual": "Visual",
@@ -3935,6 +3941,9 @@
     "lessonShape": "Your lesson's shape",
     "shapeSlide": "Explain",
     "shapeQuiz": "Quiz",
+    "shapeHook": "導入",
+    "shapeRecap": "まとめ",
+    "limitReached": "選べる方法は3つまでです。別の方法を追加するには、1つ外してください。",
     "clear": "Clear selection",
     "done": "Done",
     "doneWithCount": "Use {{count}}",

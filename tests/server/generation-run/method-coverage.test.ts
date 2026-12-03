@@ -342,6 +342,152 @@ describe('ensureMethodCoverage', () => {
     expect(methodsOf(result).filter(Boolean)).toHaveLength(2);
   });
 
+  it('turns an extra copy of a picked method back into a teaching slide', () => {
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'slide'),
+      outlineOf('s3', 'interactive', {
+        widgetType: 'simulation',
+        widgetOutline: { concept: 'الأولى' },
+      }),
+      outlineOf('s4', 'slide'),
+      outlineOf('s5', 'interactive', {
+        widgetType: 'simulation',
+        widgetOutline: { concept: 'الثانية' },
+      }),
+      outlineOf('s6', 'quiz'),
+    ];
+    const result = ensureMethodCoverage(outlines, ['simulation']);
+    expect(countOf(result, 'simulation')).toBe(1);
+    expect(result).toHaveLength(6);
+    const demoted = result.find((o) => o.id === 's5')!;
+    expect(demoted).toMatchObject({
+      type: 'slide',
+      title: 'Scene s5',
+      description: 'وصف المشهد s5',
+      keyPoints: ['نقطة', 'أخرى'],
+    });
+    expect(demoted.widgetType).toBeUndefined();
+    expect(demoted.widgetOutline).toBeUndefined();
+    expect(result.at(-1)!.type).toBe('quiz');
+  });
+
+  it('turns library methods nobody picked into teaching slides, keeping domain widgets', () => {
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'slide'),
+      outlineOf('s3', 'interactive', { widgetType: 'simulation', widgetOutline: { concept: 'x' } }),
+      outlineOf('s4', 'slide'),
+      outlineOf('s5', 'interactive', { widgetType: 'podcast', widgetOutline: { concept: 'y' } }),
+      outlineOf('s6', 'interactive', {
+        widgetType: 'diagram',
+        widgetOutline: { diagramType: 'mindmap', concept: 'z' },
+      }),
+      outlineOf('s7', 'interactive', { widgetType: 'code', widgetOutline: { language: 'python' } }),
+      outlineOf('s8', 'slide'),
+      outlineOf('s9', 'quiz'),
+    ];
+    // The game takes one spare library scene; the other two become slides.
+    const result = ensureMethodCoverage(outlines, ['simulation', 'game']);
+    expect(result).toHaveLength(9);
+    expect(methodsOf(result).filter(Boolean).sort()).toEqual(['game', 'simulation']);
+    expect(countOf(result, 'podcast')).toBe(0);
+    expect(countOf(result, 'mindmap')).toBe(0);
+    expect(result.find((o) => o.widgetType === 'code')).toMatchObject({
+      id: 's7',
+      widgetOutline: { language: 'python' },
+    });
+    expect(result.at(-1)!.type).toBe('quiz');
+  });
+
+  it('enforces exactly once for every pick on a widget-heavy outline', () => {
+    const widget = (id: string, widgetType: SceneOutline['widgetType']) =>
+      outlineOf(id, 'interactive', { widgetType, widgetOutline: { concept: id } });
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      widget('s2', 'game'),
+      widget('s3', 'simulation'),
+      outlineOf('s4', 'slide'),
+      widget('s5', 'game'),
+      widget('s6', 'visualization3d'),
+      widget('s7', 'simulation'),
+      outlineOf('s8', 'quiz'),
+    ];
+    for (const picks of [
+      ['simulation'],
+      ['game', 'model3d'],
+      ['simulation', 'game', 'model3d'],
+    ] as LessonMethodId[][]) {
+      const result = ensureMethodCoverage(outlines, picks);
+      expect(result).toHaveLength(outlines.length);
+      for (const id of ALL) expect(countOf(result, id)).toBe(picks.includes(id) ? 1 : 0);
+      expect(result.at(-1)!.type).toBe('quiz');
+    }
+  });
+
+  it('moves the closing quiz last and places the picks in their slots', () => {
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'interactive', {
+        widgetType: 'diagram',
+        widgetOutline: { diagramType: 'mindmap', concept: 'map' },
+      }),
+      outlineOf('s3', 'slide'),
+      outlineOf('s4', 'interactive', { widgetType: 'game', widgetOutline: { concept: 'g' } }),
+      outlineOf('s5', 'quiz'),
+      outlineOf('s6', 'slide'),
+      outlineOf('s7', 'interactive', { widgetType: 'podcast', widgetOutline: { concept: 'p' } }),
+    ];
+    const result = ensureMethodCoverage(outlines, ['podcast', 'game', 'mindmap']);
+    expect(result).toHaveLength(7);
+    expect(result[0]).toMatchObject({ id: 's1', type: 'slide' });
+    expect(lessonMethodOfScene(result[1]!)).toBe('podcast');
+    expect(lessonMethodOfScene(result[5]!)).toBe('mindmap');
+    expect(result[6]).toMatchObject({ id: 's5', type: 'quiz' });
+    // The game follows a teaching slide; no two method scenes sit back to back.
+    const game = result.findIndex((o) => lessonMethodOfScene(o) === 'game');
+    expect(result[game - 1]!.type).toBe('slide');
+    const methodAt = methodsOf(result).map(Boolean);
+    expect(methodAt.some((isMethod, i) => isMethod && methodAt[i + 1])).toBe(false);
+    expect(result.map((o) => o.order)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('separates two method scenes left back to back when a slide can move', () => {
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'slide'),
+      outlineOf('s3', 'interactive', { widgetType: 'simulation', widgetOutline: { concept: 'a' } }),
+      outlineOf('s4', 'interactive', { widgetType: 'game', widgetOutline: { concept: 'b' } }),
+      outlineOf('s5', 'slide'),
+      outlineOf('s6', 'slide'),
+      outlineOf('s7', 'quiz'),
+    ];
+    const result = ensureMethodCoverage(outlines, ['simulation', 'game']);
+    const methodAt = methodsOf(result).map(Boolean);
+    expect(methodAt.some((isMethod, i) => isMethod && methodAt[i + 1])).toBe(false);
+    expect(result).toHaveLength(7);
+    expect(result[0]!.id).toBe('s1');
+    expect(result.at(-1)!.type).toBe('quiz');
+  });
+
+  it('respects the ceiling while enforcing exactly once', () => {
+    const outlines = [
+      outlineOf('s1', 'slide'),
+      outlineOf('s2', 'interactive', { widgetType: 'game', widgetOutline: { concept: 'a' } }),
+      outlineOf('s3', 'interactive', { widgetType: 'game', widgetOutline: { concept: 'b' } }),
+      outlineOf('s4', 'slide'),
+      outlineOf('s5', 'quiz'),
+    ];
+    const result = ensureMethodCoverage(outlines, ['game', 'simulation', 'podcast'], {
+      maxScenes: 5,
+    });
+    expect(result).toHaveLength(5);
+    expect(countOf(result, 'game')).toBe(1);
+    expect(countOf(result, 'simulation')).toBe(1);
+    expect(countOf(result, 'podcast')).toBe(1);
+    expect(result.at(-1)!.type).toBe('quiz');
+  });
+
   it('does not mutate the outline it was given', () => {
     const outlines = allSlides(5);
     const snapshot = structuredClone(outlines);

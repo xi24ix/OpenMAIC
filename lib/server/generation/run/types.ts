@@ -135,9 +135,11 @@ export interface GenerationRunInput {
   /**
    * How the outline is confirmed:
    * - `wait` holds the run for a `confirm-outline` command;
-   * - `countdown` holds it for {@link OUTLINE_AUTO_CONFIRM_MS}, then the run
-   *   confirms the outline itself unless a `hold-outline` command turned the
-   *   run into a `wait` one first (any time before the outline is confirmed);
+   * - `countdown` confirms the outline itself, in the outline's own commit,
+   *   unless a `hold-outline` command turned the run into a `wait` one while
+   *   the outline streamed (a run released for a deadline of
+   *   {@link OUTLINE_AUTO_CONFIRM_MS} — one from before this change — is
+   *   confirmed at that deadline unless held first);
    * - `auto` confirms the outline in its own commit.
    */
   outlineReview: 'wait' | 'countdown' | 'auto';

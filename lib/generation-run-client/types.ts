@@ -63,6 +63,16 @@ export interface RunView {
   /** The seq of the last `step_started`: a step queued by Retry has not started until it moves. */
   stepStartedSeq: number;
   input: GenerationRunInput;
+  /** When the run was started (ISO), for the wait screen's elapsed time. */
+  createdAt: string | null;
+  /** The course title, as soon as the outline stream names it. */
+  courseTitle: string | null;
+  /**
+   * Whether the outline model has started answering (a field of the outline
+   * streamed in): before that, the outline step is still preparing (the
+   * requirement's enrichment, the wait for the model's first words).
+   */
+  outlineStarted: boolean;
   /** The outline items streamed so far (until the outline is ready). */
   streamingOutlines: SceneOutline[];
   /** True between an outline stream's restart and its next item. */

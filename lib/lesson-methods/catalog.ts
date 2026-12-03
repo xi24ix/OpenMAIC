@@ -7,9 +7,9 @@
  * scene each one becomes.
  *
  * A method is realized as ONE interactive scene of a fixed widget type: the
- * generated lesson gets a different scene for every method the teacher picked
- * (never the same method twice in a row), with plain teaching slides and a
- * closing quiz around them.
+ * generated lesson gets exactly one scene for every method the teacher picked
+ * (and none for a method nobody picked), with teaching slides and a closing
+ * quiz around them.
  */
 import type { WidgetType } from '@openmaic/dsl';
 
@@ -19,6 +19,18 @@ export type LessonMethodId = (typeof LESSON_METHOD_IDS)[number];
 
 /** A run may carry every method once. */
 export const MAX_LESSON_METHODS = LESSON_METHOD_IDS.length;
+
+/**
+ * The most methods the home library lets a teacher pick: each pick takes a
+ * slot of a lesson of the standard's size (see `shape.ts`). The server keeps
+ * accepting {@link MAX_LESSON_METHODS}.
+ */
+export const MAX_PICKED_LESSON_METHODS = 3;
+
+/** A selection as the library holds it: clean, and at most {@link MAX_PICKED_LESSON_METHODS}. */
+export function normalizePickedLessonMethods(value: unknown): LessonMethodId[] {
+  return normalizeLessonMethods(value).slice(0, MAX_PICKED_LESSON_METHODS);
+}
 
 /** How widely Arab teachers already use the method (research, Nov 2026). */
 export type LessonMethodPopularity = 'top' | 'high' | 'rising';

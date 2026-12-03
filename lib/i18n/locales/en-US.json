@@ -1370,7 +1370,13 @@
     "widgetAnimationExplainer": "Motion Intro",
     "plannedImage": "Planned image ({{count}})",
     "reusedImage": "Reused image ({{count}})",
-    "widgetPodcast": "Podcast dialogue"
+    "widgetPodcast": "Podcast dialogue",
+    "preparingBrief": "Understanding your request",
+    "preparingBriefDesc": "Turning it into a short teaching brief before the lesson plan is written...",
+    "outlineSoFar": "Lesson plan so far",
+    "openingClassroom": "Opening your classroom",
+    "openingClassroomDesc": "The lesson cover is almost ready; the scenes follow one by one.",
+    "elapsed": "{{time}} elapsed"
   },
   "settings": {
     "title": "Settings",
@@ -3946,7 +3952,7 @@
     "trigger": "Lesson methods",
     "triggerHint": "Choose how the lesson is taught: simulation, game, 3D model, podcast or mind map",
     "title": "Lesson methods library",
-    "subtitle": "Pick one or more. Alostad builds a separate scene for each method inside the same lesson, with no repeats.",
+    "subtitle": "Pick up to three methods. Each method you pick appears once, in a scene of its own, and Alostad completes the lesson with explanation and a closing quiz. If you pick none, Alostad chooses the right mix.",
     "filterAll": "All",
     "filterInteractive": "Interactive",
     "filterVisual": "Visual",
@@ -3964,6 +3970,9 @@
     "lessonShape": "Your lesson's shape",
     "shapeSlide": "Explain",
     "shapeQuiz": "Quiz",
+    "shapeHook": "Hook",
+    "shapeRecap": "Recap",
+    "limitReached": "You can pick up to three methods. Remove one to add another.",
     "clear": "Clear selection",
     "done": "Close",
     "doneWithCount": "Add selected ({{count}})",

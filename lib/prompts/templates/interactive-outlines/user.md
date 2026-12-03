@@ -45,6 +45,7 @@ Infer the course language directive by applying the decision rules from the syst
 
 ---
 
+{{#if widgetQuota}}
 ## Distribution Target
 
 A balanced lesson that teaches AND lets the learner do:
@@ -64,11 +65,22 @@ Slides carry the teaching; widgets let the learner apply it; quizzes measure it.
 - Still match each widget to the content that genuinely benefits (see the selection guide);
   an interactive scene that would repeat what a slide teaches more clearly should BE a slide.
 
+{{/if}}
+{{#if lessonMethodsPicked}}
+## Lesson Methods Decide the Interactive Scenes
+
+The teacher picked lesson methods (see the Lesson Methods section of the requirements). Plan exactly the lesson listed there: each picked method once, no other library method, every other scene a teaching slide or the closing quiz. There is no widget quota.
+
+{{/if}}
 ## CRITICAL: Required Fields for Interactive Scenes
 
 Every interactive scene MUST include:
-- `widgetType`: One of "simulation", "diagram", "code", or "game"
+- `widgetType`: One of "simulation", "diagram", "code", "game", "visualization3d" or "podcast"
 - `widgetOutline`: Object with widget-specific configuration
+
+The two less common shapes:
+- 3D model: `{"type":"interactive","widgetType":"visualization3d","widgetOutline":{"visualizationType":"molecular"|"solar"|"anatomy"|"geometry"|"physics"|"custom","objects":["..."],"interactions":["rotate","zoom","tap a part"]}}`
+- Podcast dialogue: `{"type":"interactive","widgetType":"podcast","widgetOutline":{"concept":"...","hook":"the everyday question the conversation opens with"}}`
 
 Interactive scenes without these fields are INVALID.
 

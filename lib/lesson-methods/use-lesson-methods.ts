@@ -7,14 +7,18 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-import { normalizeLessonMethods, type LessonMethodId } from './catalog';
+import {
+  MAX_PICKED_LESSON_METHODS,
+  normalizePickedLessonMethods,
+  type LessonMethodId,
+} from './catalog';
 
 export const LESSON_METHODS_STORAGE_KEY = 'lessonMethods';
 
 export function readLessonMethods(): LessonMethodId[] {
   try {
     const raw = localStorage.getItem(LESSON_METHODS_STORAGE_KEY);
-    return raw ? normalizeLessonMethods(JSON.parse(raw)) : [];
+    return raw ? normalizePickedLessonMethods(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
@@ -39,16 +43,19 @@ export function useLessonMethods() {
   }, []);
 
   const setMethods = useCallback((next: readonly LessonMethodId[]) => {
-    const clean = normalizeLessonMethods(next);
+    const clean = normalizePickedLessonMethods(next);
     setMethodsState(clean);
     writeLessonMethods(clean);
   }, []);
 
   const toggle = useCallback((id: LessonMethodId) => {
     setMethodsState((current) => {
+      // A pick past the library's limit is refused here too; the library
+      // tells the teacher why (see `LessonMethodsButton`).
+      if (!current.includes(id) && current.length >= MAX_PICKED_LESSON_METHODS) return current;
       const next = current.includes(id)
         ? current.filter((entry) => entry !== id)
-        : normalizeLessonMethods([...current, id]);
+        : normalizePickedLessonMethods([...current, id]);
       writeLessonMethods(next);
       return next;
     });

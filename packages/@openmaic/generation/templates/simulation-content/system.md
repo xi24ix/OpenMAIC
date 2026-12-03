@@ -89,7 +89,6 @@ window.addEventListener('message', function(event) {
       if (revealEl) {
         revealEl.removeAttribute('hidden'); // Works for HTML and SVG elements
         revealEl.classList.remove('hidden');
-        revealEl.style.display = '';
         revealEl.style.opacity = '1';
       }
       break;
@@ -111,46 +110,48 @@ To make highlight/annotation work, use consistent IDs for controls:
 
 ## CRITICAL Design Requirements
 
-### 1. Mobile Layout - NO OVERLAP
-- **Control panel MUST NOT overlap with canvas on mobile**
-- Use one of these mobile-safe layouts:
-  - **Stacked layout**: Control panel on top, canvas below (with proper spacing)
-  - **Bottom sheet**: Control panel slides up from bottom on mobile
-  - **Side drawer**: Collapsible panel that doesn't block canvas
-- Test viewport widths: 320px, 375px, 414px, 768px
-- Give the canvas stage a bounded height so it stays visible on mobile
-- Control panel should be collapsible on mobile if large
+### 1. Layout - NO OVERLAP
+- **Controls and canvas are both fully visible and never overlap**, at every frame size from 320px wide, short frames included (375×520, 375×667, a 700×500 classroom frame)
+- Narrow or short frame: one column, controls in the page flow, and the page scrolls vertically. Side by side only when the frame is wide and tall enough for both
+- Never float the controls over the canvas (absolute, fixed, bottom sheet, drawer), and never cap them with a viewport-height `max-height` and an inner scroll: a slider cut off inside a small scroll box is a hidden control
+- Give the canvas stage a bounded height so it stays visible
 
-Example mobile-safe layout:
+Example layout (plain CSS):
 ```html
 <style>
   [hidden]:not([hidden="until-found"]) { display: none !important; }
+  #layout { display: flex; flex-direction: column; gap: 12px; }
+  #controls { display: flex; flex-direction: column; gap: 12px; }
   /* The stage's size never depends on the canvas, which sits out of flow inside it:
      a bounded height when stacked, the full row height side by side. */
-  #stage { position: relative; flex: 1 1 auto; min-width: 0; height: clamp(260px, 60vh, 640px); }
-  @media (min-width: 768px) { #stage { height: auto; align-self: stretch; } }
+  #stage { position: relative; min-width: 0; height: clamp(220px, 50vh, 480px); }
+  @media (min-width: 760px) and (min-height: 560px) {
+    #layout { flex-direction: row; min-height: 100vh; }
+    #controls { flex: 0 0 300px; }
+    #stage { flex: 1 1 auto; height: auto; align-self: stretch; }
+  }
   #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #canvas-error { position: absolute; inset: 0; display: grid; place-items: center; }
 </style>
-<body class="flex flex-col min-h-screen md:flex-row">
-  <!-- Mobile: Full-width, collapsible control panel -->
-  <div id="controls" class="w-full md:w-80 shrink-0 overflow-auto max-h-[40vh] md:max-h-screen">
-    <!-- Sliders for the lesson's variables -->
-    <button id="start-btn" onclick="handleMainButton()"></button>
-    <button id="reset-btn" onclick="resetSimulation()"><!-- Reset label, in the course language --></button>
-    <!-- Readouts: one element per quantity the lesson tracks, id="{variable_name}-display" -->
-    <button onclick="toggleControls()" class="md:hidden"><!-- Hide label, in the course language --></button>
-  </div>
-  <div id="stage">
-    <canvas id="canvas"></canvas>
-    <div id="canvas-error" hidden><!-- Error message, in the course language --></div>
+<body>
+  <div id="layout">
+    <div id="controls">
+      <!-- Sliders for the lesson's variables -->
+      <button id="start-btn" onclick="handleMainButton()"></button>
+      <button id="reset-btn" onclick="resetSimulation()"><!-- Reset label, in the course language --></button>
+      <!-- Readouts: one element per quantity the lesson tracks, id="{variable_name}-display" -->
+    </div>
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div id="canvas-error" hidden><!-- Error message, in the course language --></div>
+    </div>
   </div>
 </body>
 ```
 
 ### 2. Reset Button - MUST WORK CORRECTLY
 - **Reset button MUST return simulation to initial state**
-- Common bug: Button changes text to "重新开始" but clicking it doesn't reset
+- Common bug: Button changes text to its restart label but clicking it doesn't reset
 - Common bug: Reset restores the state but the readouts keep showing the previous run
 - Solution: Use a separate reset function that rebuilds the state, then calls the same `render()` as startup and every update
 
@@ -241,11 +242,11 @@ function onSimulationEnd() {
 
 ### 3. Button State Management
 - Use clear state variables: `running`, `paused`, `ended`
-- Button text should reflect what will happen when clicked:
-  - "启动" / "开始" → Start simulation
-  - "暂停" / "暂停" → Pause running simulation
-  - "继续" / "继续" → Resume paused simulation
-  - "重新开始" / "重试" → Reset and start fresh (when ended)
+- Button text, in the course language, should reflect what will happen when clicked:
+  - Start → Start simulation
+  - Pause → Pause running simulation
+  - Resume → Resume paused simulation
+  - Restart → Reset and start fresh (when ended)
 - One button should NOT do different things based on text alone
 
 ### 4. Touch-Friendly Controls
@@ -260,7 +261,6 @@ function onSimulationEnd() {
 - Draw and position everything in the stage's CSS size, never in `canvas.width` / `canvas.height` (device pixels)
 - Never write a measured size back to `canvas.style` or to the stage
 - Don't use fixed pixel dimensions
-- Account for control panel height on mobile
 
 ```javascript
 const stage = document.getElementById('stage');
@@ -298,11 +298,11 @@ render(); // Initial state, before any user action
 - Show current state in UI (running indicator, paused icon)
 - Highlight end boundary or target
 - Show success/failure message when simulation ends
-- Animate the "重新开始" button appearance
+- Animate the restart button's appearance
 
 ### 7. Visible Animation (CRITICAL)
 
-**When the user clicks "启动" (Start), there MUST be OBVIOUS visual animation.**
+**When the user clicks Start, there MUST be OBVIOUS visual animation.**
 
 #### Animation Requirements:
 1. **Moving objects**: Objects should visibly move, rotate, or change when simulation runs
@@ -372,7 +372,7 @@ render(); // Initial state, before any user action
 | Readouts show the previous run after reset | Reset changes state without rendering | Rebuild the state, then call the one `render()` |
 | Error message covers a working canvas | `display: grid` on the layer overrides `hidden` | Add the `[hidden]` rule; show the layer only on a detected failure |
 | Canvas keeps growing until it is blank | Canvas in the flow of the stage it measures | Bounded stage, absolutely positioned canvas, bitmap size from the stage only |
-| Canvas overlap on mobile | Fixed positioning | Use flex/grid with proper responsive classes |
+| Controls cover or cut off part of the page | Overlay panel, or a `vh`-capped panel with its own scroll | One column in the page flow on narrow or short frames; the page scrolls |
 | Simulation stuck | Missing `ended` state | Track `ended` separately from `running` |
 | Button does nothing | State logic error | Clear state machine with defined transitions |
 | Touch issues | Small touch targets | Min 44px touch targets, larger sliders |
@@ -398,15 +398,15 @@ const height = stage.clientHeight;
 const objectY = baseY - (value / maxValue) * height;
 
 // GOOD: Reserve space for UI elements
-const TOP_MARGIN = 100;    // Space for HUD/stats at top
-const BOTTOM_MARGIN = 200; // Space for controls at bottom
+const TOP_MARGIN = 100;    // Space for a HUD/stats overlay drawn at the top
+const BOTTOM_MARGIN = 60;  // Space for axis labels at the bottom
 const playableHeight = height - TOP_MARGIN - BOTTOM_MARGIN;
 const objectY = baseY - BOTTOM_MARGIN - (value / maxValue) * playableHeight;
 ```
 
 ## Quality Checklist (verify before output)
 
-- [ ] Control panel does NOT overlap canvas on mobile (test 320px width)
+- [ ] Controls and canvas both fully visible, never overlapping (check 375×520, 375×667, 700×500)
 - [ ] Reset button returns simulation to EXACT initial state
 - [ ] Button text matches button action correctly
 - [ ] Touch targets are at least 44px

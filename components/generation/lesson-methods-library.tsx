@@ -41,11 +41,13 @@ import {
 import { useI18n } from '@/lib/hooks/use-i18n';
 import {
   LESSON_METHODS,
+  MAX_PICKED_LESSON_METHODS,
   lessonMethod,
   type LessonMethod,
   type LessonMethodId,
   type LessonMethodKind,
 } from '@/lib/lesson-methods/catalog';
+import { lessonShapeFor } from '@/lib/lesson-methods/shape';
 import { cn } from '@/lib/utils';
 
 export const LESSON_METHOD_ICONS: Record<LessonMethodId, LucideIcon> = {
@@ -113,12 +115,15 @@ function MethodCard({
   method,
   selected,
   order,
+  dimmed = false,
   onToggle,
 }: {
   method: LessonMethod;
   selected: boolean;
   /** 1-based position among the picks, shown on a selected card. */
   order: number;
+  /** The library is at its pick limit and this card is not picked. */
+  dimmed?: boolean;
   onToggle: () => void;
 }) {
   const { t } = useI18n();
@@ -139,6 +144,7 @@ function MethodCard({
         selected
           ? 'border-[color:var(--method-accent)] shadow-[0_0_0_1px_var(--method-accent),0_14px_36px_-18px_var(--method-accent)]'
           : 'border-border/70 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg',
+        dimmed && 'opacity-60',
       )}
     >
       <span className="relative block aspect-video w-full overflow-hidden bg-[#0b1030]">
@@ -230,10 +236,12 @@ function MethodCard({
 }
 
 /**
- * The lesson the picks produce, as a strip of scene pills: teaching slides
- * between the method scenes, a quiz to close. It mirrors the arrangement the
- * outline directive asks for, so the teacher sees the result before paying
- * for a generation.
+ * The lesson the picks produce, as a strip of scene pills: the hook, each pick
+ * in its slot (the podcast with the hook, a teaching slide before a
+ * simulation, game or 3D model, the mind map as the recap) and the closing
+ * quiz. It is the very shape the outline directive asks for
+ * (`lessonShapeFor`), so the teacher sees the result before paying for a
+ * generation.
  */
 export function LessonShape({
   methods,
@@ -244,41 +252,49 @@ export function LessonShape({
 }) {
   const { t } = useI18n();
   const scenes = useMemo(() => {
-    const list: Array<{ key: string; label: string; method?: LessonMethodId }> = [];
-    methods.forEach((id, index) => {
-      list.push({ key: `slide-${index}`, label: t('lessonMethods.shapeSlide') });
-      list.push({ key: id, label: t(`lessonMethods.items.${id}.title`), method: id });
-    });
-    list.push({ key: 'quiz', label: t('lessonMethods.shapeQuiz') });
-    return list;
+    const labels = {
+      hook: t('lessonMethods.shapeHook'),
+      teach: t('lessonMethods.shapeSlide'),
+      recap: t('lessonMethods.shapeRecap'),
+      quiz: t('lessonMethods.shapeQuiz'),
+    };
+    return lessonShapeFor(methods).map((scene, index) =>
+      scene.kind === 'method'
+        ? {
+            key: scene.method,
+            label: t(`lessonMethods.items.${scene.method}.title`),
+            method: scene.method,
+          }
+        : { key: `${scene.kind}-${index}`, label: labels[scene.kind] },
+    );
   }, [methods, t]);
 
   if (methods.length === 0) return null;
   return (
     <ol
-      className={cn('flex flex-wrap items-center gap-x-1 gap-y-1.5', className)}
+      className={cn('flex flex-wrap items-center gap-x-0.5 gap-y-1.5', className)}
       aria-label={t('lessonMethods.lessonShape')}
     >
       {scenes.map((scene, index) => {
         const Icon = scene.method ? LESSON_METHOD_ICONS[scene.method] : null;
         return (
-          <li key={scene.key} className="inline-flex items-center gap-1">
+          <li key={scene.key} className="inline-flex items-center gap-0.5">
             {index > 0 && (
               <ChevronLeft
-                className="size-3 text-muted-foreground/60 ltr:rotate-180"
+                className="size-3 shrink-0 text-muted-foreground/60 ltr:rotate-180"
                 aria-hidden="true"
               />
             )}
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-medium',
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-medium',
                 scene.method
                   ? 'text-[#10142e]'
                   : 'border border-border/70 bg-muted/40 text-muted-foreground',
               )}
               style={scene.method ? { background: lessonMethod(scene.method).accent } : undefined}
             >
-              {Icon && <Icon className="size-3" aria-hidden="true" />}
+              {Icon && <Icon className="size-3 shrink-0" aria-hidden="true" />}
               {scene.label}
             </span>
           </li>
@@ -359,6 +375,18 @@ export function LessonMethodsButton({
     onOpenChange?.(next);
   };
   const [filter, setFilter] = useState<Filter>('all');
+  // A pick past the limit is refused with a hint, never silently ignored.
+  const [limitTried, setLimitTried] = useState(false);
+  const atLimit = value.length >= MAX_PICKED_LESSON_METHODS;
+  const showLimit = limitTried && atLimit;
+  const toggle = (id: LessonMethodId) => {
+    if (!value.includes(id) && atLimit) {
+      setLimitTried(true);
+      return;
+    }
+    setLimitTried(false);
+    onToggle(id);
+  };
   const visible = LESSON_METHODS.filter((method) => filter === 'all' || method.kind === filter);
   const label = triggerLabel ?? t('lessonMethods.trigger');
 
@@ -448,7 +476,8 @@ export function LessonMethodsButton({
                 method={method}
                 selected={value.includes(method.id)}
                 order={value.indexOf(method.id) + 1}
-                onToggle={() => onToggle(method.id)}
+                dimmed={atLimit && !value.includes(method.id)}
+                onToggle={() => toggle(method.id)}
               />
             ))}
           </div>
@@ -457,6 +486,14 @@ export function LessonMethodsButton({
         <div className="shrink-0 border-t border-border/60 bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-7">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="min-w-0 flex-1" aria-live="polite">
+              {showLimit && (
+                <p
+                  className="mb-1.5 text-[12.5px] font-semibold leading-snug text-amber-600 dark:text-amber-400"
+                  data-testid="lesson-methods-limit"
+                >
+                  {t('lessonMethods.limitReached')}
+                </p>
+              )}
               {value.length === 0 ? (
                 <p className="text-[13px] leading-relaxed text-muted-foreground">
                   {t('lessonMethods.selectedNone')}
