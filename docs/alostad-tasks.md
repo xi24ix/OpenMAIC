@@ -70,3 +70,24 @@ How the work is run: the main session plans, supervises and judges; implementati
 - [x] F5. Home prompt box rebuilt (one container, auto-growing text, removable tokens, one toolbar row, «المزيد» sheet on narrow boxes, Create inside the box, methods as a token under 768px, specific disabled reason). Screenshots: `…/tmp/promptbox/shots/`.
 - [ ] F6. Open: test on a real phone keyboard; tour copy on phones mentions controls now inside «المزيد»; focus does not return to «المزيد» after a picker closes; PDF page picker close button overlaps its title; aurora (non-voxel) composer unchanged.
 - [x] Round 5 merged to `main` on 2026-11-29; the owner redeploys in Coolify.
+
+## Round 6 (2026-12-03) — UI/UX leftovers
+
+Committed on `merge/upstream-v1.5` as `84df2595b`. NOT merged to `main` yet (waits for the user's word).
+
+- [x] Prompt box tested on a real iOS Safari keyboard (iPhone 17e simulator, iOS 26.5). Found and fixed: Safari's floating form bar covered the bottom of the box; the toolbar and «أنشئ» now clear it.
+- [x] Guided tour on phones: compact copy when controls sit behind «المزيد» (`compactWhen` on tour steps).
+- [x] Focus returns to «المزيد» (or the picker's visible trigger) when a picker or the sheet closes.
+- [x] PDF page picker: close button no longer overlaps the title.
+- [x] Aurora (non-voxel) home uses the same composer: new shared `components/home/home-composer.tsx`.
+- [x] English toolbar overflow at 1440: overflowing pickers fold behind More.
+- [x] Lunchbox game: single swipeable shelf row on phones, clear of the check bar.
+- [x] DNA model: labels keep ≥12px from the view buttons.
+
+Open after round 6:
+- `tests/workbench/material-seed-cold.test.ts` fails (4 tests) — it failed before this round too; not investigated.
+- e2e specs still look for `home-generate`; the button's test id is now `home-create`. e2e was not run.
+- Methods library on iOS Safari: the preview area of each card showed blank in the simulator (not checked whether it is slow loading or broken).
+- Tour step 1 card sits on top of the prompt box on phones (readable, cosmetic).
+- Not checked: Android Chrome keyboard, the non-embedded Aurora page (workbench off), DNA on a real GPU.
+- Still open from before: real paid generation test, co-host voice check, phishing quiz URL options, agent regenerate-scene lacks the standard, existing accounts keep silent Ohm, UX review round 3, CI repair.
