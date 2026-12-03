@@ -4,6 +4,10 @@
  * serve it as normal static files.
  *
  * Usage: node scripts/extract-world-assets.mjs
+ *
+ * Warning: world.jpg, depth.png, sky.png, ch.png and er.png were repaired by
+ * hand afterwards (the reference's art has erased-UI smears baked in).
+ * Running this again overwrites them with the smeared originals.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
