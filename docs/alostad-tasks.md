@@ -86,7 +86,6 @@ Committed on `merge/upstream-v1.5` as `84df2595b`. NOT merged to `main` yet (wai
 
 Open after round 6:
 - `tests/workbench/material-seed-cold.test.ts` fails (4 tests) — it failed before this round too; not investigated.
-- e2e specs still look for `home-generate`; the button's test id is now `home-create`. e2e was not run.
 - Methods library on iOS Safari: the preview area of each card showed blank in the simulator (not checked whether it is slow loading or broken).
 - Tour step 1 card sits on top of the prompt box on phones (readable, cosmetic).
 - Not checked: Android Chrome keyboard, the non-embedded Aurora page (workbench off), DNA on a real GPU.
